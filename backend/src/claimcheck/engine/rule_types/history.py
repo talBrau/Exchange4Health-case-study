@@ -18,6 +18,7 @@ class DailyMaxUnits(RuleType[DailyMaxSettings]):
     name = "daily_max_units"
     usual_code = DenialCode.D06
     schema = DailyMaxSettings
+    next_step = "Check this claim and the patient's other claims that day against the visits."
 
     def breach(self, claim: Claim, settings: DailyMaxSettings, ctx: CheckContext) -> Breach | None:
         paid = ctx.ledger.paid_units(claim.payer_id, claim.patient_id, claim.date_of_service)
@@ -41,6 +42,10 @@ class NoDuplicate(RuleType[NoSettings]):
     name = "no_duplicate"
     usual_code = DenialCode.D05
     schema = NoSettings
+    next_step = (
+        "If this corrects the earlier claim, submit it as a correction (frequency code 7) of that "
+        "claim. Otherwise do not submit it."
+    )
 
     def breach(self, claim: Claim, settings: NoSettings, ctx: CheckContext) -> Breach | None:
         earlier = ctx.ledger.earlier_claim(claim)

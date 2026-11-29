@@ -1,15 +1,16 @@
-"""Fixes complete paperwork (D04, D07). They never change units, service, date or a stated authorization."""
+"""Fixes correct paperwork (D04, D07, D08). They never change units, service, date or patient."""
 
 import pytest
 
 from claimcheck.domain import Authorization, CheckResult, Claim, Rule, Suggestion, Visit
 from claimcheck.engine.checker import Checker
 from claimcheck.engine.context import Records
+from claimcheck.engine.rule_types import RULE_TYPES
 from claimcheck.fixes import apply_change
 from tests.conftest import Pack
 from tests.factories import auth, claim, rule, rule_set, visit
 
-D07, D02 = rule("auth_present"), rule("auth_units_remaining")
+D07, D08, D02 = rule("auth_present"), rule("auth_matches"), rule("auth_units_remaining")
 D04 = rule("modifier_required", service="T1019", modifier="U2", when="always")
 D09 = rule("units_within_verified_time", rounding="whole_units")
 
@@ -29,15 +30,17 @@ def test_d04_suggests_the_required_modifier(modifier: str | None) -> None:
     assert (s.field, s.current, s.proposed) == ("modifier", modifier, "U2")
 
 
-def test_d07_suggests_the_one_authorization_that_fits() -> None:
-    s = only(result(claim(auth_id=None), D07, auths=[auth()]))
-    assert (s.field, s.current, s.proposed) == ("auth_id", None, "A1")
+@pytest.mark.parametrize("auth_id", [None, "A9"])
+def test_missing_or_wrong_auth_suggests_the_one_that_fits(auth_id: str | None) -> None:
+    s = only(result(claim(auth_id=auth_id), D07, D08, auths=[auth()]))
+    assert (s.field, s.current, s.proposed) == ("auth_id", auth_id, "A1")
 
 
 @pytest.mark.parametrize("auths", [[], [auth("A1"), auth("A2")]])
 def test_no_auth_suggestion_unless_exactly_one_fits(auths: list[Authorization]) -> None:
-    r = result(claim(auth_id=None), D07, auths=auths)
-    assert r.findings and not r.suggestions
+    for auth_id in (None, "A9"):
+        r = result(claim(auth_id=auth_id), D07, D08, auths=auths)
+        assert r.findings and not r.suggestions
 
 
 def test_a_fix_that_breaks_another_rule_is_not_offered() -> None:
@@ -73,10 +76,14 @@ def test_never_a_suggestion_for_these_codes(r: Rule) -> None:
     assert found.findings and not found.suggestions
 
 
-def test_a_stated_authorization_is_never_replaced() -> None:
-    """D08: the service or date on the claim may be what is wrong."""
-    r = result(claim(auth_id="A9"), rule("auth_matches"), auths=[auth()])
-    assert r.findings and not r.suggestions
+def test_c020537_is_told_the_authorization_but_never_to_change_units(pack: Pack) -> None:
+    r = pack.results["C020537"]
+    assert [f.rule.denial_code for f in r.findings] == ["D09", "D07", "D10"]
+    assert only(r).proposed == "AUTH12126"
+
+
+def test_every_problem_says_what_to_do() -> None:
+    assert all(t.next_step for t in RULE_TYPES.values())
 
 
 def test_c019757_shows_both_problems_with_evidence_and_no_suggestion(pack: Pack) -> None:
@@ -91,7 +98,7 @@ def test_every_suggestion_on_the_real_claims_is_paperwork_and_does_what_it_says(
     edited: dict[str, Claim] = {}
     for c in open_claims:
         for s in pack.results[c.claim_id].suggestions:
-            assert (s.field, s.current) == ("auth_id", None) or s.field == "modifier"
+            assert s.field in ("auth_id", "modifier")
             edited[c.claim_id] = apply_change(edited.get(c.claim_id, c), s.field, s.proposed)
     assert edited
     after = pack.checker().check_open([edited.get(c.claim_id, c) for c in pack.claims], pack.outcomes)

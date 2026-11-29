@@ -17,6 +17,7 @@ class VerifiedVisit(RuleType[NoSettings]):
     name = "verified_visit"
     usual_code = DenialCode.D01
     schema = NoSettings
+    next_step = "Get the visit verified before submitting. A pending or rejected visit does not count."
 
     def breach(self, claim: Claim, settings: NoSettings, ctx: CheckContext) -> Breach | None:
         if ctx.verified_visits:
@@ -41,6 +42,10 @@ class UnitsWithinVerifiedTime(RuleType[UnitsSettings]):
     name = "units_within_verified_time"
     usual_code = DenialCode.D09
     schema = UnitsSettings
+    next_step = (
+        "Check the visit record. If it is wrong or incomplete, have the visit corrected and "
+        "verified before submitting."
+    )
 
     def supported_units(self, minutes: int, settings: UnitsSettings) -> int:
         units, leftover = divmod(minutes, MINUTES_PER_UNIT)

@@ -22,6 +22,7 @@ class FilingLimit(RuleType[FilingLimitSettings]):
     name = "filing_limit"
     usual_code = DenialCode.D03
     schema = FilingLimitSettings
+    next_step = "The deadline has passed. Nothing on the claim can fix this."
 
     def breach(self, claim: Claim, settings: FilingLimitSettings, ctx: CheckContext) -> Breach | None:
         last_day = claim.date_of_service + timedelta(days=settings.days)
@@ -53,6 +54,7 @@ class ModifierRequired(RuleType[ModifierSettings]):
     name = "modifier_required"
     usual_code = DenialCode.D04
     schema = ModifierSettings
+    next_step = "Use the modifier the payer requires."
 
     def breach(self, claim: Claim, settings: ModifierSettings, ctx: CheckContext) -> Breach | None:
         if claim.service_code != settings.service or not settings.applies_to(claim.date_of_service):
@@ -84,6 +86,7 @@ class UnitsMultipleOf(RuleType[UnitsMultipleOfSettings]):
     name = "units_multiple_of"
     usual_code = DenialCode.D10
     schema = UnitsMultipleOfSettings
+    next_step = "The payer pays in fixed increments. Check the visit record and the contract."
 
     def breach(self, claim: Claim, settings: UnitsMultipleOfSettings, ctx: CheckContext) -> Breach | None:
         if claim.units % settings.multiple == 0:

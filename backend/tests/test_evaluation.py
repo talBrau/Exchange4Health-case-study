@@ -12,7 +12,7 @@ from tests.factories import claim, denied, paid, rule
 
 def make(claim_id: str, found: list[str], actual: str | None, remark: str | None = None) -> Case:
     types = {"D01": "verified_visit", "D10": "units_multiple_of"}
-    findings = [Finding(finding_id=c, rule=rule(types[c]), message="", evidence=[]) for c in found]
+    findings = [Finding(finding_id=c, rule=rule(types[c]), message="", next_step="", evidence=[]) for c in found]
     return Case(
         claim(claim_id),
         denied(claim_id, DenialCode(actual), remark) if actual else paid(claim_id),

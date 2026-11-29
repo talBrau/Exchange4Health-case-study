@@ -159,6 +159,7 @@ def make_finding(finding_id: str, code: DenialCode) -> Finding:
         finding_id=finding_id,
         rule=make_rule(finding_id, None, None).model_copy(update={"denial_code": code}),
         message="units exceed verified time",
+        next_step="check the visit record",
         evidence=[Evidence(claim_value="34 units", label="Visit", record_value="32 units (483 min)")],
     )
 

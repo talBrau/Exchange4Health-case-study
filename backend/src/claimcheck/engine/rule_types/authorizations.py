@@ -5,12 +5,20 @@ from claimcheck.engine.context import CheckContext
 from claimcheck.engine.rule_types.base import Breach, Fix, NoSettings, RuleType
 
 
+def only_covering_authorization(ctx: CheckContext) -> Fix | None:
+    if len(ctx.covering_authorizations) != 1:
+        return None
+    only = ctx.covering_authorizations[0]
+    return Fix("auth_id", only.auth_id, "The only authorization for this payer, patient, service and date.")
+
+
 class AuthPresent(RuleType[NoSettings]):
     """Denied when the claim has no authorization number."""
 
     name = "auth_present"
     usual_code = DenialCode.D07
     schema = NoSettings
+    next_step = "Add the authorization number that covers this patient, service and date."
 
     def breach(self, claim: Claim, settings: NoSettings, ctx: CheckContext) -> Breach | None:
         if claim.auth_id is not None:
@@ -19,10 +27,7 @@ class AuthPresent(RuleType[NoSettings]):
         return Breach("Authorization number is missing.", "empty", "Matching authorization", found)
 
     def fix(self, claim: Claim, settings: NoSettings, ctx: CheckContext) -> Fix | None:
-        if len(ctx.covering_authorizations) != 1:
-            return None
-        only = ctx.covering_authorizations[0]
-        return Fix("auth_id", only.auth_id, "The only authorization for this payer, patient, service and date.")
+        return only_covering_authorization(ctx)
 
 
 class AuthMatches(RuleType[NoSettings]):
@@ -34,6 +39,10 @@ class AuthMatches(RuleType[NoSettings]):
     name = "auth_matches"
     usual_code = DenialCode.D08
     schema = NoSettings
+    next_step = (
+        "Quote the authorization that covers this patient, service and date. If there is none, "
+        "request one."
+    )
 
     def breach(self, claim: Claim, settings: NoSettings, ctx: CheckContext) -> Breach | None:
         auth = ctx.authorization
@@ -60,6 +69,9 @@ class AuthMatches(RuleType[NoSettings]):
         whats, claimed, authorized = (", ".join(values) for values in zip(*differences))
         return Breach(f"Authorization {claim.auth_id} is for another {whats}.", claimed, claim.auth_id, authorized)
 
+    def fix(self, claim: Claim, settings: NoSettings, ctx: CheckContext) -> Fix | None:
+        return only_covering_authorization(ctx)
+
 
 class AuthUnitsRemaining(RuleType[NoSettings]):
     """Denied when the units exceed what is left on the authorization, after earlier paid claims.
@@ -70,6 +82,7 @@ class AuthUnitsRemaining(RuleType[NoSettings]):
     name = "auth_units_remaining"
     usual_code = DenialCode.D02
     schema = NoSettings
+    next_step = "Request a new authorization from the payer."
 
     def breach(self, claim: Claim, settings: NoSettings, ctx: CheckContext) -> Breach | None:
         auth = ctx.authorization

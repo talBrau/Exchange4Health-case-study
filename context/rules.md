@@ -41,11 +41,13 @@ If there is no verified visit, report D01 only, not D09 as well. If the authoriz
 - A bulletin that replaces a rule ends the old rule and adds the new one. Two conflicting rules active on one date → the loader fails. They conflict when they have the same type and one claim could fall under both (a weekday and a weekend modifier rule do not).
 
 ## Suggested fixes
-A fix completes paperwork. It never changes what care was given or which care it was: when a claim and a record disagree, we cannot know which is wrong. The biller accepts each one.
-- D04: the modifier the rule requires for that service and day
-- D07: the missing authorization number, if exactly one authorization fits
+We say why a claim will be denied and what to do. The biller decides, edits and submits; nothing is changed for them.
 
-Every other code is shown with its evidence and no fix. D09 (claim 9 units, visits support 8): lowering to 8 loses money if the visit record is what is wrong. D08: the service or date may be wrong, not the number.
+Every finding has a message (why) and a next step (what to do). Where the payer's rule or the records give the exact value, there is also a suggestion:
+- D04: the modifier the rule requires, missing or wrong
+- D07, D08: the authorization that covers the claim, if exactly one does
+
+A suggestion corrects paperwork, never the facts of the care: units, hours, service, date, patient. For D09 we do not say "change 9 to 8": fitting the claim to a limit is not a fix. The evidence shows both values and the next step is to check the visit record.
 
 What a suggestion resolves is found by checking the claim again with the value changed. Not offered if it adds a finding or resolves none.
 

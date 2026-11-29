@@ -31,6 +31,7 @@
 28. **Finding id = claim id + rule id**, stable when a claim is checked again. Two rules can share a denial code, so the code alone is not unique.
 29. **The learned rule lists only older claims as support** (41, not 47), so the held-out claims stay out of the rule set.
 30. **A rule's denial code is data, not tied to its type.** A payer may report any code; the loader only checks that the code has a place in the priority order.
-31. **Fixes only complete paperwork: D04 and D07** (user's decision, replaces fixes for D08 and D09). A claim and a record that disagree do not show which is wrong. Lowering D09 units could bill less than was worked when the visit needs correcting instead. Cost: 29 units fixes on open claims, and C019757 (34 → 32), are shown with evidence only.
+31. **We point, the biller fixes. Suggestions are for paperwork only: D04, D07, D08** (user's decision, replaces the units fix for D09). "Wrong modifier, must be U2" has one known answer. "Change the units" tells the biller to make the facts fit. C019757 (34 units, 32 verified) is shown with evidence and a next step, no value.
+32. **Every finding has a next step**, one fixed text per rule type, so a problem without a suggestion still helps. Never to change the units.
 
 Open: `propose-payer-rule` skill, when we build the AI part.

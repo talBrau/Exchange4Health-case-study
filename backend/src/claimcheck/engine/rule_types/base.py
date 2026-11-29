@@ -33,7 +33,7 @@ class Breach:
 @dataclass(frozen=True)
 class Fix:
     """The one value a field can have. Paperwork only: never the units, service, date or patient,
-    since a wrong claim and a wrong record look the same from here."""
+    which say what care was given."""
 
     field: Literal["modifier", "auth_id"]
     value: str
@@ -49,6 +49,8 @@ class RuleType[S: Settings](ABC):
     name: ClassVar[str]
     usual_code: ClassVar[DenialCode]
     schema: type[S]
+    next_step: ClassVar[str]
+    """What the biller can do. Never "change the units": they must match the care given, not a limit."""
 
     def settings(self, rule: Rule) -> S:
         return self.schema.model_validate(rule.settings)
@@ -59,7 +61,11 @@ class RuleType[S: Settings](ABC):
             return None
         evidence = Evidence(claim_value=breach.claim_value, label=breach.label, record_value=breach.record_value)
         return Finding(
-            finding_id=f"{claim.claim_id}-{rule.rule_id}", rule=rule, message=breach.message, evidence=[evidence]
+            finding_id=f"{claim.claim_id}-{rule.rule_id}",
+            rule=rule,
+            message=breach.message,
+            next_step=self.next_step,
+            evidence=[evidence],
         )
 
     @abstractmethod

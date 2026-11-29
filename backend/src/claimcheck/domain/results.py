@@ -27,6 +27,9 @@ class Finding(Entity):
     """Unique within the claim's result."""
     rule: Rule
     message: str
+    """Why the payer would deny it."""
+    next_step: str
+    """What the biller can do about it. Never to change the units."""
     evidence: list[Evidence]
 
 
