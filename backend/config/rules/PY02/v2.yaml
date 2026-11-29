@@ -1,0 +1,84 @@
+# After bulletin 2026-08: from 2026-09-01, U3 on weekends and U2 on weekdays.
+rules:
+  - rule_id: PY02-D01-1
+    type: verified_visit
+    denial_code: D01
+    settings: {}
+    source:
+      document_id: PY02_harbor_provider_manual
+      quote: "Harbor pays only for care supported by a verified EVV visit on the date of service for the same member and service."
+
+  - rule_id: PY02-D09-1
+    type: units_within_verified_time
+    denial_code: D09
+    settings: {rounding: whole_units}
+    source:
+      document_id: PY02_harbor_provider_manual
+      quote: "Only complete 15-minute increments of verified time may be billed. Partial units are not billable."
+
+  - rule_id: PY02-D07-1
+    type: auth_present
+    denial_code: D07
+    settings: {}
+    source:
+      document_id: PY02_harbor_provider_manual
+      quote: "Claims must reference the member's current Harbor authorization for the service billed."
+
+  - rule_id: PY02-D08-1
+    type: auth_matches
+    denial_code: D08
+    settings: {}
+    source:
+      document_id: PY02_harbor_provider_manual
+      quote: "Claims must reference the member's current Harbor authorization for the service billed."
+
+  - rule_id: PY02-D02-1
+    type: auth_units_remaining
+    denial_code: D02
+    settings: {}
+    source:
+      document_id: PY02_harbor_provider_manual
+      quote: "Units are drawn down as claims are paid; claims above the remaining balance are denied."
+
+  - rule_id: PY02-D04-1
+    type: modifier_required
+    denial_code: D04
+    settings: {service: T1019, modifier: U2, when: always}
+    effective_to: 2026-08-31
+    source:
+      document_id: PY02_harbor_provider_manual
+      quote: "Personal care (T1019) must be billed with modifier **U2**. Claims for T1019 without the correct modifier are denied."
+
+  - rule_id: PY02-D04-2
+    type: modifier_required
+    denial_code: D04
+    settings: {service: T1019, modifier: U2, when: weekday}
+    effective_from: 2026-09-01
+    source:
+      document_id: PY02_harbor_bulletin_2026-08
+      quote: "Weekday T1019 continues to use U2."
+
+  - rule_id: PY02-D04-3
+    type: modifier_required
+    denial_code: D04
+    settings: {service: T1019, modifier: U3, when: weekend}
+    effective_from: 2026-09-01
+    source:
+      document_id: PY02_harbor_bulletin_2026-08
+      quote: "from dates of service on **1 September 2026**, personal care (T1019) delivered on a **Saturday or Sunday** must be billed with modifier **U3** instead of U2."
+
+  - rule_id: PY02-D06-1
+    type: daily_max_units
+    denial_code: D06
+    settings: {max_units: 32}
+    source:
+      document_id: PY02_harbor_provider_manual
+      quote: "A member may receive no more than **32 units per day** across all HCBS services combined. Claims that would take the member's paid total for the day above 32 units are denied."
+
+  - rule_id: PY02-D05-1
+    type: no_duplicate
+    denial_code: D05
+    settings: {}
+    source:
+      document_id: PY02_harbor_provider_manual
+      quote: "Harbor checks every claim against its claims history and denies duplicates."

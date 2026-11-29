@@ -1,0 +1,9 @@
+documents: # files in data/payers
+  - {id: PY02_harbor_provider_manual, kind: manual, title: "Provider Billing Guide, HCBS chapter (extract)"}
+  - {id: PY02_harbor_bulletin_2026-08, kind: bulletin, title: "Provider Notice 2026-08"}
+
+# Which code the payer reports when a claim breaks several rules: the first listed.
+# Evidence: context/backtest.md.
+priority: [D01, D09, D07, D08, D04, D05, D06, D02]
+
+# active_version: 1   (default: the latest)
