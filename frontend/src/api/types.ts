@@ -1,0 +1,216 @@
+// Every shape in context/api.md. Dates are "YYYY-MM-DD", money is a string.
+
+export type ClaimState = "open" | "submitted" | "paid" | "denied";
+export type ClaimStatus = "suggested_fix" | "needs_review" | "ready";
+
+export interface PayerRef {
+  id: string;
+  name: string;
+}
+
+export interface ClaimRow {
+  id: string;
+  agency_id: string;
+  payer: PayerRef;
+  patient_id: string;
+  service: string;
+  service_date: string;
+  submitted_date: string;
+  units: number;
+  amount: string;
+  state: ClaimState;
+  status: ClaimStatus | null;
+  codes: string[];
+  predicted_code: string | null;
+}
+
+export type Source =
+  | { kind: "document"; document_id: string; label: string; quote: string }
+  | { kind: "history"; label: string; claim_count: number };
+
+export interface Finding {
+  id: string;
+  code: string;
+  title: string;
+  message: string;
+  resolved: boolean;
+  evidence: { claim: string; record_label: string; record: string };
+  rule_id: string;
+  source: Source;
+}
+
+export type SuggestionField = "units" | "modifier" | "auth_id";
+export type SuggestionState = "pending" | "accepted" | "dismissed";
+
+export interface Suggestion {
+  id: string;
+  field: SuggestionField;
+  current: string | null;
+  proposed: string;
+  resolves: string[];
+  state: SuggestionState;
+}
+
+export interface Visit {
+  id: string;
+  clock_in: string;
+  clock_out: string;
+  status: string;
+}
+
+export interface Authorization {
+  id: string;
+  start: string;
+  end: string;
+  units: number;
+  units_left: number;
+}
+
+export interface Outcome {
+  status: "paid" | "denied";
+  paid_amount: string;
+  code: string | null;
+  remark: string | null;
+}
+
+export interface ClaimDetail extends ClaimRow {
+  auth_id: string | null;
+  modifier: string | null;
+  frequency_code: number;
+  original_claim_id: string | null;
+  findings: Finding[];
+  suggestions: Suggestion[];
+  visits: Visit[];
+  authorization: Authorization | null;
+  outcome: Outcome | null;
+}
+
+export interface ClaimFilters {
+  state: ClaimState;
+  status: ClaimStatus | "";
+  payer: string;
+  agency: string;
+  code: string;
+  q: string;
+  page: number;
+  page_size: number;
+}
+
+export interface ClaimPage {
+  items: ClaimRow[];
+  total: number;
+  page: number;
+  page_size: number;
+  counts: Record<ClaimState, number>;
+}
+
+export type SuggestionAction = "accept" | "dismiss" | "undo";
+
+export interface SuggestionResult {
+  claim: ClaimDetail;
+  also_changed: string[];
+}
+
+export interface Rule {
+  id: string;
+  type: string;
+  text: string;
+  denial_code: string;
+  settings: Record<string, string | number>;
+  effective_from: string | null;
+  effective_to: string | null;
+  proposed_by_ai: boolean;
+  source: Source;
+}
+
+export interface PayerSummary {
+  id: string;
+  name: string;
+  rule_count: number;
+  pending_count: number;
+}
+
+export interface DocumentSummary {
+  id: string;
+  kind: "manual" | "bulletin";
+  title: string;
+  rule_count: number;
+}
+
+export interface PayerDetail {
+  id: string;
+  name: string;
+  rule_set_version: number;
+  rules: Rule[];
+  documents: DocumentSummary[];
+}
+
+export interface PayerDocument {
+  id: string;
+  payer_id: string;
+  kind: "manual" | "bulletin";
+  title: string;
+  text: string;
+  rules: Rule[];
+  proposal_id: string | null;
+}
+
+export type ProposalResult = "rule_change" | "no_change" | "new_type_needed";
+export type ProposalStatus = "pending" | "approved" | "rejected";
+
+export interface ProposalSummary {
+  id: string;
+  payer: PayerRef;
+  document_id: string;
+  summary: string;
+  result: ProposalResult;
+}
+
+export interface Check {
+  name: string;
+  ok: boolean;
+  message: string | null;
+}
+
+export interface AffectedClaim {
+  claim_id: string;
+  before: string[];
+  after: string[];
+}
+
+export interface Proposal {
+  id: string;
+  payer: PayerRef;
+  status: ProposalStatus;
+  document: { id: string; title: string; text: string };
+  result: ProposalResult;
+  summary: string;
+  // api.md: for new_type_needed, "message says why". It does not say where; we read it here.
+  message?: string | null;
+  ends: Rule[];
+  adds: Rule[];
+  yaml_diff: string;
+  checks: Check[];
+  affected: AffectedClaim[];
+  can_approve: boolean;
+}
+
+export interface RuleEdit {
+  id: string;
+  settings: Record<string, string | number>;
+  effective_from: string | null;
+}
+
+export type Decision = { action: "approve" } | { action: "reject"; reason: string };
+
+export interface DecisionResult {
+  proposal: Proposal;
+  rule_set_version: number;
+  changed_claims: string[];
+}
+
+export interface NewBulletin {
+  payer_id: string;
+  title: string;
+  text: string;
+}
