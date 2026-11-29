@@ -12,8 +12,18 @@ from claimcheck.domain.records import (
     VerificationStatus,
     Visit,
 )
-from claimcheck.domain.results import CheckResult, Finding, Suggestion
-from claimcheck.domain.rules import ProposalStatus, Rule, RuleProposal, RuleSet, RuleSource, SourceDocument
+from claimcheck.domain.results import CheckResult, Evidence, Finding, Suggestion
+from claimcheck.domain.rules import (
+    DocumentKind,
+    ProposalResult,
+    ProposalStatus,
+    Rule,
+    RuleEnd,
+    RuleProposal,
+    RuleSet,
+    RuleSource,
+    SourceDocument,
+)
 
 __all__ = [
     "Authorization",
@@ -21,12 +31,16 @@ __all__ = [
     "Claim",
     "ClaimStatus",
     "DenialCode",
+    "DocumentKind",
+    "Evidence",
     "Finding",
     "FrequencyCode",
     "Outcome",
     "Payer",
+    "ProposalResult",
     "ProposalStatus",
     "Rule",
+    "RuleEnd",
     "RuleProposal",
     "RuleSet",
     "RuleSource",

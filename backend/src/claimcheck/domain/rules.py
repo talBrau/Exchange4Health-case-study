@@ -10,10 +10,16 @@ from claimcheck.domain.base import Entity
 from claimcheck.domain.records import DenialCode
 
 
+class DocumentKind(StrEnum):
+    MANUAL = "manual"
+    BULLETIN = "bulletin"
+
+
 class SourceDocument(Entity):
     """A payer manual or bulletin."""
 
     document_id: str
+    kind: DocumentKind
     payer_id: str
     title: str
     text: str
@@ -39,13 +45,15 @@ class Rule(Entity):
     type: str
     settings: dict[str, Any]
     denial_code: DenialCode
-    effective_from: date
+    effective_from: date | None = None
     effective_to: date | None = None
     source: RuleSource
 
     def active_on(self, day: date) -> bool:
-        """Both ends included; no end means still in force."""
-        return self.effective_from <= day and (self.effective_to is None or day <= self.effective_to)
+        """Both ends included. No start: in force since always (manuals give none). No end: still in force."""
+        return (self.effective_from is None or self.effective_from <= day) and (
+            self.effective_to is None or day <= self.effective_to
+        )
 
 
 class RuleSet(Entity):
@@ -63,11 +71,38 @@ class ProposalStatus(StrEnum):
     REJECTED = "rejected"
 
 
+class ProposalResult(StrEnum):
+    RULE_CHANGE = "rule_change"
+    NO_CHANGE = "no_change"
+    NEW_TYPE_NEEDED = "new_type_needed"
+    """No rule type fits: a developer has to write one."""
+
+
+class RuleEnd(Entity):
+    """An existing rule the document ends, and its new last day (included)."""
+
+    rule_id: str
+    effective_to: date
+
+
 class RuleProposal(Entity):
-    """Rules the AI proposed from a document, waiting for a person."""
+    """What the AI read in a document, waiting for a person."""
 
     proposal_id: str
     payer_id: str
     document_id: str
-    rules: list[Rule]
+    result: ProposalResult
+    adds: list[Rule] = []
+    ends: list[RuleEnd] = []
+    message: str | None = None
+    """Why a new rule type is needed."""
     status: ProposalStatus = ProposalStatus.PENDING
+
+    @model_validator(mode="after")
+    def _result_matches_changes(self) -> "RuleProposal":
+        changes = bool(self.adds or self.ends)
+        if (self.result == ProposalResult.RULE_CHANGE) != changes:
+            raise ValueError("a rule_change must add or end a rule; no_change and new_type_needed must not")
+        if self.result == ProposalResult.NEW_TYPE_NEEDED and not self.message:
+            raise ValueError("new_type_needed needs a message")
+        return self
