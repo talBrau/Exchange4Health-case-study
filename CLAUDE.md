@@ -19,6 +19,7 @@ Take-home exercise, synthetic data only. Status and next step: `context/plan.md`
 | Anything the documents leave open | `context/assumptions.md` |
 | Build order, testing, status | `context/plan.md` |
 | Diagrams for people: ecosystem, billing flow, architecture, UML | `context/overview.html` |
+| API endpoints, what the screens receive | `context/api.md` |
 | Screens, frontend | `design/NOTES.md` (keep / change / add), then the prototype: view `design/Home Care Claims Check.html`, source `design/Main.dc.html` |
 | What the assessors asked for (verbatim, do not edit) | `context/task/brief.md`, `context/task/guidance.md` |
 | Original data pack (do not edit) | `data/` |

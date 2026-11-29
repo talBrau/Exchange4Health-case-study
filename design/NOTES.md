@@ -28,6 +28,7 @@ Drop helper sentences, repeated labels and secondary captions. Short labels over
 6. **Summit D10 says T1019** → it covers all services.
 7. **Undo after sending** → remove. Offer undo on an accepted fix.
 8. **Affected claims** assumes U2 → U3 → show the real before and after from re-running the checker.
+9. **Submit is blocked** while problems remain → allow it, after a confirmation that names them.
 
 ## Change: seen when rendered
 - Drawer header: "Full view" wraps onto two lines, and the claim details wrap too. Keep each on one line.
