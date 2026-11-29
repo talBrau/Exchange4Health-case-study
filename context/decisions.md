@@ -22,4 +22,14 @@
 20. **A broken row is set aside, a broken file stops the import.** A row with too few or too many values goes to the report; a missing column stops before anything is saved, naming the file and column.
 21. **Suggestions live once on `CheckResult` and name the findings they resolve**, by a finding ID unique within the result. Each must resolve at least one.
 
-Open: the priority order per payer, settled during the backtest. `propose-payer-rule` skill, when we build the AI part.
+22. **Each rule set version is a complete file.** Repeats rules, but a version can be read, compared and run on its own, which the AI reader's answer key needs. Versions differ only by ended and added rules (tested).
+23. **The priority order is part of the payer's config, not of a version.** Documents do not give it; it is learned from past claims. Settled in `backtest.md`.
+24. **A rule type owns its fix** (`breach` and `fix` side by side). `fixes` tries each proposal by checking the claim again, so what it resolves is computed, never a table.
+25. **Rule types get a read-only view of the ledger**, which holds totals and claim ids, no outcomes. The checker is the only engine code that imports `Outcome`, and reads it after the claim is checked.
+26. **One checker for everything.** Re-check after a fix and preview of a rule change are `check_open(claims, outcomes)` with edited claims or another rule set. The whole run takes about 0.1 s, so nothing is updated incrementally.
+27. **Open claims stay in the ledger with our prediction**, although one wrong prediction can cause a wrong D02 (see `backtest.md`). Leaving them out is worse.
+28. **Finding id = claim id + rule id**, stable when a claim is checked again. Two rules can share a denial code, so the code alone is not unique.
+29. **The learned rule lists only older claims as support** (41, not 47), so the held-out claims stay out of the rule set.
+30. **A rule's denial code is data, not tied to its type.** A payer may report any code; the loader only checks that the code has a place in the priority order.
+
+Open: `propose-payer-rule` skill, when we build the AI part.

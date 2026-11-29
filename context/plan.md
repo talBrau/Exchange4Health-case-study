@@ -1,6 +1,8 @@
 # Plan
 
-**Status:** steps 1 and 2 done (`backend/`, see `backend/README.md`). Every row loads or is dropped as identical; counts match `data.md`. Next: step 3.
+**Status:** steps 1 to 4 done (`backend/`, see `backend/README.md`). Backtest on the older claims: `backtest.md`. Held-out claims not scored yet. Next: step 6, the AI reader (the handwritten rules are its answer key, see `rules.md`). Step 5 is run once, when the user decides.
+
+For the API step: `Rule.text`, `Finding.title` and an authorization's `units_left` (see `api.md`) are not produced by the engine yet. Finding ids are `C019757-PY03-D09-1`, and D10's `claim_count` is 41; `api.md` examples show `C019757-D09` and 47.
 
 1. Skeleton and entities → verify: imports and types pass
 2. Ingestion → verify: every row is loaded, dropped as identical, or in the report; counts add up to `data.md`
