@@ -1,0 +1,1083 @@
+[
+ {
+  "id": "C019757",
+  "agency_id": "AG004",
+  "payer_id": "PY03",
+  "patient_id": "PT0286",
+  "service": "T1019",
+  "service_date": "2026-09-03",
+  "submitted_date": "2026-09-04",
+  "units": 34,
+  "amount": "207.40",
+  "state": "open",
+  "auth_id": "AUTH13792",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003857",
+    "clock_in": "2026-09-03T07:45",
+    "clock_out": "2026-09-03T15:48",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH13792",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 100,
+   "units_left": 100
+  },
+  "outcome": null
+ },
+ {
+  "id": "C019933",
+  "agency_id": "AG004",
+  "payer_id": "PY03",
+  "patient_id": "PT0106",
+  "service": "S5125",
+  "service_date": "2026-09-25",
+  "submitted_date": "2026-09-27",
+  "units": 20,
+  "amount": "108.00",
+  "state": "open",
+  "auth_id": null,
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003894",
+    "clock_in": "2026-09-25T07:05",
+    "clock_out": "2026-09-25T12:13",
+    "status": "verified"
+   }
+  ],
+  "authorization": null,
+  "outcome": null
+ },
+ {
+  "id": "C019937",
+  "agency_id": "AG004",
+  "payer_id": "PY01",
+  "patient_id": "PT0058",
+  "service": "T1005",
+  "service_date": "2026-11-02",
+  "submitted_date": "2026-11-03",
+  "units": 9,
+  "amount": "43.20",
+  "state": "open",
+  "auth_id": "AUTH10744",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003896",
+    "clock_in": "2026-11-02T07:45",
+    "clock_out": "2026-11-02T10:03",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10744",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 32,
+   "units_left": 26
+  },
+  "outcome": null
+ },
+ {
+  "id": "C020532",
+  "agency_id": "AG004",
+  "payer_id": "PY01",
+  "patient_id": "PT0249",
+  "service": "T1005",
+  "service_date": "2026-09-23",
+  "submitted_date": "2026-10-12",
+  "units": 20,
+  "amount": "96.00",
+  "state": "open",
+  "auth_id": "AUTH13293",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V004005",
+    "clock_in": "2026-09-23T13:00",
+    "clock_out": "2026-09-23T17:57",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH13293",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 156,
+   "units_left": 123
+  },
+  "outcome": null
+ },
+ {
+  "id": "C020441",
+  "agency_id": "AG011",
+  "payer_id": "PY01",
+  "patient_id": "PT0066",
+  "service": "S5125",
+  "service_date": "2026-09-09",
+  "submitted_date": "2026-09-18",
+  "units": 8,
+  "amount": "43.20",
+  "state": "open",
+  "auth_id": "AUTH10854",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003990",
+    "clock_in": "2026-09-09T16:00",
+    "clock_out": "2026-09-09T17:52",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10854",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 332,
+   "units_left": 332
+  },
+  "outcome": null
+ },
+ {
+  "id": "C020975",
+  "agency_id": "AG011",
+  "payer_id": "PY01",
+  "patient_id": "PT0066",
+  "service": "S5125",
+  "service_date": "2026-09-04",
+  "submitted_date": "2026-11-25",
+  "units": 30,
+  "amount": "162.00",
+  "state": "open",
+  "auth_id": "AUTH10854",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V004092",
+    "clock_in": "2026-09-04T09:45",
+    "clock_out": "2026-09-04T17:11",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10854",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 332,
+   "units_left": 270
+  },
+  "outcome": null
+ },
+ {
+  "id": "C019918",
+  "agency_id": "AG011",
+  "payer_id": "PY01",
+  "patient_id": "PT0066",
+  "service": "S5125",
+  "service_date": "2026-11-02",
+  "submitted_date": "2026-11-06",
+  "units": 20,
+  "amount": "108.00",
+  "state": "open",
+  "auth_id": "AUTH10854",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003890",
+    "clock_in": "2026-11-02T08:45",
+    "clock_out": "2026-11-02T13:45",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10854",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 332,
+   "units_left": 270
+  },
+  "outcome": null
+ },
+ {
+  "id": "C019250",
+  "agency_id": "AG009",
+  "payer_id": "PY01",
+  "patient_id": "PT0063",
+  "service": "T1005",
+  "service_date": "2026-09-26",
+  "submitted_date": "2026-12-13",
+  "units": 29,
+  "amount": "139.20",
+  "state": "open",
+  "auth_id": "AUTH10807",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003757",
+    "clock_in": "2026-09-26T16:00",
+    "clock_out": "2026-09-26T22:54",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10807",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 376,
+   "units_left": 316
+  },
+  "outcome": null
+ },
+ {
+  "id": "C018952",
+  "agency_id": "AG008",
+  "payer_id": "PY01",
+  "patient_id": "PT0251",
+  "service": "T1019",
+  "service_date": "2026-10-22",
+  "submitted_date": "2026-12-29",
+  "units": 9,
+  "amount": "54.90",
+  "state": "open",
+  "auth_id": "AUTH13317",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003698",
+    "clock_in": "2026-10-22T13:00",
+    "clock_out": "2026-10-22T15:16",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH13317",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 140,
+   "units_left": 122
+  },
+  "outcome": null
+ },
+ {
+  "id": "C019112",
+  "agency_id": "AG002",
+  "payer_id": "PY02",
+  "patient_id": "PT0055",
+  "service": "S5125",
+  "service_date": "2026-09-12",
+  "submitted_date": "2026-09-14",
+  "units": 20,
+  "amount": "108.00",
+  "state": "open",
+  "auth_id": "AUTH10714",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003730",
+    "clock_in": "2026-09-12T13:45",
+    "clock_out": "2026-09-12T18:55",
+    "status": "rejected"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10714",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 120,
+   "units_left": 120
+  },
+  "outcome": null
+ },
+ {
+  "id": "C021582",
+  "agency_id": "AG012",
+  "payer_id": "PY01",
+  "patient_id": "PT0185",
+  "service": "S5125",
+  "service_date": "2026-09-29",
+  "submitted_date": "2026-11-27",
+  "units": 24,
+  "amount": "129.60",
+  "state": "open",
+  "auth_id": "AUTH12484",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V002676",
+    "clock_in": "2026-09-29T07:45",
+    "clock_out": "2026-09-29T13:44",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH12484",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 224,
+   "units_left": 212
+  },
+  "outcome": null
+ },
+ {
+  "id": "C019627",
+  "agency_id": "AG005",
+  "payer_id": "PY02",
+  "patient_id": "PT0296",
+  "service": "S5125",
+  "service_date": "2026-09-30",
+  "submitted_date": "2026-11-21",
+  "units": 30,
+  "amount": "162.00",
+  "state": "open",
+  "auth_id": "AUTH13917",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003834",
+    "clock_in": "2026-09-30T08:10",
+    "clock_out": "2026-09-30T15:52",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH13917",
+   "start": "2026-06-01",
+   "end": "2026-08-31",
+   "units": 280,
+   "units_left": 148
+  },
+  "outcome": null
+ },
+ {
+  "id": "C019233",
+  "agency_id": "AG009",
+  "payer_id": "PY03",
+  "patient_id": "PT0239",
+  "service": "S5125",
+  "service_date": "2026-10-02",
+  "submitted_date": "2026-10-19",
+  "units": 7,
+  "amount": "37.80",
+  "state": "open",
+  "auth_id": "AUTH13156",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003754",
+    "clock_in": "2026-10-02T09:10",
+    "clock_out": "2026-10-02T10:59",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH13156",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 248,
+   "units_left": 224
+  },
+  "outcome": null
+ },
+ {
+  "id": "C019878",
+  "agency_id": "AG004",
+  "payer_id": "PY03",
+  "patient_id": "PT0237",
+  "service": "T1019",
+  "service_date": "2026-10-07",
+  "submitted_date": "2026-10-25",
+  "units": 16,
+  "amount": "97.60",
+  "state": "open",
+  "auth_id": null,
+  "modifier": "U1",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003879",
+    "clock_in": "2026-10-07T10:15",
+    "clock_out": "2026-10-07T14:23",
+    "status": "verified"
+   }
+  ],
+  "authorization": null,
+  "outcome": null
+ },
+ {
+  "id": "C019445",
+  "agency_id": "AG005",
+  "payer_id": "PY02",
+  "patient_id": "PT0037",
+  "service": "T1019",
+  "service_date": "2026-09-12",
+  "submitted_date": "2026-09-16",
+  "units": 8,
+  "amount": "48.80",
+  "state": "open",
+  "auth_id": "AUTH10461",
+  "modifier": "U3",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003794",
+    "clock_in": "2026-09-12T16:05",
+    "clock_out": "2026-09-12T18:12",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10461",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 108,
+   "units_left": 108
+  },
+  "outcome": null
+ },
+ {
+  "id": "C019459",
+  "agency_id": "AG011",
+  "payer_id": "PY02",
+  "patient_id": "PT0119",
+  "service": "T1019",
+  "service_date": "2026-09-26",
+  "submitted_date": "2026-09-27",
+  "units": 14,
+  "amount": "85.40",
+  "state": "open",
+  "auth_id": "AUTH11554",
+  "modifier": "U3",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003798",
+    "clock_in": "2026-09-26T10:30",
+    "clock_out": "2026-09-26T14:09",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH11554",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 168,
+   "units_left": 152
+  },
+  "outcome": null
+ },
+ {
+  "id": "C020934",
+  "agency_id": "AG006",
+  "payer_id": "PY02",
+  "patient_id": "PT0061",
+  "service": "T1019",
+  "service_date": "2026-09-13",
+  "submitted_date": "2026-09-26",
+  "units": 12,
+  "amount": "73.20",
+  "state": "open",
+  "auth_id": "AUTH10768",
+  "modifier": "U3",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V004084",
+    "clock_in": "2026-09-13T22:30",
+    "clock_out": "2026-09-14T01:37",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10768",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 52,
+   "units_left": 24
+  },
+  "outcome": null
+ },
+ {
+  "id": "C021287",
+  "agency_id": "AG007",
+  "payer_id": "PY02",
+  "patient_id": "PT0280",
+  "service": "T1019",
+  "service_date": "2026-09-13",
+  "submitted_date": "2026-11-04",
+  "units": 24,
+  "amount": "146.40",
+  "state": "open",
+  "auth_id": "AUTH13714",
+  "modifier": "U3",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V004151",
+    "clock_in": "2026-09-13T08:15",
+    "clock_out": "2026-09-13T14:29",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH13714",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 92,
+   "units_left": 40
+  },
+  "outcome": null
+ },
+ {
+  "id": "C021224",
+  "agency_id": "AG007",
+  "payer_id": "PY02",
+  "patient_id": "PT0280",
+  "service": "T1019",
+  "service_date": "2026-11-07",
+  "submitted_date": "2026-11-21",
+  "units": 30,
+  "amount": "183.00",
+  "state": "open",
+  "auth_id": null,
+  "modifier": "U3",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V004141",
+    "clock_in": "2026-11-07T16:45",
+    "clock_out": "2026-11-08T00:27",
+    "status": "verified"
+   }
+  ],
+  "authorization": null,
+  "outcome": null
+ },
+ {
+  "id": "C021761",
+  "agency_id": "AG001",
+  "payer_id": "PY02",
+  "patient_id": "PT0033",
+  "service": "T1019",
+  "service_date": "2026-08-07",
+  "submitted_date": "2026-08-24",
+  "units": 8,
+  "amount": "48.80",
+  "state": "open",
+  "auth_id": "AUTH10411",
+  "modifier": "U2",
+  "frequency_code": 7,
+  "original_claim_id": "C017840",
+  "visits": [
+   {
+    "id": "V003476",
+    "clock_in": "2026-08-07T10:15",
+    "clock_out": "2026-08-07T12:15",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10411",
+   "start": "2026-06-01",
+   "end": "2026-08-31",
+   "units": 456,
+   "units_left": 362
+  },
+  "outcome": null
+ },
+ {
+  "id": "C020743",
+  "agency_id": "AG004",
+  "payer_id": "PY03",
+  "patient_id": "PT0102",
+  "service": "T1019",
+  "service_date": "2026-10-31",
+  "submitted_date": "2026-11-10",
+  "units": 18,
+  "amount": "109.80",
+  "state": "open",
+  "auth_id": "AUTH11280",
+  "modifier": "U1",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V004044",
+    "clock_in": "2026-10-31T13:10",
+    "clock_out": "2026-10-31T17:52",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH11280",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 152,
+   "units_left": 152
+  },
+  "outcome": null
+ },
+ {
+  "id": "C019699",
+  "agency_id": "AG003",
+  "payer_id": "PY02",
+  "patient_id": "PT0124",
+  "service": "T1019",
+  "service_date": "2026-09-20",
+  "submitted_date": "2026-10-15",
+  "units": 8,
+  "amount": "48.80",
+  "state": "submitted",
+  "auth_id": "AUTH11613",
+  "modifier": "U3",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003846",
+    "clock_in": "2026-09-20T14:10",
+    "clock_out": "2026-09-20T16:11",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH11613",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 96,
+   "units_left": 96
+  },
+  "outcome": null
+ },
+ {
+  "id": "C018960",
+  "agency_id": "AG007",
+  "payer_id": "PY01",
+  "patient_id": "PT0085",
+  "service": "T1005",
+  "service_date": "2026-11-07",
+  "submitted_date": "2026-11-25",
+  "units": 14,
+  "amount": "67.20",
+  "state": "submitted",
+  "auth_id": "AUTH11114",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003699",
+    "clock_in": "2026-11-07T13:00",
+    "clock_out": "2026-11-07T16:27",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH11114",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 116,
+   "units_left": 44
+  },
+  "outcome": null
+ },
+ {
+  "id": "C000007",
+  "agency_id": "AG011",
+  "payer_id": "PY01",
+  "patient_id": "PT0295",
+  "service": "T1019",
+  "service_date": "2026-06-09",
+  "submitted_date": "2026-07-09",
+  "units": 18,
+  "amount": "109.80",
+  "state": "paid",
+  "auth_id": "AUTH13907",
+  "modifier": "U1",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V000001",
+    "clock_in": "2026-06-09T08:10",
+    "clock_out": "2026-06-09T12:34",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH13907",
+   "start": "2026-06-01",
+   "end": "2026-08-31",
+   "units": 380,
+   "units_left": 280
+  },
+  "outcome": {
+   "status": "paid",
+   "paid_amount": "109.80",
+   "code": null,
+   "remark": null
+  }
+ },
+ {
+  "id": "C000009",
+  "agency_id": "AG005",
+  "payer_id": "PY01",
+  "patient_id": "PT0217",
+  "service": "S5125",
+  "service_date": "2026-09-13",
+  "submitted_date": "2026-09-29",
+  "units": 12,
+  "amount": "64.80",
+  "state": "paid",
+  "auth_id": "AUTH12895",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V000002",
+    "clock_in": "2026-09-13T07:45",
+    "clock_out": "2026-09-13T10:42",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH12895",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 36,
+   "units_left": 30
+  },
+  "outcome": {
+   "status": "paid",
+   "paid_amount": "64.80",
+   "code": null,
+   "remark": null
+  }
+ },
+ {
+  "id": "C017840",
+  "agency_id": "AG001",
+  "payer_id": "PY02",
+  "patient_id": "PT0033",
+  "service": "T1019",
+  "service_date": "2026-08-07",
+  "submitted_date": "2026-08-19",
+  "units": 8,
+  "amount": "48.80",
+  "state": "denied",
+  "auth_id": "AUTH10411",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V003476",
+    "clock_in": "2026-08-07T10:15",
+    "clock_out": "2026-08-07T12:15",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10411",
+   "start": "2026-06-01",
+   "end": "2026-08-31",
+   "units": 456,
+   "units_left": 362
+  },
+  "outcome": {
+   "status": "denied",
+   "paid_amount": "0.00",
+   "code": "D04",
+   "remark": "Invalid or missing modifier for procedure code"
+  }
+ },
+ {
+  "id": "C000024",
+  "agency_id": "AG001",
+  "payer_id": "PY02",
+  "patient_id": "PT0112",
+  "service": "T1019",
+  "service_date": "2026-09-21",
+  "submitted_date": "2026-09-23",
+  "units": 36,
+  "amount": "219.60",
+  "state": "denied",
+  "auth_id": "AUTH11425",
+  "modifier": "U2",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [],
+  "authorization": {
+   "id": "AUTH11425",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 92,
+   "units_left": 92
+  },
+  "outcome": {
+   "status": "denied",
+   "paid_amount": "0.00",
+   "code": "D01",
+   "remark": "EVV verification not found"
+  }
+ },
+ {
+  "id": "C000052",
+  "agency_id": "AG004",
+  "payer_id": "PY03",
+  "patient_id": "PT0042",
+  "service": "T1005",
+  "service_date": "2026-08-30",
+  "submitted_date": "2026-09-17",
+  "units": 8,
+  "amount": "38.40",
+  "state": "denied",
+  "auth_id": "AUTH10512",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V000012",
+    "clock_in": "2026-08-30T10:05",
+    "clock_out": "2026-08-30T12:07",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10512",
+   "start": "2026-06-01",
+   "end": "2026-08-31",
+   "units": 68,
+   "units_left": 4
+  },
+  "outcome": {
+   "status": "denied",
+   "paid_amount": "0.00",
+   "code": "D02",
+   "remark": "Authorization exhausted"
+  }
+ },
+ {
+  "id": "C000123",
+  "agency_id": "AG005",
+  "payer_id": "PY01",
+  "patient_id": "PT0031",
+  "service": "T1019",
+  "service_date": "2026-08-07",
+  "submitted_date": "2026-09-30",
+  "units": 10,
+  "amount": "61.00",
+  "state": "denied",
+  "auth_id": "AUTH10379",
+  "modifier": "U1",
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V000028",
+    "clock_in": "2026-08-07T10:15",
+    "clock_out": "2026-08-07T12:41",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10379",
+   "start": "2026-06-01",
+   "end": "2026-08-31",
+   "units": 240,
+   "units_left": 115
+  },
+  "outcome": {
+   "status": "denied",
+   "paid_amount": "0.00",
+   "code": "D03",
+   "remark": "Claim received after timely filing limit"
+  }
+ },
+ {
+  "id": "C000022",
+  "agency_id": "AG010",
+  "payer_id": "PY03",
+  "patient_id": "PT0044",
+  "service": "T1019",
+  "service_date": "2026-06-01",
+  "submitted_date": "2026-06-04",
+  "units": 15,
+  "amount": "91.50",
+  "state": "denied",
+  "auth_id": "AUTH10534",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V000007",
+    "clock_in": "2026-06-01T09:05",
+    "clock_out": "2026-06-01T12:40",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH10534",
+   "start": "2026-06-01",
+   "end": "2026-08-31",
+   "units": 136,
+   "units_left": 136
+  },
+  "outcome": {
+   "status": "denied",
+   "paid_amount": "0.00",
+   "code": "D09",
+   "remark": "Billed units exceed EVV verified duration"
+  }
+ },
+ {
+  "id": "C000162",
+  "agency_id": "AG001",
+  "payer_id": "PY03",
+  "patient_id": "PT0224",
+  "service": "S5125",
+  "service_date": "2026-08-18",
+  "submitted_date": "2026-08-20",
+  "units": 30,
+  "amount": "162.00",
+  "state": "denied",
+  "auth_id": "AUTH12973",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V000035",
+    "clock_in": "2026-08-18T14:10",
+    "clock_out": "2026-08-18T21:54",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH12973",
+   "start": "2026-06-01",
+   "end": "2026-08-31",
+   "units": 148,
+   "units_left": 114
+  },
+  "outcome": {
+   "status": "denied",
+   "paid_amount": "0.00",
+   "code": "D10",
+   "remark": "Contract amendment 3: services must be billed in whole hours"
+  }
+ },
+ {
+  "id": "C000105",
+  "agency_id": "AG009",
+  "payer_id": "PY01",
+  "patient_id": "PT0207",
+  "service": "T1019",
+  "service_date": "2026-09-09",
+  "submitted_date": "2026-09-13",
+  "units": 6,
+  "amount": "36.60",
+  "state": "denied",
+  "auth_id": "AUTH12740",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V000023",
+    "clock_in": "2026-09-09T10:00",
+    "clock_out": "2026-09-09T11:25",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH12740",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 180,
+   "units_left": 180
+  },
+  "outcome": {
+   "status": "denied",
+   "paid_amount": "0.00",
+   "code": "D99",
+   "remark": "Denied - contact payer"
+  }
+ },
+ {
+  "id": "C000244",
+  "agency_id": "AG007",
+  "payer_id": "PY02",
+  "patient_id": "PT0211",
+  "service": "T1005",
+  "service_date": "2026-09-28",
+  "submitted_date": "2026-10-11",
+  "units": 36,
+  "amount": "172.80",
+  "state": "denied",
+  "auth_id": "AUTH12804",
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V000053",
+    "clock_in": "2026-09-28T16:45",
+    "clock_out": "2026-09-29T01:55",
+    "status": "verified"
+   }
+  ],
+  "authorization": {
+   "id": "AUTH12804",
+   "start": "2026-09-01",
+   "end": "2026-11-30",
+   "units": 300,
+   "units_left": 248
+  },
+  "outcome": {
+   "status": "denied",
+   "paid_amount": "0.00",
+   "code": "D06",
+   "remark": "Daily unit maximum exceeded for member"
+  }
+ }
+]
