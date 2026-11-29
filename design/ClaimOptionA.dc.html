@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claim detail — full page</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/airtable/tokens.css">
+<link rel="stylesheet" href="ds/airtable/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1b61c9}a:hover{color:#1a3866}
+button,select,input,textarea{font-family:inherit}
+.btn-sm{padding:10px 16px;font-size:14px;line-height:1.4;min-height:44px}
+.at-btn--primary:disabled{background:var(--surface-strong);color:var(--muted);box-shadow:none;cursor:default}
+.side{flex:0 0 240px;background:var(--canvas);border-right:1px solid var(--hairline);padding:16px 12px;display:flex;flex-direction:column;gap:24px}
+.side-collapsed{flex-basis:72px}
+.side-item{width:100%;min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:var(--rounded-sm);background:transparent;color:var(--muted);font-size:14px;font-weight:400;text-align:left;cursor:pointer}
+.side-item-on{background:var(--surface-soft);color:var(--ink);font-weight:500}
+.side-item svg,.ico{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.side-item:focus-visible,.tab:focus-visible,.seg:focus-visible,.idbtn:focus-visible,.plain:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--shadow-focus)}
+.tab{min-height:44px;padding:0 2px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-size:14px;font-weight:400;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tab-on{color:var(--ink);font-weight:500;border-bottom-color:var(--ink)}
+.seg{min-height:44px;padding:0 16px;border:1px solid var(--hairline);background:var(--canvas);color:var(--muted);font-size:14px;cursor:pointer;margin-left:-1px}
+.seg:first-child{border-radius:var(--rounded-sm) 0 0 var(--rounded-sm);margin-left:0}
+.seg:last-child{border-radius:0 var(--rounded-sm) var(--rounded-sm) 0}
+.seg-on{background:var(--surface-strong);border-color:var(--surface-strong);color:var(--ink);font-weight:500;position:relative}
+.badge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid;border-radius:var(--rounded-sm);font-size:12px;font-weight:500;white-space:nowrap;background:var(--canvas)}
+.b-fix{color:var(--info);border-color:var(--info-border)}
+.b-review{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.b-ready{color:var(--success);border-color:var(--success-border)}
+.b-neutral{background:var(--surface-strong);border-color:var(--surface-strong);color:var(--ink)}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:500;background:var(--surface-strong);color:var(--ink);border-radius:var(--rounded-xs);padding:2px 6px}
+.row td{padding:0 16px;height:52px;border-top:1px solid var(--hairline);font-size:14px;color:var(--body);white-space:nowrap}
+.row-on td{background:var(--surface-soft)}
+.idbtn{border:0;background:transparent;padding:0;min-height:44px;color:var(--link);font-size:14px;font-weight:500;cursor:pointer;font-variant-numeric:tabular-nums}
+.idbtn:active{color:var(--link-active)}
+.plain{border:0;background:transparent;padding:0 8px;min-height:44px;color:var(--ink);font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:var(--rounded-sm)}
+th{text-align:left;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 16px;white-space:nowrap}
+mark{background:var(--signature-cream);color:var(--ink);border-bottom:2px solid var(--ink);padding:1px 2px}
+select,textarea{min-height:44px;border:1px solid var(--hairline);border-radius:var(--rounded-sm);background:var(--canvas);color:var(--ink);font-size:14px;padding:0 12px}
+textarea{padding:12px 16px;min-height:120px;resize:vertical;line-height:1.4}
+select:focus,textarea:focus{outline:none;border-color:var(--info-border);box-shadow:0 0 0 1px var(--info-border)}
+.sec{padding:12px 16px;border-radius:var(--rounded-sm)}
+.sec-on{background:var(--signature-cream)}
+.sec-body{margin:0;font-size:16px;line-height:1.55;color:var(--body);max-width:68ch}
+.ph{color:var(--muted);font-style:italic}
+.rule-btn{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px;border:1px solid var(--hairline);border-radius:var(--rounded-sm);background:var(--canvas);text-align:left;cursor:pointer}
+.rule-btn-on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.rule-btn:focus-visible{outline:none;box-shadow:var(--shadow-focus)}
+@media (max-width:640px){.side,.side-collapsed{flex-basis:100%;border-right:0;border-bottom:1px solid var(--hairline)}}
+
+.big{font-size:32px;line-height:1.2;font-weight:400;color:var(--ink);font-family:var(--font-display);font-variant-numeric:tabular-nums}
+.prob-item{width:100%;display:flex;align-items:center;gap:12px;padding:12px 16px;border:0;border-radius:var(--rounded-sm);background:transparent;text-align:left;cursor:pointer;font-size:14px;color:var(--body)}
+.prob-item-on{background:var(--surface-soft);color:var(--ink);font-weight:500}
+.fail{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--ink)}
+</style>
+</helmet>
+<div class="at-root" style="min-height: 960px; display: flex; flex-wrap: wrap; align-items: stretch; font-family: var(--font-text); color: var(--body); background: var(--canvas)">
+<aside class="side side-collapsed" aria-label="Sidebar">
+<div style="display: flex; justify-content: center; min-height: 40px"><button class="at-icon-btn" aria-label="Expand sidebar" aria-expanded="false" style="border-color: transparent"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button></div>
+<nav aria-label="Main" style="display: flex; flex-direction: column; gap: 4px">
+<button class="side-item side-item-on" aria-label="Claims" aria-current="page" style="justify-content: center; padding: 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg></button>
+<button class="side-item" aria-label="Payers" style="justify-content: center; padding: 0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 9h5a1 1 0 0 1 1 1v11M3 21h18M8 8h2M8 12h2M8 16h2"></path></svg></button>
+</nav>
+</aside>
+<div style="flex: 999 1 560px; min-width: 0">
+<main style="max-width: 1280px; padding: 24px 48px 48px">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); margin-bottom: 16px"><a class="at-link" href="#">Claims</a><span aria-hidden="true">/</span><span style="color: var(--ink)">C019757</span></nav>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--hairline)">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 12px"><h1 class="at-h" style="font-family: var(--font-text); font-size: 24px; line-height: 1.35; font-weight: 400; letter-spacing: 0.12px">C019757</h1><span class="badge b-fix">Suggested fix</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted)"><span>Summit</span><span aria-hidden="true">·</span><span>T1019 Personal care</span><span aria-hidden="true">·</span><span>Sep 3, 2026</span><span aria-hidden="true">·</span><span>34 units</span><span aria-hidden="true">·</span><span>Auth [Auth number]</span></div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+<button class="at-btn at-btn--secondary btn-sm" disabled="">Submit to Summit</button>
+<span style="font-size: 12px; color: var(--muted)">Resolve all 2 problems to submit</span>
+</div>
+</div>
+
+<section aria-label="Suggested fix" style="margin: 24px 0 32px; padding: 24px 32px; background: var(--surface-soft); border: 1px solid var(--info-border); border-radius: var(--rounded-md); display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
+<span class="at-tag" style="color: var(--info)">Suggested fix · clears D09 and D10</span>
+<span style="font-size: 20px; line-height: 1.5; color: var(--ink)">Change units from <del style="color: var(--muted)">34</del> to <strong style="font-weight: 500">32</strong></span>
+</div>
+<div class="at-row"><button class="at-btn at-btn--primary btn-sm">Accept</button><button class="at-btn at-btn--secondary btn-sm">Dismiss</button></div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<nav aria-label="Problems" style="flex: 1 1 240px; max-width: 280px; display: flex; flex-direction: column; gap: 4px">
+<span class="at-tag" style="padding: 0 16px 8px">2 problems</span>
+<button class="prob-item prob-item-on" aria-current="true"><span class="code">D09</span><span style="flex: 1 1 auto">Units exceed verified visit</span></button>
+<button class="prob-item"><span class="code">D10</span><span style="flex: 1 1 auto">Units are not whole hours</span></button>
+</nav>
+
+<article aria-label="Problem D09" style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; color: var(--muted)">Problem 1 of 2 · <span class="code">D09</span></span>
+<h2 class="at-h" style="font-size: 20px; line-height: 1.5; font-weight: 400">Billed units exceed the verified visit</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--hairline); border-radius: var(--rounded-md)">
+<div style="padding: 24px; border-right: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: var(--muted)">Claim</span>
+<span class="big">34 units</span>
+<span style="font-size: 14px; color: var(--muted)">8 h 30 min</span>
+</div>
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: var(--muted)">Visit record (EVV)</span>
+<span class="big">32 units</span>
+<span style="font-size: 14px; color: var(--muted)">8 h 0 min verified · [visit times]</span>
+</div>
+</div>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+<figcaption style="font-size: 14px; color: var(--muted)">From Summit provider manual · <a class="at-link" href="#">[section]</a></figcaption>
+<blockquote style="margin: 0; padding: 16px 24px; background: var(--surface-soft); border-radius: var(--rounded-sm); font-size: 16px; line-height: 1.5; font-style: italic; color: var(--body)">[Source quote: Summit rule on billed units vs. verified visit time]</blockquote>
+</figure>
+<div style="display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--hairline)"><button class="plain">Next problem: D10 <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div>
+</article>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

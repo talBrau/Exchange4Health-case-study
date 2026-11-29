@@ -15,7 +15,7 @@ Stack: Python, Pydantic, SQLite, FastAPI, React.
 | `api` | HTTP endpoints for the screens | |
 | `frontend` | Claims and Rules screens | |
 
-Folders: `backend/` holds every Python component above, `frontend/` the React app, `design/` the Claude Design prototype when it arrives.
+Folders: `backend/` holds every Python component above, `frontend/` the React app, `design/` the Claude Design prototype (reference only, see `design/NOTES.md`).
 
 Dependencies point inward: `domain` imports no other component. Rule types know nothing about CSV, HTTP or Claude.
 

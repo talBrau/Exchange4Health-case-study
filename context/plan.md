@@ -8,7 +8,7 @@
 4. Backtest on the older 80% → verify: each mismatch group explained
 5. Score on the newest 20%, write `predictions.csv` → verify: 546 rows, one per claim
 6. AI bulletin reader → verify: reproduces both bulletins, proposes nothing when there is no rule change
-7. API and screens → verify: accept-fix and approve-rule flows work end to end
+7. API and screens (from `design/NOTES.md`) → verify: accept-fix and approve-rule flows work end to end
 8. README and demo script
 
 ## Testing
