@@ -1,0 +1,11 @@
+# Payers and the names the claim files use for them.
+# Matching ignores case and surrounding spaces. The id is always accepted.
+PY01:
+  name: Northwind Health Plan
+  aliases: [NORTHWIND HP, Northwind Health Plan]
+PY02:
+  name: Harbor Medicaid Plan
+  aliases: [Harbor Medicaid, Harbor Medicaid Plan]
+PY03:
+  name: Summit Care Partners
+  aliases: [SUMMIT CARE, Summit Care Partners]
