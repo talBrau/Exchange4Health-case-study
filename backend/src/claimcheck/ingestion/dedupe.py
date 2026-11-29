@@ -11,7 +11,8 @@ T = TypeVar("T")
 
 @dataclass(frozen=True)
 class Deduped(Generic[T]):
-    kept: list[T]
+    kept: list[tuple[int, T]]
+    """(line number, item), first copy of each id."""
     dropped_identical: int
     conflicts: list[SetAside]
 
@@ -22,13 +23,13 @@ def dedupe(rows: list[tuple[int, T]], key: Callable[[T], str]) -> Deduped[T]:
     for line, item in rows:
         groups.setdefault(key(item), []).append((line, item))
 
-    kept: list[T] = []
+    kept: list[tuple[int, T]] = []
     dropped = 0
     conflicts: list[SetAside] = []
     for item_id, group in groups.items():
         first = group[0][1]
         if all(item == first for _, item in group):
-            kept.append(first)
+            kept.append(group[0])
             dropped += len(group) - 1
         else:
             lines = ", ".join(str(line) for line, _ in group)

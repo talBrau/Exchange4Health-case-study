@@ -6,10 +6,22 @@ dates may be YYYY-MM-DD or MM/DD/YYYY.
 
 from datetime import date, datetime
 
+from claimcheck.ingestion.csv_adapter import Row
 from claimcheck.ingestion.payers import PayerDirectory
 
-Row = dict[str, str]
 Values = dict[str, object]
+
+CLAIM_COLUMNS = (
+    "claim_id", "agency_id", "payer", "patient_id", "service_code", "date_of_service", "submitted_date",
+    "units", "auth_id", "modifier", "frequency_code", "original_claim_id", "billed_amount",
+)  # fmt: skip
+OUTCOME_COLUMNS = ("status", "paid_amount", "denial_code", "remark")
+VISIT_COLUMNS = (
+    "visit_id", "caregiver_id", "patient_id", "service_code", "clock_in", "clock_out", "verification_status",
+)  # fmt: skip
+AUTHORIZATION_COLUMNS = (
+    "auth_id", "patient_id", "payer_id", "service_code", "start_date", "end_date", "units_authorized",
+)  # fmt: skip
 
 _DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y")
 

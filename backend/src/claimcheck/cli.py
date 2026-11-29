@@ -2,11 +2,12 @@
 
 import argparse
 import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 
 from claimcheck.domain import Authorization, Claim, Outcome, Payer, Visit
-from claimcheck.ingestion import Ingested, PayerDirectory, ingest
+from claimcheck.ingestion import Ingested, MissingColumnsError, PayerDirectory, ingest
 from claimcheck.storage import Repository
 
 
@@ -17,7 +18,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--db", type=Path, default=Path("claims.db"), help="SQLite file to (re)create")
     args = parser.parse_args(argv)
 
-    ingested = ingest(args.data, PayerDirectory.from_file(args.payers))
+    try:
+        ingested = ingest(args.data, PayerDirectory.from_file(args.payers))
+    except MissingColumnsError as e:
+        sys.exit(f"Import stopped, nothing saved: {e}")
     with closing(sqlite3.connect(args.db)) as conn, conn:
         store(Repository(conn), ingested)
     print(ingested.report.format())

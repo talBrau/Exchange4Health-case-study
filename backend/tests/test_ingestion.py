@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from claimcheck.domain import Claim
-from claimcheck.ingestion import PayerDirectory, ingest, normalize
+from claimcheck.ingestion import MissingColumnsError, PayerDirectory, ingest, normalize
 from claimcheck.ingestion.payers import PayerEntry
 from claimcheck.ingestion.pipeline import load_file
 from claimcheck.ingestion.report import FileReport
@@ -20,7 +20,10 @@ GOOD = "C1,AG001,PY01,PT0001,T1019,2026-07-10,2026-07-20,8,AUTH1,U2,1,,48.8"
 def load_claims(tmp_path: Path, payers: PayerDirectory, *rows: str) -> tuple[list[Claim], FileReport]:
     path = tmp_path / "claims.csv"
     path.write_text("\n".join([CLAIM_HEADER, *rows]) + "\n")
-    return load_file(path, lambda row: Claim.model_validate(normalize.claim(row, payers)), key=lambda c: c.claim_id)
+    loaded = load_file(
+        path, normalize.CLAIM_COLUMNS, lambda row: Claim.model_validate(normalize.claim(row, payers)), lambda c: c.claim_id
+    )
+    return [c for _, c in loaded.items], loaded.report
 
 
 def test_real_data_counts_add_up(payers: PayerDirectory) -> None:
@@ -127,3 +130,50 @@ def test_visit_and_authorization_files(tmp_path: Path, payers: PayerDirectory) -
 def test_alias_naming_two_payers_is_rejected() -> None:
     with pytest.raises(ValueError, match="names two payers"):
         PayerDirectory({"PY01": PayerEntry(name="A", aliases=["X"]), "PY02": PayerEntry(name="B", aliases=["x "])})
+
+
+def test_row_with_too_few_or_too_many_values_is_set_aside(tmp_path: Path, payers: PayerDirectory) -> None:
+    claims, report = load_claims(tmp_path, payers, "CX1,AG001,PY01", GOOD, GOOD.replace("C1", "C2") + ",extra")
+    assert [c.claim_id for c in claims] == ["C1"]
+    assert [(s.row, s.reason) for s in report.set_aside] == [
+        (2, "expected 13 values, found 3"),
+        (4, "expected 13 values, found 14"),
+    ]
+    assert report.balanced
+
+
+def test_missing_column_stops_with_file_and_column(tmp_path: Path, payers: PayerDirectory) -> None:
+    path = tmp_path / "claims.csv"
+    path.write_text(CLAIM_HEADER.replace(",units,", ",") + "\n")
+    with pytest.raises(MissingColumnsError, match="claims.csv: missing columns units"):
+        load_file(path, normalize.CLAIM_COLUMNS, lambda row: row, lambda row: "")
+
+
+def test_utf8_bom_is_accepted(tmp_path: Path, payers: PayerDirectory) -> None:
+    path = tmp_path / "claims.csv"
+    path.write_text(f"{CLAIM_HEADER}\n{GOOD}\n", encoding="utf-8-sig")
+    loaded = load_file(
+        path, normalize.CLAIM_COLUMNS, lambda row: Claim.model_validate(normalize.claim(row, payers)), lambda c: c.claim_id
+    )
+    assert [c.claim_id for _, c in loaded.items] == ["C1"]
+
+
+def test_claim_id_in_both_claim_files_is_set_aside_in_both(tmp_path: Path, payers: PayerDirectory) -> None:
+    files = {
+        "claims_history.csv": f"{CLAIM_HEADER},status,paid_amount,denial_code,remark\n"
+        f"{GOOD},paid,48.8,,\n{GOOD.replace('C1', 'C2')},paid,48.8,,\n",
+        "claims_to_check.csv": f"{CLAIM_HEADER}\n{GOOD.replace('C1', 'C3')}\n{GOOD}\n",
+        "evv_visits.csv": ",".join(normalize.VISIT_COLUMNS) + "\n",
+        "authorizations.csv": ",".join(normalize.AUTHORIZATION_COLUMNS) + "\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+
+    result = ingest(tmp_path, payers)
+    assert [c.claim_id for c in result.claims] == ["C2", "C3"]
+    assert [o.claim_id for o in result.outcomes] == ["C2"]
+    history, to_check = result.report.file("claims_history.csv"), result.report.file("claims_to_check.csv")
+    reason = "C1: same id in claims_history.csv row 2 and claims_to_check.csv row 3"
+    assert [(s.row, s.reason) for s in history.set_aside] == [(2, reason)]
+    assert [(s.row, s.reason) for s in to_check.set_aside] == [(3, reason)]
+    assert history.balanced and to_check.balanced
