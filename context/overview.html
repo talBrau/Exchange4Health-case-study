@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exchange4Health notes</title>
+<style>
+  body {
+    margin: 0;
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #1f2328;
+    background: #fafafa;
+  }
+  section { max-width: 640px; margin: 64px auto; padding: 0 24px; }
+
+  .flow { display: grid; grid-template-columns: 70px 1fr 70px; }
+  .side {
+    display: flex; flex-direction: column; align-items: center;
+    font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  }
+  .side .line { flex: 1; width: 2px; margin: 8px 0; }
+  .money { color: #1a7f37; } .money .line { background: #1a7f37; }
+  .proof { color: #0969da; } .proof .line { background: #0969da; }
+  .arrow { font-size: 16px; line-height: 1; }
+
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 14px 18px;
+  }
+  .card b { display: block; font-size: 16px; }
+  .card .who { color: #6b7280; font-size: 13px; }
+  .card .need { margin-top: 6px; }
+  .link { text-align: center; color: #6b7280; font-size: 13px; }
+  .claim { color: #cf222e; font-weight: 600; }
+  .patient { text-align: center; color: #6b7280; padding-top: 4px; }
+
+  section + section { padding-top: 64px; border-top: 1px solid #e5e7eb; }
+  .steps { display: flex; flex-direction: column; align-items: center; }
+  .step {
+    width: 100%; box-sizing: border-box; background: #fff; border: 1px solid #e5e7eb;
+    border-radius: 12px; padding: 10px 16px; text-align: center;
+  }
+  .step small { display: block; color: #6b7280; font-size: 13px; }
+  .down { color: #9ca3af; padding: 4px 0; }
+  .check { border-color: #0969da; }
+  .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+  .paid { border-color: #1a7f37; } .paid b { color: #1a7f37; }
+  .denied { border-color: #cf222e; } .denied b { color: #cf222e; }
+  .checks { text-align: left; margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+  .rules { margin-top: 32px; padding-left: 18px; color: #374151; }
+  .rules li { margin-bottom: 6px; }
+  .arch { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+  .arch .step { display: flex; flex-direction: column; justify-content: center; }
+  .arch .down { text-align: center; }
+  .wide { grid-column: 1 / -1; }
+  .ai { border-color: #8250df; } .ai b { color: #8250df; }
+  .human { border-style: dashed; border-color: #1f2328; }
+  .col { display: flex; flex-direction: column; }
+  details.step { padding: 0; }
+  summary { padding: 10px 16px; cursor: pointer; list-style: none; border-radius: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary b::after { content: " +"; color: #6b7280; font-weight: 400; }
+  details[open] summary b::after { content: " \2212"; }
+  .more { padding: 6px 16px 16px; font-size: 14px; }
+  .more p { margin: 0 0 12px; }
+  .more .mini { display: grid; grid-template-columns: 1fr 16px 1fr; gap: 6px 4px; align-items: center; }
+  .more .mini span { color: #9ca3af; }
+  .trees { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul { margin-left: 7px; }
+  .tree li { position: relative; }
+  .tree b, .tree small { display: block; }
+  .tree small { color: #6b7280; font-size: 13px; }
+  .tree ul li { padding: 14px 0 0 22px; }
+  .tree ul li::before { content: ""; position: absolute; left: 0; top: 0; width: 14px; height: 25px; border-left: 1px solid #9ca3af; border-bottom: 1px solid #9ca3af; }
+  .tree ul li:not(:last-child)::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid #9ca3af; }
+  .tree > li > b { font-size: 18px; }
+  section.big { max-width: 864px; }
+  .uml { display: block; width: 100%; }
+  .uml rect { fill: #fff; stroke: #57606a; }
+  .uml .d { stroke: #d0d7de; }
+  .uml .l { fill: none; stroke: #57606a; }
+  .uml .solid { fill: #57606a; }
+  .uml .hollow { fill: #fafafa; stroke: #57606a; }
+  .uml .t { font-size: 15px; font-weight: 600; text-anchor: middle; fill: #1f2328; }
+  .uml .ab { font-style: italic; }
+  .uml .f, .uml .m { font: 12px ui-monospace, Menlo, monospace; fill: #57606a; }
+  .uml .m { fill: #0969da; }
+  .uml .n { font-size: 13px; fill: #1f2328; }
+  .uml .g { fill: #57606a; font-style: italic; }
+  code { font-size: 13px; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<section>
+  <div class="flow">
+    <div class="side money"><span>Money</span><div class="line"></div><span class="arrow">▼</span></div>
+
+    <div class="stack">
+      <div class="card">
+        <b>Payer</b>
+        <span class="who">State Medicaid, health plans</span>
+        <div class="need">Pays for care. Wants proof it happened, low cost, no fraud.</div>
+      </div>
+
+      <div class="link"><span class="claim">claim</span> ↑ &nbsp;·&nbsp; payment ↓<br>each payer has its own rules, so claims get denied</div>
+
+      <div class="card">
+        <b>Provider</b>
+        <span class="who">Home care agency</span>
+        <div class="need">Schedules caregivers, documents visits, bills the payer.</div>
+      </div>
+
+      <div class="link">EVV visit record (GPS clock-in/out) ↑ &nbsp;·&nbsp; wages ↓</div>
+
+      <div class="card">
+        <b>Caregiver</b>
+        <span class="who">Home aide</span>
+        <div class="need">Visits the patient, follows the care plan, logs hours.</div>
+      </div>
+
+      <div class="patient">↓<br>Patient (member)</div>
+    </div>
+
+    <div class="side proof"><span class="arrow">▲</span><div class="line"></div><span>Proof</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="steps">
+    <div class="step"><b>Caregiver clocks in / out</b><small>Maria → Rose, T1019, 9:00–11:00</small></div>
+    <div class="down">↓</div>
+    <div class="step"><b>EVV record</b><small><code>verified</code> ✅ &nbsp; <code>manual_edit_pending</code> ❌ &nbsp; <code>rejected</code> ❌</small></div>
+    <div class="down">↓</div>
+    <div class="step"><b>Claim</b><small>1 patient · 1 service · 1 day · units · auth ID · modifier</small></div>
+    <div class="down">↓</div>
+    <div class="step check">
+      <b>Payer checks</b>
+      <ul class="checks">
+        <li>Verified visit that day? <small style="display:inline">D01</small></li>
+        <li>Units ≤ verified time (payer's rounding)? <small style="display:inline">D09</small></li>
+        <li>Auth quoted, matching, units left? <small style="display:inline">D07 · D08 · D02</small></li>
+        <li>Right modifier? <small style="display:inline">D04</small></li>
+        <li>On time? <small style="display:inline">D03</small> &nbsp; Not a duplicate? <small style="display:inline">D05</small></li>
+        <li>Under the daily max? <small style="display:inline">D06</small> &nbsp; Contract rules? <small style="display:inline">D10</small></li>
+      </ul>
+    </div>
+    <div class="down">↓</div>
+    <div class="branch">
+      <div class="step paid"><b>Paid</b><small>units deducted from the auth</small></div>
+      <div class="step denied"><b>Denied</b><small>one code only → fix → resend as <code>7</code></small></div>
+    </div>
+  </div>
+
+  <ul class="rules">
+    <li>1 unit = 15 min. Rounding differs by payer.</li>
+    <li>Several visits, same patient + service + day → minutes added together.</li>
+    <li>A visit past midnight counts on the clock-in date.</li>
+    <li>Auth units are used up in submission order. A claim that needs more than what's left is denied.</li>
+    <li>New claim (<code>1</code>) for the same patient + service + day = duplicate, even if the first was denied.</li>
+    <li>Correction (<code>7</code>) + <code>original_claim_id</code> → treated as its own claim, not a duplicate.</li>
+    <li>Bulletins override manuals from their start date.</li>
+  </ul>
+</section>
+
+<section>
+  <div class="arch">
+    <div class="col">
+      <div class="step"><b>Claims, visits, authorizations</b><small>CSV exports</small></div>
+      <div class="down">↓</div>
+      <details class="step">
+        <summary><b>Ingestion</b><small>messy rows → clean records</small></summary>
+        <div class="more">
+          <p>Makes every record look the same.</p>
+          <div class="mini">
+          <div><code>Harbor Medicaid</code></div><span>→</span><div><code>PY02</code></div>
+          <div><code>10/01/2026</code></div><span>→</span><div><code>2026-10-01</code></div>
+          <div>unknown value</div><span>→</span><div>import report</div>
+          </div>
+        </div>
+      </details>
+      <div class="down">↓</div>
+      <div class="step"><b>Storage</b><small>claims · visits · authorizations</small></div>
+      <div class="down">↓</div>
+      <div class="step"><b>Context builder</b><small>claim + visits + auth + ledger</small></div>
+      <div class="down">↓</div>
+      <div class="step"><b>Rule types</b><small>~10, in code</small></div>
+      <div class="down">↓</div>
+    </div>
+    <div class="col">
+      <details class="step">
+        <summary><b>Manuals, bulletins</b><small>payer documents</small></summary>
+        <div class="more">
+          <p>Where the payer’s rules come from.</p>
+          <div class="mini">
+          <div>Manual</div><span>→</span><div>the rules</div>
+          <div>Bulletin</div><span>→</span><div>a change from a date</div>
+          </div>
+        </div>
+      </details>
+      <div class="down">↓</div>
+      <div class="step ai"><b>AI rule author</b><small>proposes YAML + exact quote</small></div>
+      <div class="down">↓</div>
+      <div class="step"><b>Validate proposal</b><small>schema · quote exists · claims affected</small></div>
+      <div class="down">↓</div>
+      <div class="step human"><b>Person approves</b><small>approve · reject</small></div>
+      <div class="down">↓</div>
+      <div class="step"><b>Rule sets</b><small>YAML per payer, versioned by date</small></div>
+      <div class="down">↓</div>
+    </div>
+    <div class="step check wide"><b>Checker</b><small>submission order · all findings + evidence · predicted code</small></div>
+    <div class="down">↓</div><div class="down">↓</div>
+    <div class="step"><b>Suggested fixes</b><small>only when the records show one answer</small></div>
+    <div class="step"><b>Evaluation</b><small>backtest · predictions.csv</small></div>
+    <div class="down">↓</div><div></div>
+    <div class="step human"><b>Biller</b><small>reviews · accepts · submits</small></div>
+  </div>
+</section>
+
+<section>
+<div class="trees">
+<ul class="tree">
+<li><b>Payer</b><small>Harbor</small><ul><li><b>Rules</b><small>many per payer</small><ul><li><b>Type</b><small>which check to run</small></li>
+<li><b>Settings</b><small>T1019 on weekends needs U3</small></li>
+<li><b>Dates</b><small>from 1 Sep 2026</small></li>
+<li><b>Source</b><small>bulletin 2026-08</small></li>
+</ul></li>
+</ul></li>
+</ul>
+<ul class="tree">
+<li><b>Claim</b><small>one service, one day</small><ul><li><b>Visits</b><small>proof it happened</small></li>
+<li><b>Authorization</b><small>permission to bill</small></li>
+<li><b>Result</b><small>our prediction</small><ul><li><b>Findings</b><small>each names the rule it broke</small><ul><li><b>Suggestion</b><small>U2 → U3, if there is one</small></li>
+</ul></li>
+</ul></li>
+<li><b>Outcome</b><small>payer’s decision, past claims</small></li>
+</ul></li>
+</ul>
+</div>
+</section>
+
+<section class="big">
+<svg class="uml" viewBox="-2 -2 864 972" role="img" aria-label="UML class diagram">
+<rect x="0" y="0" width="220" height="105"/><text class="t" x="110" y="23">Payer</text>
+<path class="d" d="M0 34h220"/>
+<text class="f" x="12" y="54">id: str</text>
+<text class="f" x="12" y="73">name: str</text>
+<text class="f" x="12" y="92">aliases: list[str]</text>
+<rect x="0" y="250" width="220" height="119"/><text class="t" x="110" y="273">RuleSet</text>
+<path class="d" d="M0 284h220"/>
+<text class="f" x="12" y="304">payer_id: str</text>
+<text class="f" x="12" y="323">version: int</text>
+<path class="d" d="M0 336h220"/>
+<text class="m" x="12" y="356">active_on(date): list[Rule]</text>
+<rect x="320" y="0" width="220" height="295"/><text class="t" x="430" y="23">Claim</text>
+<path class="d" d="M320 34h220"/>
+<text class="f" x="332" y="54">id: str</text>
+<text class="f" x="332" y="73">agency_id: str</text>
+<text class="f" x="332" y="92">payer_id: str</text>
+<text class="f" x="332" y="111">patient_id: str</text>
+<text class="f" x="332" y="130">service: str</text>
+<text class="f" x="332" y="149">service_date: date</text>
+<text class="f" x="332" y="168">submitted_date: date</text>
+<text class="f" x="332" y="187">units: int</text>
+<text class="f" x="332" y="206">auth_id: str?</text>
+<text class="f" x="332" y="225">modifier: str?</text>
+<text class="f" x="332" y="244">frequency_code: int</text>
+<text class="f" x="332" y="263">original_claim_id: str?</text>
+<text class="f" x="332" y="282">amount: Decimal</text>
+<rect x="640" y="0" width="220" height="157"/><text class="t" x="750" y="23">Authorization</text>
+<path class="d" d="M640 34h220"/>
+<text class="f" x="652" y="54">id, patient_id, payer_id</text>
+<text class="f" x="652" y="73">service: str</text>
+<text class="f" x="652" y="92">start, end: date</text>
+<text class="f" x="652" y="111">units: int</text>
+<path class="d" d="M640 124h220"/>
+<text class="m" x="652" y="144">covers(claim): bool</text>
+<rect x="640" y="181" width="220" height="138"/><text class="t" x="750" y="204">Visit</text>
+<path class="d" d="M640 215h220"/>
+<text class="f" x="652" y="235">patient_id, service</text>
+<text class="f" x="652" y="254">clock_in, clock_out</text>
+<text class="f" x="652" y="273">status: verified …</text>
+<path class="d" d="M640 286h220"/>
+<text class="m" x="652" y="306">minutes(): int</text>
+<rect x="640" y="343" width="220" height="105"/><text class="t" x="750" y="366">Outcome</text>
+<path class="d" d="M640 377h220"/>
+<text class="f" x="652" y="397">status: paid | denied</text>
+<text class="f" x="652" y="416">code: str?</text>
+<text class="f" x="652" y="435">remark: str?</text>
+<rect x="320" y="365" width="220" height="86"/><text class="t" x="430" y="388">CheckResult</text>
+<path class="d" d="M320 399h220"/>
+<text class="f" x="332" y="419">status: paid | denied</text>
+<text class="f" x="332" y="438">code: str?</text>
+<rect x="320" y="541" width="220" height="105"/><text class="t" x="430" y="564">Finding</text>
+<path class="d" d="M320 575h220"/>
+<text class="f" x="332" y="595">code: str</text>
+<text class="f" x="332" y="614">message: str</text>
+<text class="f" x="332" y="633">evidence: dict</text>
+<rect x="640" y="541" width="220" height="86"/><text class="t" x="750" y="564">Suggestion</text>
+<path class="d" d="M640 575h220"/>
+<text class="f" x="652" y="595">field: str</text>
+<text class="f" x="652" y="614">current, proposed</text>
+<rect x="0" y="541" width="220" height="143"/><text class="t" x="110" y="564">Rule</text>
+<path class="d" d="M0 575h220"/>
+<text class="f" x="12" y="595">type: str</text>
+<text class="f" x="12" y="614">settings: dict</text>
+<text class="f" x="12" y="633">denial_code: str</text>
+<text class="f" x="12" y="652">from, to: date?</text>
+<text class="f" x="12" y="671">source: RuleSource</text>
+<rect x="0" y="754" width="220" height="100"/><text class="t ab" x="110" y="777">RuleType</text>
+<path class="d" d="M0 788h220"/>
+<text class="f" x="12" y="808">name: str</text>
+<path class="d" d="M0 821h220"/>
+<text class="m" x="12" y="841">check(claim, rule, ctx)</text>
+<rect x="0" y="934" width="220" height="34"/><text class="t" x="110" y="957">FilingLimit</text>
+<rect x="320" y="934" width="220" height="34"/><text class="t" x="430" y="957">ModifierRequired</text>
+<rect x="640" y="934" width="220" height="34"/><text class="t" x="750" y="957">… 8 more</text>
+<path class="solid" d="M110 105l6 10l-6 10l-6 -10z"/>
+<path class="l " d="M110 125V250"/>
+<text class="n" x="120" y="123" text-anchor="start">1</text>
+<text class="n" x="120" y="242" text-anchor="start">*</text>
+<path class="solid" d="M110 369l6 10l-6 10l-6 -10z"/>
+<path class="l " d="M110 389V541"/>
+<text class="n" x="120" y="387" text-anchor="start">1</text>
+<text class="n" x="120" y="533" text-anchor="start">*</text>
+<path class="l " d="M110 684V754"/>
+<text class="n" x="120" y="702" text-anchor="start">*</text>
+<text class="n" x="120" y="746" text-anchor="start">1</text>
+<path class="l " d="M220 60H320"/>
+<text class="n" x="226" y="54" text-anchor="start">1</text>
+<text class="n" x="314" y="54" text-anchor="end">*</text>
+<path class="l " d="M540 70H640"/>
+<text class="n" x="546" y="64" text-anchor="start">*</text>
+<text class="n" x="634" y="64" text-anchor="end">0..1</text>
+<path class="l " d="M540 251H640"/>
+<text class="n" x="546" y="245" text-anchor="start">*</text>
+<text class="n" x="634" y="245" text-anchor="end">*</text>
+<path class="l " d="M540 281H590V361H640"/>
+<text class="n" x="546" y="275" text-anchor="start">1</text>
+<text class="n" x="634" y="355" text-anchor="end">0..1</text>
+<path class="l " d="M430 295V365"/>
+<text class="n" x="440" y="313" text-anchor="start">1</text>
+<text class="n" x="440" y="357" text-anchor="start">1</text>
+<path class="solid" d="M430 451l6 10l-6 10l-6 -10z"/>
+<path class="l " d="M430 471V541"/>
+<text class="n" x="440" y="469" text-anchor="start">1</text>
+<text class="n" x="440" y="533" text-anchor="start">*</text>
+<path class="l " d="M320 601H220"/>
+<text class="n" x="314" y="595" text-anchor="end">*</text>
+<text class="n" x="226" y="595" text-anchor="start">1</text>
+<text class="n g" x="270" y="619" text-anchor="middle">breaks</text>
+<path class="l " d="M540 587H640"/>
+<text class="n" x="546" y="581" text-anchor="start">*</text>
+<text class="n" x="634" y="581" text-anchor="end">0..1</text>
+<path class="hollow" d="M110 854l9 15h-18z"/>
+<path class="l " d="M110 869V934M110 902H750V934M430 902V934"/>
+</svg>
+</section>
+
+</body>
+</html>
