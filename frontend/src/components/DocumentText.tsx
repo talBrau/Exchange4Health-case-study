@@ -9,12 +9,27 @@ interface Block {
   content: string;
 }
 
+// A heading is one line. A paragraph is a run of other non-empty lines.
 function blocks(text: string): Block[] {
-  return Array.from(text.matchAll(/[^\n]+(?:\n[^\n]+)*/g), (m) => {
-    const heading = /^(#{1,3}) /.exec(m[0]);
-    const skip = heading ? heading[0].length : 0;
-    return { level: heading ? heading[1]!.length : 0, start: m.index + skip, content: m[0].slice(skip) };
-  });
+  const out: Block[] = [];
+  let paragraph: Block | null = null;
+  let start = 0;
+  for (const line of text.split("\n")) {
+    const heading = /^(#{1,3}) /.exec(line);
+    if (heading) {
+      out.push({ level: heading[1]!.length, start: start + heading[0].length, content: line.slice(heading[0].length) });
+      paragraph = null;
+    } else if (!line.trim()) {
+      paragraph = null;
+    } else if (paragraph) {
+      paragraph.content += `\n${line}`;
+    } else {
+      paragraph = { level: 0, start, content: line };
+      out.push(paragraph);
+    }
+    start += line.length + 1;
+  }
+  return out;
 }
 
 const clean = (s: string) => s.replaceAll("**", "").replaceAll("\n", " ");

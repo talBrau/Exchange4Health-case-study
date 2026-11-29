@@ -47,7 +47,7 @@ export function DocumentPage() {
                   {d.rules.map((r) => (
                     <button key={r.id} className="rule-btn" aria-pressed={r.id === ruleId}
                       onClick={() => setParams(r.id === ruleId ? {} : { rule: r.id }, { replace: true })}>
-                      <span className="row-actions"><span className="code">{r.denial_code}</span><span className="muted">{effective(r)}</span></span>
+                      <span className="row-actions"><span className="code">{r.denial_code}</span>{(r.effective_from || r.effective_to) && <span className="muted">{effective(r)}</span>}</span>
                       <span>{r.text}</span>
                       {r.proposed_by_ai && <AiBadge />}
                     </button>

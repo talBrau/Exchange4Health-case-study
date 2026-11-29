@@ -11,9 +11,10 @@ import { plural } from "../lib/format";
 import { useLoad } from "../lib/useLoad";
 import { effective } from "./PayersPage";
 
-const CHECK_NAMES: Record<string, string> = {
-  schema_valid: "Settings valid",
-  quote_found: "Quote found in document",
+// [passed, failed] labels.
+const CHECK_LABELS: Record<string, [string, string]> = {
+  schema_valid: ["Settings valid", "Settings not valid"],
+  quote_found: ["Quote found", "Quote not found"],
 };
 
 export function ProposalPage() {
@@ -83,9 +84,6 @@ function Review({ proposal: p, onChange }: { proposal: Proposal; onChange: (p: P
       <div className="split" style={{ marginBottom: 40 }}>
         <DocumentText text={p.document.text} quotes={quotes} />
         <div className="aside">
-          {p.result === "no_change" && (
-            <div className="card"><strong style={{ fontWeight: 500, color: "var(--ink)" }}>No rule change found</strong></div>
-          )}
           {p.result === "new_type_needed" && (
             <div className="card" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <strong style={{ fontWeight: 500, color: "var(--ink)" }}>Needs a new rule type</strong>
@@ -95,7 +93,12 @@ function Review({ proposal: p, onChange }: { proposal: Proposal; onChange: (p: P
           )}
           {p.ends.length > 0 && <h2 className="section-label" style={{ margin: 0 }}>Ends</h2>}
           {p.ends.map((r) => <RuleCard key={r.id} rule={r} />)}
-          {p.adds.length > 0 && <h2 className="section-label" style={{ margin: "8px 0 0" }}>Adds</h2>}
+          {p.adds.length > 0 && (
+            <div className="row-actions" style={{ marginTop: 8 }}>
+              <h2 className="section-label" style={{ margin: 0 }}>Adds</h2>
+              {p.adds.some((r) => r.proposed_by_ai) && <AiBadge />}
+            </div>
+          )}
           {p.adds.map((r) => (
             <RuleCard key={r.id} rule={r} isNew editable={pending && !busy}
               onSave={(settings, from) => run(() => api.editProposal(p.id, [{ id: r.id, settings, effective_from: from }]))} />
@@ -108,7 +111,7 @@ function Review({ proposal: p, onChange }: { proposal: Proposal; onChange: (p: P
                   <li key={c.name} className={c.ok ? "check ok" : "check fail"}>
                     <Icon name={c.ok ? "check" : "x"} />
                     <span className="text">
-                      {CHECK_NAMES[c.name] ?? c.name}{c.ok ? "" : " — failed"}
+                      {CHECK_LABELS[c.name]?.[c.ok ? 0 : 1] ?? `${c.name}: ${c.ok ? "ok" : "failed"}`}
                       {c.message && <span className="muted" style={{ display: "block" }}>{c.message}</span>}
                     </span>
                   </li>
@@ -199,7 +202,6 @@ function RuleCard({ rule: r, isNew, editable, onSave }: {
       <div className="rule-card-head">
         <span className="code">{r.denial_code}</span>
         <span className="title">{r.text}</span>
-        {r.proposed_by_ai && <AiBadge />}
       </div>
       {editing ? (
         <div className="edit-grid">

@@ -92,7 +92,7 @@ describe("proposal review", () => {
     await user.type(modifier, "U9");
     await user.click(screen.getByRole("button", { name: "Save and check" }));
 
-    await screen.findByText(/Settings valid — failed/);
+    await screen.findByText("Settings not valid");
     expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

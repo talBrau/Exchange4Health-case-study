@@ -9,7 +9,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   if (!res.ok) {
     const payload = await res.json().catch(() => null);
     const err = payload?.error;
-    throw new ApiError(res.status, err?.code ?? "http_error", err?.message ?? `Request failed (${res.status})`);
+    throw new ApiError(res.status, err?.code ?? "http_error", err?.message ?? `Could not reach the server (${res.status})`);
   }
   return res.json() as Promise<T>;
 }

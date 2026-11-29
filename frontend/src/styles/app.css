@@ -84,8 +84,8 @@ textarea.input { padding: 10px 12px; min-height: 160px; resize: vertical; line-h
 .codes { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 
 /* Filters bar */
-.list-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--hairline); margin-bottom: 16px; }
-.filters { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 12px; }
+.list-bar { border-bottom: 1px solid var(--hairline); margin-bottom: 16px; }
+.filters { display: flex; gap: 8px; }
 .filters .input { min-width: 140px; }
 .sub-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; min-height: 36px; }
 .pager { display: flex; align-items: center; gap: 8px; margin-top: 16px; justify-content: flex-end; }
@@ -129,15 +129,15 @@ textarea.input { padding: 10px 12px; min-height: 160px; resize: vertical; line-h
 .acc-head .title { flex: 1; color: var(--ink); font-weight: 500; }
 .acc-item.resolved .title { color: var(--muted); font-weight: 400; }
 .acc-body { padding: 0 16px 16px 16px; }
-.evidence { display: grid; grid-template-columns: 120px minmax(0, 1fr); row-gap: 8px; column-gap: 16px; }
-.evidence dt { color: var(--muted); }
+.evidence { display: grid; grid-template-columns: 150px minmax(0, 1fr); row-gap: 8px; column-gap: 16px; }
+.evidence dt { color: var(--muted); white-space: nowrap; }
 .evidence dd { color: var(--ink); }
 .quote { font-style: italic; color: var(--body); }
 
 /* Key-value blocks */
-.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; }
+.facts { display: grid; grid-template-columns: repeat(4, max-content); gap: 12px 40px; }
 .facts dt { font-size: 12px; color: var(--muted); }
-.facts dd { color: var(--ink); }
+.facts dd { color: var(--ink); white-space: nowrap; }
 
 /* Documents */
 .doc { border: 1px solid var(--hairline); border-radius: var(--rounded-md); padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.6; color: var(--body); min-width: 0; }

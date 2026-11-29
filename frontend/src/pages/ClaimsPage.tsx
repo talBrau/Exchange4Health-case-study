@@ -83,14 +83,6 @@ export function ClaimsPage() {
             </button>
           ))}
         </div>
-        <div className="filters">
-          <Select label="Payer" value={filters.payer} onChange={(v) => set({ payer: v })}
-            options={[["", "All payers"], ...(payers.data ?? []).map((p): [string, string] => [p.id, p.name])]} />
-          <Select label="Agency" value={filters.agency} onChange={(v) => set({ agency: v })}
-            options={[["", "All agencies"], ...AGENCIES.map((a): [string, string] => [a, a])]} />
-          <Select label="Code" value={filters.code} onChange={(v) => set({ code: v })}
-            options={[["", "All codes"], ...DENIAL_CODES.map((c): [string, string] => [c, c])]} />
-        </div>
       </div>
 
       <div className="sub-bar">
@@ -103,11 +95,14 @@ export function ClaimsPage() {
             ))}
           </div>
         ) : <span />}
-        {page && page.total > 0 && (
-          <span className="muted num">
-            {(page.page - 1) * page.page_size + 1}–{Math.min(page.page * page.page_size, page.total)} of {page.total}
-          </span>
-        )}
+        <div className="filters">
+          <Select label="Payer" value={filters.payer} onChange={(v) => set({ payer: v })}
+            options={[["", "All payers"], ...(payers.data ?? []).map((p): [string, string] => [p.id, p.name])]} />
+          <Select label="Agency" value={filters.agency} onChange={(v) => set({ agency: v })}
+            options={[["", "All agencies"], ...AGENCIES.map((a): [string, string] => [a, a])]} />
+          <Select label="Code" value={filters.code} onChange={(v) => set({ code: v })}
+            options={[["", "All codes"], ...DENIAL_CODES.map((c): [string, string] => [c, c])]} />
+        </div>
       </div>
 
       {list.error ? (
@@ -156,11 +151,17 @@ export function ClaimsPage() {
         </div>
       )}
 
-      {page && pages > 1 && (
+      {page && page.total > 0 && (
         <nav className="pager" aria-label="Pages">
-          <button className="btn" disabled={page.page <= 1} onClick={() => set({ page: String(page.page - 1) }, true)}>Previous</button>
-          <span className="muted num">Page {page.page} of {pages}</span>
-          <button className="btn" disabled={page.page >= pages} onClick={() => set({ page: String(page.page + 1) }, true)}>Next</button>
+          <span className="muted num" style={{ marginRight: "auto" }}>
+            {(page.page - 1) * page.page_size + 1}–{Math.min(page.page * page.page_size, page.total)} of {page.total}
+          </span>
+          {pages > 1 && (
+            <>
+              <button className="btn" disabled={page.page <= 1} onClick={() => set({ page: String(page.page - 1) }, true)}>Previous</button>
+              <button className="btn" disabled={page.page >= pages} onClick={() => set({ page: String(page.page + 1) }, true)}>Next</button>
+            </>
+          )}
         </nav>
       )}
 
@@ -176,8 +177,8 @@ function Select({ label, value, options, onChange }: {
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="field">
-      <span>{label}</span>
+    <label>
+      <span className="sr-only">{label}</span>
       <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
       </select>

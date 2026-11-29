@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ApiError } from "../api/client";
 import type { ClaimDetail, Finding, Suggestion, SuggestionAction } from "../api/types";
 import { ClaimBadge, ResolvedBadge, VisitBadge } from "../components/Badges";
 import { Icon } from "../components/Icon";
@@ -45,19 +44,14 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
   }
 
   async function submit(withFindings: boolean) {
-    try {
-      setBusy(true);
-      const result = await api.submitClaim(id, withFindings);
+    setConfirming(false);
+    const result = await run(() => api.submitClaim(id, withFindings));
+    if (result) {
       claim.setData(result);
-      setConfirming(false);
       refresh();
-    } catch (e) {
-      // The claim changed under us: reload it so the dialog names the real findings.
-      if (e instanceof ApiError && e.code === "has_findings") claim.reload();
-      else setActionError(e as Error);
-      if (!(e instanceof ApiError && e.code === "has_findings")) setConfirming(false);
-    } finally {
-      setBusy(false);
+    } else {
+      // e.g. 409 has_findings: the claim changed since it was loaded. Show it as it is now.
+      claim.reload();
     }
   }
 
@@ -276,13 +270,13 @@ function FindingItem({ finding: f, open, onToggle }: { finding: Finding; open: b
 function OutcomeBlock({ claim }: { claim: ClaimDetail }) {
   const o = claim.outcome!;
   return (
-    <section className="card">
-      <div className="row-actions" style={{ marginBottom: o.remark ? 8 : 0 }}>
-        <ClaimBadge claim={claim} />
+    <section>
+      <h3 className="section-label">Payer answer</h3>
+      <div className="card row-actions" style={{ gap: 12 }}>
         {o.code && <span className="code">{o.code}</span>}
-        <span className="muted" style={{ marginLeft: "auto" }}>Paid {fmtMoney(o.paid_amount)}</span>
+        <span style={{ flex: 1, color: "var(--ink)" }}>{o.remark ?? (o.status === "paid" ? "Paid" : "Denied")}</span>
+        <span className="muted nowrap">Paid {fmtMoney(o.paid_amount)}</span>
       </div>
-      {o.remark && <p style={{ color: "var(--ink)" }}>{o.remark}</p>}
     </section>
   );
 }

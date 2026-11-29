@@ -165,7 +165,7 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
   function readBulletin(text: string): { result: ProposalResult; summary: string; message: string | null } {
     if (/no change|unchanged/i.test(text)) return { result: "no_change", summary: "No rule change found", message: null };
     if (/per week|weekly/i.test(text)) {
-      return { result: "new_type_needed", summary: "Weekly unit limit", message: "No rule type counts units per week. A developer needs to add one." };
+      return { result: "new_type_needed", summary: "Weekly unit limit", message: "No rule type counts units per week." };
     }
     return { result: "rule_change", summary: "Filing limit changes", message: null };
   }
