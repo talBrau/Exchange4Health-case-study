@@ -37,8 +37,15 @@ classDiagram
   Claim "1" -- "0..1" Outcome
   Claim "1" -- "1" CheckResult
   CheckResult "1" *-- "*" Finding
+  CheckResult "1" *-- "*" Suggestion
   Finding "*" --> "1" Rule : breaks
-  Finding "*" --> "0..1" Suggestion
+  Finding "1" *-- "*" Evidence
+  Suggestion "*" --> "1..*" Finding : resolves
+  Rule "1" --> "1" RuleSource
+  RuleSource "*" --> "0..1" SourceDocument
+  RuleProposal "*" --> "1" SourceDocument
+  RuleProposal "1" *-- "*" Rule : adds
+  RuleProposal "1" *-- "*" RuleEnd : ends
   class RuleType {
     <<abstract>>
     check(claim, rule, ctx)
@@ -49,9 +56,12 @@ classDiagram
 ```
 
 - `Outcome` is separate from `Claim`, so checks cannot see the answer.
-- `Rule`: type, settings, denial code, effective from/to, source.
+- `Rule`: type, settings, denial code, effective from/to (both included; no start = since always, as manuals give none), source.
 - `RuleSource`: document + exact quote, or supporting claim IDs.
-- `RuleProposal`: proposed rules, source, status (pending, approved, rejected).
+- `SourceDocument`: kind (manual or bulletin), payer, title, text.
+- `RuleProposal`: result (`rule_change`, `no_change`, `new_type_needed` + message), rules it adds, rules it ends with their new last day (`RuleEnd`), source document, status (pending, approved, rejected). Only a `rule_change` adds or ends anything.
+- `Finding`: id (unique within the result), rule, message, evidence. `Evidence`: what the claim says / the record or rule / what that says, e.g. "34 units" / "Visit" / "32 units (483 min)".
+- `Suggestion`: field, current value (none if empty), proposed value, reason, and the findings it resolves. Kept once on `CheckResult`, since one fix can clear several findings.
 - `CheckContext`: the claim's visits, authorization, and the ledger when it was submitted.
 - `Ledger`: units used per authorization, paid units per patient-day, claims already seen.
 
