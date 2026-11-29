@@ -119,7 +119,7 @@ def make_rule(rule_id: str, start: date | None, end: date | None) -> Rule:
 def test_rule_set_active_on_includes_both_ends() -> None:
     old = make_rule("old", date(2026, 1, 1), date(2026, 7, 31))
     new = make_rule("new", date(2026, 8, 1), None)
-    rules = RuleSet(payer_id="PY01", version=1, rules=[old, new])
+    rules = RuleSet(payer_id="PY01", version=1, priority=[DenialCode.D03], rules=[old, new])
     assert rules.active_on(date(2025, 12, 31)) == []
     assert rules.active_on(date(2026, 7, 31)) == [old]
     assert rules.active_on(date(2026, 8, 1)) == [new]
