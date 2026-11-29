@@ -16,5 +16,6 @@ The assessors were not asked; we assume and document. Evidence is from past clai
 | 10 | `MM/DD/YYYY` for slash dates | US data; every value parses |
 | 11 | Two corrections of one claim | not covered, does not occur |
 | 12 | Merging to-check claims with history uses our predictions for the to-check ones | no other outcome available |
+| 13 | A claim with 0 units, or a visit that does not end after it starts, is unreadable and set aside | does not occur: units are 4 to 40, every visit ends after it starts |
 
 Draft check, not the real engine: on those 3,038 claims, 2,983 of 3,038 paid/denied matched. Of the 55 mismatches, 54 are D99 without a reason. The other is one Harbor claim we call D02 but was paid, **unexplained**.

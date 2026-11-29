@@ -24,6 +24,8 @@
 If time gets tight, cut the Rules page to the bulletin review. Keep the engine and the backtest.
 
 ## Screens
+Prototype: `design/Home Care Claims Check.html`. What to keep and change: `design/NOTES.md`.
+
 - **Claims:** tabs Not submitted, Paid, Denied. Open a claim to see findings, evidence, source, suggested fix (accept or dismiss).
 - **Rules:** active rules per payer with their source. New bulletin → AI proposal beside the bulletin → person approves or rejects.
 

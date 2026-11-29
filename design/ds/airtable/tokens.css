@@ -1,0 +1,66 @@
+/* Airtable — generated from tokens.json */
+:root, [data-theme="light"] {
+  --primary: #181d26;
+  --primary-active: #0d1218;
+  --canvas: #ffffff;
+  --surface-soft: #f8fafc;
+  --surface-strong: #e0e2e6;
+  --surface-dark: #181d26;
+  --surface-dark-elevated: #1d1f25;
+  --hairline: #dddddd;
+  --ink: #181d26;
+  --body: #333840;
+  --muted: #41454d;
+  --border-strong: #9297a0;
+  --on-primary: #ffffff;
+  --on-dark: var(--on-primary);
+  --signature-coral: #aa2d00;
+  --signature-forest: #0a2e0e;
+  --signature-cream: #f5e9d4;
+  --signature-peach: #fcab79;
+  --signature-mint: #a8d8c4;
+  --signature-yellow: #f4d35e;
+  --signature-mustard: #d9a441;
+  --link: #1b61c9;
+  --link-active: #1a3866;
+  --info: #254fad;
+  --info-border: #458fff;
+  --success: #006400;
+  --success-border: #39bf45;
+  --pricing-ink: var(--ink);
+  --shadow-button: 0 1px 2px rgba(24, 29, 38, 0.12), 0 2px 6px rgba(27, 97, 201, 0.08);
+  --shadow-focus: 0 0 0 2px #458fff;
+}
+:root {
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+  --section: 96px;
+  --rounded-xs: 2px;
+  --rounded-sm: 6px;
+  --rounded-md: 10px;
+  --rounded-lg: 12px;
+  --rounded-pill: 9999px;
+  --rounded-full: 50%;
+  --font-display: "Haas Groot Disp", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-text: "Haas Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-pricing: "Inter Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.display-xl { font-family: var(--font-display); font-size: 48px; line-height: 1.1; font-weight: 500; letter-spacing: 0; }
+.display-lg { font-family: var(--font-display); font-size: 40px; line-height: 1.2; font-weight: 400; letter-spacing: 0; }
+.display-md { font-family: var(--font-display); font-size: 32px; line-height: 1.2; font-weight: 400; letter-spacing: 0; }
+.title-lg { font-family: var(--font-text); font-size: 24px; line-height: 1.35; font-weight: 400; letter-spacing: 0.12px; }
+.title-md { font-family: var(--font-text); font-size: 20px; line-height: 1.5; font-weight: 400; letter-spacing: 0; }
+.title-sm { font-family: var(--font-text); font-size: 18px; line-height: 1.4; font-weight: 500; letter-spacing: 0; }
+.label-md { font-family: var(--font-text); font-size: 16px; line-height: 1.4; font-weight: 500; letter-spacing: 0; }
+.button { font-family: var(--font-text); font-size: 16px; line-height: 1.4; font-weight: 500; letter-spacing: 0; }
+.body-md { font-family: var(--font-text); font-size: 14px; line-height: 1.25; font-weight: 400; letter-spacing: 0; }
+.caption { font-family: var(--font-text); font-size: 14px; line-height: 1.35; font-weight: 500; letter-spacing: 0.16px; }
+.legal { font-family: var(--font-text); font-size: 13.12px; line-height: 1.2; font-weight: 600; letter-spacing: 0; }
+.pricing-display { font-family: var(--font-pricing); font-size: 44.8px; line-height: 1.1; font-weight: 475; letter-spacing: 0; }
+.pricing-section { font-family: var(--font-pricing); font-size: 28px; line-height: 1.2; font-weight: 475; letter-spacing: 0; }
+.pricing-card-title { font-family: var(--font-pricing); font-size: 20px; line-height: 1.3; font-weight: 475; letter-spacing: 0; }

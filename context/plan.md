@@ -1,6 +1,6 @@
 # Plan
 
-**Status:** context written. Next: step 1. No code yet.
+**Status:** steps 1 and 2 done (`backend/`, see `backend/README.md`). Every row loads or is dropped as identical; counts match `data.md`. Next: step 3.
 
 1. Skeleton and entities → verify: imports and types pass
 2. Ingestion → verify: every row is loaded, dropped as identical, or in the report; counts add up to `data.md`
@@ -8,7 +8,7 @@
 4. Backtest on the older 80% → verify: each mismatch group explained
 5. Score on the newest 20%, write `predictions.csv` → verify: 546 rows, one per claim
 6. AI bulletin reader → verify: reproduces both bulletins, proposes nothing when there is no rule change
-7. API and screens → verify: accept-fix and approve-rule flows work end to end
+7. API and screens (from `design/NOTES.md`) → verify: accept-fix and approve-rule flows work end to end
 8. README and demo script
 
 ## Testing

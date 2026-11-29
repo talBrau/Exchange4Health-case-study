@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claims check</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/airtable/tokens.css">
+<link rel="stylesheet" href="ds/airtable/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1b61c9}a:hover{color:#1a3866}
+button,select,input,textarea{font-family:inherit}
+.btn-sm{padding:10px 16px;font-size:14px;line-height:1.4;min-height:44px}
+.at-btn--primary:disabled{background:var(--surface-strong);color:var(--muted);box-shadow:none;cursor:default}
+.side{flex:0 0 240px;background:var(--canvas);border-right:1px solid var(--hairline);padding:16px 12px;display:flex;flex-direction:column;gap:24px}
+.side-collapsed{flex-basis:72px}
+.side-item{width:100%;min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:var(--rounded-sm);background:transparent;color:var(--muted);font-size:14px;font-weight:400;text-align:left;cursor:pointer}
+.side-item-on{background:var(--surface-soft);color:var(--ink);font-weight:500}
+.side-item svg,.ico{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.side-item:focus-visible,.tab:focus-visible,.seg:focus-visible,.idbtn:focus-visible,.plain:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--shadow-focus)}
+.tab{min-height:44px;padding:0 2px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-size:14px;font-weight:400;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tab-on{color:var(--ink);font-weight:500;border-bottom-color:var(--ink)}
+.seg{min-height:44px;padding:0 16px;border:1px solid var(--hairline);background:var(--canvas);color:var(--muted);font-size:14px;cursor:pointer;margin-left:-1px}
+.seg:first-child{border-radius:var(--rounded-sm) 0 0 var(--rounded-sm);margin-left:0}
+.seg:last-child{border-radius:0 var(--rounded-sm) var(--rounded-sm) 0}
+.seg-on{background:var(--surface-strong);border-color:var(--surface-strong);color:var(--ink);font-weight:500;position:relative}
+.badge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid;border-radius:var(--rounded-sm);font-size:12px;font-weight:500;white-space:nowrap;background:var(--canvas)}
+.b-fix{color:var(--info);border-color:var(--info-border)}
+.b-review{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.b-ready{color:var(--success);border-color:var(--success-border)}
+.b-neutral{background:var(--surface-strong);border-color:var(--surface-strong);color:var(--ink)}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:500;background:var(--surface-strong);color:var(--ink);border-radius:var(--rounded-xs);padding:2px 6px}
+.row td{padding:0 16px;height:52px;border-top:1px solid var(--hairline);font-size:14px;color:var(--body);white-space:nowrap}
+.row-on td{background:var(--surface-soft)}
+.idbtn{border:0;background:transparent;padding:0;min-height:44px;color:var(--link);font-size:14px;font-weight:500;cursor:pointer;font-variant-numeric:tabular-nums}
+.idbtn:active{color:var(--link-active)}
+.plain{border:0;background:transparent;padding:0 8px;min-height:44px;color:var(--ink);font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:var(--rounded-sm)}
+th{text-align:left;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px 16px;white-space:nowrap}
+mark{background:var(--signature-cream);color:var(--ink);border-bottom:2px solid var(--ink);padding:1px 2px}
+select,textarea{min-height:44px;border:1px solid var(--hairline);border-radius:var(--rounded-sm);background:var(--canvas);color:var(--ink);font-size:14px;padding:0 12px}
+textarea{padding:12px 16px;min-height:120px;resize:vertical;line-height:1.4}
+select:focus,textarea:focus{outline:none;border-color:var(--info-border);box-shadow:0 0 0 1px var(--info-border)}
+.sec{padding:12px 16px;border-radius:var(--rounded-sm)}
+.sec-on{background:var(--signature-cream)}
+.sec-body{margin:0;font-size:16px;line-height:1.55;color:var(--body);max-width:68ch}
+.ph{color:var(--muted);font-style:italic}
+.acc-rest{border-top:1px solid var(--hairline)}
+.big{font-size:32px;line-height:1.2;font-weight:400;color:var(--ink);font-family:var(--font-display);font-variant-numeric:tabular-nums}
+.prob-item{width:100%;display:flex;align-items:center;gap:12px;padding:12px 16px;border:0;border-radius:var(--rounded-sm);background:transparent;text-align:left;cursor:pointer;font-size:14px;color:var(--body)}
+.prob-item-on{background:var(--surface-soft);color:var(--ink);font-weight:500}
+.prob-item:focus-visible{outline:none;box-shadow:var(--shadow-focus)}
+.spark{width:14px;height:14px;flex:0 0 14px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linejoin:round}
+.rule-btn{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px;border:1px solid var(--hairline);border-radius:var(--rounded-sm);background:var(--canvas);text-align:left;cursor:pointer}
+.rule-btn-on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.rule-btn:focus-visible{outline:none;box-shadow:var(--shadow-focus)}
+@media (max-width:640px){.side,.side-collapsed{flex-basis:100%;border-right:0;border-bottom:1px solid var(--hairline)}}
+</style>
+</helmet>
+<div class="at-root" style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; font-family: var(--font-text); color: var(--body); background: var(--canvas)">
+
+<!-- ============ SIDEBAR ============ -->
+<aside class="{{sideCls}}" aria-label="Sidebar">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding-left: 4px">
+<sc-if value="{{sideOpen}}" hint-placeholder-val="{{ true }}"><span style="font-family: var(--font-display); font-size: 20px; font-weight: 500; color: var(--ink); white-space: nowrap; padding-left: 8px">Claims check</span></sc-if>
+<button class="at-icon-btn" aria-label="{{sideToggleLabel}}" aria-expanded="{{sideOpen}}" onClick="{{toggleSide}}" style="flex: 0 0 40px; border-color: transparent"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+</div>
+<nav aria-label="Main" style="display: flex; flex-direction: column; gap: 4px">
+<button class="{{navClaimsCls}}" aria-label="Claims" aria-current="{{claimsCurrent}}" onClick="{{goClaims}}">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>
+<sc-if value="{{sideOpen}}" hint-placeholder-val="{{ true }}"><span style="flex: 1 1 auto">Claims</span><span class="at-count">{{openCount}}</span></sc-if>
+</button>
+<button class="{{navRulesCls}}" aria-label="Payers" aria-current="{{rulesCurrent}}" onClick="{{goRules}}">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 9h5a1 1 0 0 1 1 1v11M3 21h18M8 8h2M8 12h2M8 16h2M17 13h0M17 17h0"></path></svg>
+<sc-if value="{{sideOpen}}" hint-placeholder-val="{{ true }}"><span style="flex: 1 1 auto">Payers</span><sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}"><span class="at-count" aria-label="{{pendingAria}}">{{pendingCount}}</span></sc-if></sc-if>
+</button>
+</nav>
+</aside>
+
+<div style="flex: 999 1 560px; min-width: 0">
+<main style="max-width: 1280px; padding: 32px 48px 48px">
+
+<sc-if value="{{hasBanner}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding: 8px 8px 8px 16px; background: var(--canvas); border: 1px solid var(--success-border); border-radius: var(--rounded-md); font-size: 14px; color: var(--ink)">
+<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--success)"><path d="M20 6 9 17l-5-5"></path></svg>
+<span style="flex: 1 1 auto">{{bannerText}}</span>
+<sc-if value="{{bannerHasUndo}}" hint-placeholder-val="{{ false }}"><button class="plain" onClick="{{undoSubmit}}">Undo</button></sc-if>
+<button class="at-icon-btn" aria-label="Dismiss message" onClick="{{dismissBanner}}" style="border-color: transparent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+</div>
+</sc-if>
+
+<!-- ============ CLAIMS LIST ============ -->
+<sc-if value="{{onClaimsList}}" hint-placeholder-val="{{ true }}">
+<h1 class="at-h" style="font-family: var(--font-text); font-size: 24px; line-height: 1.35; font-weight: 400; letter-spacing: 0.12px; margin-bottom: 16px">Claims</h1>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--hairline); margin-bottom: 24px">
+<div role="tablist" aria-label="Claim status" style="display: flex; gap: 24px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{t.selected}}" class="{{t.cls}}" onClick="{{t.pick}}">{{t.label}}<sc-if value="{{t.hasCount}}" hint-placeholder-val="{{ true }}"><span class="at-count">{{t.count}}</span></sc-if></button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 12px">
+<div class="at-field" style="gap: 4px">
+<label class="at-label" for="f-payer" style="font-size: 12px; color: var(--muted)">Payer</label>
+<select id="f-payer" value="{{payerF}}" onChange="{{onPayerF}}" style="min-width: 168px">
+<option value="all">All payers</option>
+<option value="Northwind">Northwind</option>
+<option value="Harbor">Harbor</option>
+<option value="Summit">Summit</option>
+</select>
+</div>
+<div class="at-field" style="gap: 4px">
+<label class="at-label" for="f-code" style="font-size: 12px; color: var(--muted)">Denial code</label>
+<select id="f-code" value="{{codeF}}" onChange="{{onCodeF}}" style="min-width: 168px">
+<option value="all">All codes</option>
+<option value="D02">D02</option>
+<option value="D04">D04</option>
+<option value="D07">D07</option>
+<option value="D09">D09</option>
+<option value="D10">D10</option>
+</select>
+</div>
+</div>
+</div>
+
+<div style="border: 1px solid var(--hairline); border-radius: var(--rounded-md); overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse">
+<thead>
+<tr><th scope="col">Claim</th><th scope="col">Payer</th><th scope="col">Service</th><th scope="col">Date of service</th><th scope="col" style="text-align: right">Units</th><th scope="col">{{lastCol}}</th></tr>
+</thead>
+<tbody>
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+<tr class="{{row.rowCls}}">
+<td>
+<sc-if value="{{row.clickable}}" hint-placeholder-val="{{ true }}"><button class="idbtn" aria-label="{{row.ariaLabel}}" onClick="{{row.open}}">{{row.id}}</button></sc-if>
+<sc-if value="{{row.notClickable}}" hint-placeholder-val="{{ false }}"><span style="color: var(--muted); font-style: italic">{{row.id}}</span></sc-if>
+</td>
+<td>{{row.payer}}</td>
+<td><span style="font-variant-numeric: tabular-nums">{{row.service}}</span></td>
+<td>{{row.dos}}</td>
+<td style="text-align: right; font-variant-numeric: tabular-nums">{{row.units}}</td>
+<td><div style="display: flex; align-items: center; gap: 8px"><span class="{{row.statusCls}}"><sc-if value="{{row.isAI}}" hint-placeholder-val="{{ true }}"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg></sc-if>{{row.statusLabel}}</span><span style="font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace">{{row.codes}}</span></div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+<p class="at-p" style="padding: 32px 16px; text-align: center; color: var(--muted); border-top: 1px solid var(--hairline)">No claims match these filters.</p>
+</sc-if>
+</div>
+
+<!-- Drawer -->
+<sc-if value="{{hasDrawer}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: fixed; inset: 0; background: rgba(24, 29, 38, 0.32); z-index: 10"></div>
+<aside role="dialog" aria-label="{{sel.dialogLabel}}" style="position: fixed; top: 0; right: 0; bottom: 0; width: min(680px, 100%); background: var(--canvas); display: flex; flex-direction: column; z-index: 11">
+
+<div style="padding: 20px 20px 20px 32px; border-bottom: 1px solid var(--hairline); display: flex; align-items: flex-start; gap: 8px">
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 12px"><h2 class="at-h" style="font-size: 20px; line-height: 1.5; font-weight: 400; font-variant-numeric: tabular-nums">{{sel.id}}</h2><span class="{{sel.statusCls}}"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>{{sel.statusLabel}}</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted)">
+<span>{{sel.payer}}</span><span aria-hidden="true">·</span><span>{{sel.service}} {{sel.serviceName}}</span><span aria-hidden="true">·</span><span>{{sel.dos}}</span><span aria-hidden="true">·</span><span>{{sel.units}} units</span><span aria-hidden="true">·</span><span>Auth {{sel.auth}}</span>
+</div>
+</div>
+<button class="plain" onClick="{{openFull}}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg>Full view</button>
+<button class="at-icon-btn" aria-label="Close claim" onClick="{{closeSel}}" style="border-color: transparent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+</div>
+
+<div style="flex: 1 1 auto; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; gap: 24px">
+
+<sc-if value="{{sel.showFix}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Suggested fix" style="padding: 20px 24px; background: var(--surface-soft); border: 1px solid var(--info-border); border-radius: var(--rounded-md); display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px">
+<span class="at-tag" style="color: var(--info); display: inline-flex; align-items: center; gap: 6px"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>{{sel.fixHeadline}}</span>
+<span style="font-size: 18px; line-height: 1.4; color: var(--ink)">{{sel.fix.field}} <del style="color: var(--muted)">{{sel.fix.from}}</del> → <strong style="font-weight: 500">{{sel.fix.to}}</strong></span>
+</div>
+<div class="at-row"><button class="at-btn at-btn--primary btn-sm" onClick="{{acceptFix}}">Accept</button><button class="at-btn at-btn--secondary btn-sm" onClick="{{dismissFix}}">Dismiss</button></div>
+</section>
+</sc-if>
+
+<sc-if value="{{sel.fixDismissed}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--body)">
+<span>Suggested fix dismissed. This claim needs your review.</span>
+<button class="plain" onClick="{{restoreFix}}">Show fix</button>
+</div>
+</sc-if>
+
+<sc-if value="{{sel.noProblems}}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 20px; border: 1px solid var(--success-border); border-radius: var(--rounded-md); font-size: 14px; color: var(--ink)">
+<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--success)"><path d="M20 6 9 17l-5-5"></path></svg>
+<span style="font-weight: 500">No problems found.</span>
+<sc-if value="{{sel.fixAccepted}}" hint-placeholder-val="{{ false }}"><span style="color: var(--muted)">Fixed {{sel.fix.field}} {{sel.fix.from}} → {{sel.fix.to}} ({{sel.fixResolves}}).</span></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{sel.hasProblems}}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column">
+<span class="at-tag" style="margin-bottom: 8px; display: inline-flex; align-items: center; gap: 6px"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>{{sel.problemsTitle}} found</span>
+<div style="border: 1px solid var(--hairline); border-radius: var(--rounded-md); overflow: hidden">
+<sc-for list="{{sel.problems}}" as="p" hint-placeholder-count="2">
+<div class="{{p.wrapCls}}">
+<button class="prob-item" aria-expanded="{{p.isOpen}}" onClick="{{p.toggle}}" style="padding: 16px 20px; border-radius: 0">
+<span class="code">{{p.code}}</span>
+<span style="flex: 1 1 auto; color: var(--ink); font-weight: 500">{{p.reason}}</span>
+<span style="font-size: 14px; color: var(--muted); white-space: nowrap">{{p.short}}</span>
+<sc-if value="{{p.isOpen}}" hint-placeholder-val="{{ true }}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></sc-if>
+<sc-if value="{{p.isClosed}}" hint-placeholder-val="{{ false }}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></sc-if>
+</button>
+<sc-if value="{{p.isOpen}}" hint-placeholder-val="{{ true }}">
+<dl style="margin: 0; padding: 0 20px 20px; display: grid; grid-template-columns: 160px minmax(0, 1fr); row-gap: 10px; font-size: 14px; line-height: 1.4">
+<dt style="color: var(--muted)">Claim says</dt><dd style="margin: 0; color: var(--ink)">{{p.ev.claim}}</dd>
+<dt style="color: var(--muted)">{{p.ev.recordLabel}} says</dt><dd style="margin: 0; color: var(--ink)">{{p.ev.record}}</dd>
+<dt style="color: var(--muted)">Source</dt><dd style="margin: 0; color: var(--body)"><span style="font-style: italic">{{p.quote}}</span><br><span style="font-size: 12px; color: var(--muted)">{{p.source}}</span></dd>
+</dl>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+</div>
+
+<div style="padding: 16px 32px 24px; border-top: 1px solid var(--hairline)">
+<sc-if value="{{sel.idleSubmit}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<span style="font-size: 14px; color: var(--muted)">{{sel.footerText}}</span>
+<button class="{{sel.submitCls}}" disabled="{{sel.submitDisabled}}" onClick="{{askSubmit}}">Submit to {{sel.payer}}</button>
+</div>
+</sc-if>
+<sc-if value="{{sel.confirming}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<span style="font-size: 14px; font-weight: 500; color: var(--ink)">Send {{sel.id}} to {{sel.payer}} now?</span>
+<div class="at-row"><button class="at-btn at-btn--secondary btn-sm" onClick="{{cancelSubmit}}">Cancel</button><button class="at-btn at-btn--primary btn-sm" onClick="{{confirmSubmit}}">Send claim</button></div>
+</div>
+</sc-if>
+</div>
+</aside>
+</sc-if>
+</sc-if>
+
+<!-- ============ CLAIM FULL VIEW ============ -->
+<sc-if value="{{onClaimFull}}" hint-placeholder-val="{{ false }}">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); margin: -8px 0 16px -8px">
+<button class="plain" onClick="{{backToList}}" style="color: var(--link); font-weight: 400">Claims</button><span aria-hidden="true">/</span><span style="color: var(--ink); padding-left: 8px">{{sel.id}}</span>
+</nav>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--hairline)">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 12px"><h1 class="at-h" style="font-family: var(--font-text); font-size: 24px; line-height: 1.35; font-weight: 400; letter-spacing: 0.12px; font-variant-numeric: tabular-nums">{{sel.id}}</h1><span class="{{sel.statusCls}}"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>{{sel.statusLabel}}</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted)">
+<span>{{sel.payer}}</span><span aria-hidden="true">·</span><span>{{sel.service}} {{sel.serviceName}}</span><span aria-hidden="true">·</span><span>{{sel.dos}}</span><span aria-hidden="true">·</span><span>{{sel.units}} units</span><span aria-hidden="true">·</span><span>Auth {{sel.auth}}</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px">
+<sc-if value="{{sel.idleSubmit}}" hint-placeholder-val="{{ true }}">
+<div class="at-row"><button class="at-btn at-btn--secondary btn-sm" onClick="{{closeFull}}">Back to panel</button><button class="{{sel.submitCls}}" disabled="{{sel.submitDisabled}}" onClick="{{askSubmit}}">Submit to {{sel.payer}}</button></div>
+<span style="font-size: 12px; color: var(--muted)">{{sel.footerText}}</span>
+</sc-if>
+<sc-if value="{{sel.confirming}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 14px; font-weight: 500; color: var(--ink)">Send {{sel.id}} to {{sel.payer}} now?</span>
+<div class="at-row"><button class="at-btn at-btn--secondary btn-sm" onClick="{{cancelSubmit}}">Cancel</button><button class="at-btn at-btn--primary btn-sm" onClick="{{confirmSubmit}}">Send claim</button></div>
+</sc-if>
+</div>
+</div>
+
+<sc-if value="{{sel.showFix}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Suggested fix" style="margin-top: 24px; padding: 24px 32px; background: var(--surface-soft); border: 1px solid var(--info-border); border-radius: var(--rounded-md); display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
+<span class="at-tag" style="color: var(--info); display: inline-flex; align-items: center; gap: 6px"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>{{sel.fixHeadline}}</span>
+<span style="font-size: 20px; line-height: 1.5; color: var(--ink)">Change {{sel.fixFieldLower}} from <del style="color: var(--muted)">{{sel.fix.from}}</del> to <strong style="font-weight: 500">{{sel.fix.to}}</strong></span>
+</div>
+<div class="at-row"><button class="at-btn at-btn--primary btn-sm" onClick="{{acceptFix}}">Accept</button><button class="at-btn at-btn--secondary btn-sm" onClick="{{dismissFix}}">Dismiss</button></div>
+</section>
+</sc-if>
+
+<sc-if value="{{sel.fixDismissed}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 24px; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--body)">
+<span>Suggested fix dismissed. This claim needs your review.</span>
+<button class="plain" onClick="{{restoreFix}}">Show fix</button>
+</div>
+</sc-if>
+
+<sc-if value="{{sel.noProblems}}" hint-placeholder-val="{{ false }}">
+<section style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 20px 24px; border: 1px solid var(--success-border); border-radius: var(--rounded-md); font-size: 16px; color: var(--ink)">
+<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--success)"><path d="M20 6 9 17l-5-5"></path></svg>
+<span style="font-weight: 500">No problems found. Ready to submit.</span>
+<sc-if value="{{sel.fixAccepted}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: var(--muted)">Fixed {{sel.fix.field}} {{sel.fix.from}} → {{sel.fix.to}} ({{sel.fixResolves}}).</span></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{sel.hasProblems}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 32px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<nav aria-label="Problems" style="flex: 1 1 240px; max-width: 280px; display: flex; flex-direction: column; gap: 4px">
+<span class="at-tag" style="padding: 0 16px 8px; display: inline-flex; align-items: center; gap: 6px"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>{{sel.problemsTitle}} found</span>
+<sc-for list="{{sel.problems}}" as="p" hint-placeholder-count="2">
+<button class="{{p.navCls}}" aria-current="{{p.isFocus}}" onClick="{{p.focus}}"><span class="code">{{p.code}}</span><span style="flex: 1 1 auto">{{p.reason}}</span></button>
+</sc-for>
+</nav>
+
+<article aria-label="Problem detail" style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; color: var(--muted)">{{fp.position}} · <span class="code">{{fp.code}}</span></span>
+<h2 class="at-h" style="font-size: 20px; line-height: 1.5; font-weight: 400">{{fp.reason}}</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--hairline); border-radius: var(--rounded-md)">
+<div style="padding: 24px; border-right: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: var(--muted)">Claim</span>
+<span class="big">{{fp.ev.claimBig}}</span>
+<span style="font-size: 14px; color: var(--muted)">{{fp.ev.claimSub}}</span>
+</div>
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: var(--muted)">{{fp.ev.recordLabel}}</span>
+<span class="big">{{fp.ev.recordBig}}</span>
+<span style="font-size: 14px; color: var(--muted)">{{fp.ev.recordSub}}</span>
+</div>
+</div>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+<figcaption style="font-size: 14px; color: var(--muted)">From {{fp.source}}</figcaption>
+<blockquote style="margin: 0; padding: 16px 24px; background: var(--surface-soft); border-radius: var(--rounded-sm); font-size: 16px; line-height: 1.5; font-style: italic; color: var(--body)">{{fp.quote}}</blockquote>
+</figure>
+<sc-if value="{{fp.hasNext}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--hairline)"><button class="plain" onClick="{{fp.next}}">Next problem: {{fp.nextCode}}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div>
+</sc-if>
+</article>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- ============ PAYERS ============ -->
+<sc-if value="{{onPayersList}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px">
+<h1 class="at-h" style="font-family: var(--font-text); font-size: 24px; line-height: 1.35; font-weight: 400; letter-spacing: 0.12px">Payers</h1>
+<button class="at-btn at-btn--secondary btn-sm" onClick="{{openAdd}}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add bulletin</button>
+</div>
+
+<sc-if value="{{addOpen}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Add bulletin" style="margin-bottom: 32px; padding: 32px; background: var(--surface-soft); border-radius: var(--rounded-lg); display: flex; flex-direction: column; gap: 16px">
+<h2 class="at-h" style="font-size: 18px; line-height: 1.4; font-weight: 500">Add bulletin</h2>
+<div class="at-field">
+<label class="at-label" for="b-payer">Payer</label>
+<select id="b-payer"><option>Northwind</option><option>Harbor</option><option>Summit</option></select>
+</div>
+<div class="at-field" style="max-width: 720px">
+<label class="at-label" for="b-text">Bulletin text</label>
+<textarea id="b-text" placeholder="Paste the bulletin text, or [upload PDF — placeholder]"></textarea>
+</div>
+<div class="at-row">
+<button class="at-btn at-btn--primary btn-sm" onClick="{{submitAdd}}"><svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>Extract rules</button>
+<button class="at-btn at-btn--secondary btn-sm" onClick="{{closeAdd}}">Cancel</button>
+</div>
+</section>
+</sc-if>
+
+<section style="margin-bottom: 48px">
+<h2 class="at-tag" style="margin: 0 0 12px">Pending approval</h2>
+<sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}">
+<div style="border: 1px solid var(--hairline); border-radius: var(--rounded-md)">
+<sc-for list="{{pendingList}}" as="b" hint-placeholder-count="1">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 16px 16px 24px">
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.4; font-weight: 500; color: var(--ink)"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>{{b.summary}} <span class="code">{{b.code}}</span></div>
+<div class="at-meta" style="font-weight: 400">{{b.payer}} · Bulletin {{b.title}} · Issued {{b.issued}}</div>
+</div>
+<button class="at-btn at-btn--secondary btn-sm" onClick="{{b.review}}">Review</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{noPending}}" hint-placeholder-val="{{ false }}">
+<p class="at-p" style="padding: 16px 24px; border: 1px solid var(--hairline); border-radius: var(--rounded-md); color: var(--muted)">Nothing waiting for approval.</p>
+</sc-if>
+</section>
+
+<section>
+<div role="group" aria-label="Payer" style="display: flex; margin-bottom: 24px">
+<sc-for list="{{payerSeg}}" as="pp" hint-placeholder-count="3">
+<button class="{{pp.cls}}" aria-pressed="{{pp.on}}" onClick="{{pp.pick}}">{{pp.name}}</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px">
+<h2 class="at-h" style="font-size: 20px; line-height: 1.5; font-weight: 400">{{payer.fullName}}</h2>
+<div class="at-meta" style="font-weight: 400">Payer ID {{payer.pid}}</div>
+</div>
+
+<div role="tablist" aria-label="Payer details" style="display: flex; gap: 24px; border-bottom: 1px solid var(--hairline); margin-bottom: 24px">
+<sc-for list="{{payerTabs}}" as="pt" hint-placeholder-count="2">
+<button role="tab" aria-selected="{{pt.selected}}" class="{{pt.cls}}" onClick="{{pt.pick}}">{{pt.label}}<span class="at-count">{{pt.count}}</span></button>
+</sc-for>
+</div>
+
+<sc-if value="{{onRulesTab}}" hint-placeholder-val="{{ true }}">
+<p class="at-p" style="display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 14px; color: var(--muted)"><span style="color: var(--info); display: inline-flex"><svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg></span>Drawn by AI from the payer's documents or past denials</p>
+<div style="border: 1px solid var(--hairline); border-radius: var(--rounded-md); overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th scope="col" style="width: 52%">Rule</th><th scope="col">Denial code</th><th scope="col">Effective</th><th scope="col">Source</th></tr></thead>
+<tbody>
+<sc-for list="{{activeRules}}" as="r" hint-placeholder-count="5">
+<tr class="{{r.rowCls}}">
+<td style="white-space: normal; padding-top: 12px; padding-bottom: 12px; line-height: 1.4; color: var(--ink)">
+{{r.text}}<sc-if value="{{r.isNew}}" hint-placeholder-val="{{ false }}"><span class="badge b-ready" style="margin-left: 8px">Just approved</span></sc-if>
+<sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 4px; font-size: 12px; color: var(--muted)">{{r.note}}</div></sc-if>
+</td>
+<td><span class="code">{{r.code}}</span></td>
+<td>{{r.eff}}</td>
+<td>
+<div style="display: flex; align-items: center; gap: 6px"><sc-if value="{{r.isAI}}" hint-placeholder-val="{{ true }}"><span style="color: var(--info); display: inline-flex"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg></span></sc-if><sc-if value="{{r.hasDoc}}" hint-placeholder-val="{{ true }}"><button class="idbtn" aria-label="{{r.sourceAria}}" onClick="{{r.openSource}}">{{r.sourceLabel}}</button></sc-if>
+<sc-if value="{{r.noDoc}}" hint-placeholder-val="{{ false }}"><span class="badge b-neutral">{{r.sourceLabel}}</span></sc-if></div>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+<sc-if value="{{onDocsTab}}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px solid var(--hairline); border-radius: var(--rounded-md)">
+<sc-for list="{{payerDocs}}" as="d" hint-placeholder-count="2">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 16px 16px 24px; border-top: 1px solid var(--hairline); margin-top: -1px">
+<span class="badge b-neutral" style="min-width: 72px; justify-content: center">{{d.kind}}</span>
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 16px; line-height: 1.4; font-weight: 500; color: var(--ink)">{{d.title}}</div>
+<div class="at-meta" style="font-weight: 400">{{d.dateLabel}} · {{d.rulesLabel}}</div>
+</div>
+<sc-if value="{{d.hasStatus}}" hint-placeholder-val="{{ false }}"><span class="{{d.statusCls}}">{{d.statusLabel}}</span></sc-if>
+<button class="at-btn at-btn--secondary btn-sm" onClick="{{d.open}}">Open</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<!-- ============ DOCUMENT ============ -->
+<sc-if value="{{onDoc}}" hint-placeholder-val="{{ false }}">
+<button class="plain" onClick="{{closeDoc}}" style="margin: -8px 0 12px -8px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>{{doc.payer}}</button>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 32px">
+<div style="display: flex; align-items: center; gap: 8px"><span class="badge b-neutral">{{doc.kind}}</span><sc-if value="{{doc.hasStatus}}" hint-placeholder-val="{{ false }}"><span class="{{doc.statusCls}}">{{doc.statusLabel}}</span></sc-if></div>
+<h1 class="at-h" style="font-family: var(--font-text); font-size: 24px; line-height: 1.35; font-weight: 400; letter-spacing: 0.12px; max-width: 30ch">{{doc.title}}</h1>
+<div class="at-meta" style="font-weight: 400">{{doc.issuer}} · {{doc.dateLabel}}</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<article aria-label="Document text" style="flex: 999 1 480px; min-width: 0; border: 1px solid var(--hairline); border-radius: var(--rounded-md); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{doc.sections}}" as="sec" hint-placeholder-count="5">
+<div id="{{sec.anchor}}" class="{{sec.cls}}">
+<sc-if value="{{sec.hasHeading}}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 16px; line-height: 1.4; font-weight: 500; color: var(--ink)">{{sec.heading}}</h3></sc-if>
+<p class="{{sec.bodyCls}}">{{sec.body}}</p>
+</div>
+</sc-for>
+</article>
+
+<aside aria-label="Rules from this document" style="flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 12px">
+<h2 class="at-tag" style="margin: 0; display: inline-flex; align-items: center; gap: 6px"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>Rules drawn from this document</h2>
+<sc-if value="{{doc.isPending}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; border: 1px solid var(--hairline); border-radius: var(--rounded-md); display: flex; flex-direction: column; gap: 12px; font-size: 14px; color: var(--body)">
+<span>A proposed rule from this bulletin is waiting for approval. It is inactive until approved.</span>
+<button class="at-btn at-btn--secondary btn-sm" onClick="{{doc.review}}" style="align-self: flex-start">Review</button>
+</div>
+</sc-if>
+<sc-for list="{{docRules}}" as="dr" hint-placeholder-count="3">
+<button class="{{dr.cls}}" aria-pressed="{{dr.on}}" onClick="{{dr.pick}}">
+<span style="display: flex; align-items: center; gap: 8px"><span class="code">{{dr.code}}</span><span style="font-size: 12px; color: var(--muted)">{{dr.ref}}</span></span>
+<span style="font-size: 14px; line-height: 1.4; color: var(--ink)">{{dr.text}}</span>
+</button>
+</sc-for>
+<sc-if value="{{noDocRules}}" hint-placeholder-val="{{ false }}"><p class="at-p" style="color: var(--muted)">No active rules come from this document.</p></sc-if>
+</aside>
+</div>
+</sc-if>
+
+<!-- ============ REVIEW ============ -->
+<sc-if value="{{onReview}}" hint-placeholder-val="{{ false }}">
+<button class="plain" onClick="{{closeReview}}" style="margin: -8px 0 12px -8px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Payers</button>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 class="at-h" style="font-family: var(--font-text); font-size: 24px; line-height: 1.35; font-weight: 400; letter-spacing: 0.12px">Review bulletin rule</h1>
+<div class="at-meta" style="font-weight: 400">{{rv.payer}} · Bulletin {{rv.title}} · Issued {{rv.issued}}</div>
+</div>
+<div class="at-row">
+<button class="at-btn at-btn--primary btn-sm" onClick="{{approve}}">Approve</button>
+<button class="at-btn at-btn--secondary btn-sm" onClick="{{startEdit}}">Edit</button>
+<button class="at-btn at-btn--secondary btn-sm" onClick="{{reject}}">Reject</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch; margin-bottom: 48px">
+
+<section aria-label="Bulletin" style="flex: 1 1 420px; min-width: 0; border: 1px solid var(--hairline); border-radius: var(--rounded-md); padding: 32px">
+<h2 class="at-tag" style="margin: 0 0 16px">Bulletin</h2>
+<div style="font-size: 16px; line-height: 1.6; color: var(--body); display: flex; flex-direction: column; gap: 16px; max-width: 620px">
+<p style="margin: 0; color: var(--muted); font-style: italic">[Bulletin opening paragraph — placeholder]</p>
+<p style="margin: 0"><mark>From dates of service on 1 September 2026, personal care (T1019) delivered on a Saturday or Sunday must be billed with modifier U3 instead of U2.</mark></p>
+<p style="margin: 0; color: var(--muted); font-style: italic">[Remaining bulletin text — placeholder]</p>
+</div>
+<div style="margin-top: 24px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted)"><span style="display: inline-block; width: 12px; height: 12px; background: var(--signature-cream); border-bottom: 2px solid var(--ink)"></span>Sentence the AI drew the rule from</div>
+</section>
+
+<section aria-label="Proposed rule" style="flex: 1 1 420px; min-width: 0; border: 1px solid var(--hairline); border-radius: var(--rounded-md); padding: 32px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h2 class="at-tag" style="margin: 0; display: inline-flex; align-items: center; gap: 6px"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>Proposed by AI</h2>
+<span class="badge b-neutral">Inactive until approved</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 16px; border: 1px solid var(--hairline); border-radius: var(--rounded-sm)">
+<div style="font-size: 12px; color: var(--muted); margin-bottom: 8px">Current</div>
+<div style="font-size: 14px; line-height: 1.4; color: var(--body)">{{rv.current}}</div>
+</div>
+<div style="padding: 16px; border: 1px solid var(--info-border); background: var(--surface-soft); border-radius: var(--rounded-sm)">
+<div style="font-size: 12px; color: var(--info); margin-bottom: 8px">New</div>
+<div style="font-size: 14px; line-height: 1.4; font-weight: 500; color: var(--ink)">{{rv.next}}</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; color: var(--muted)">Rule text</div>
+<sc-if value="{{notEditing}}" hint-placeholder-val="{{ true }}">
+<div style="font-size: 16px; line-height: 1.4; color: var(--ink)">{{rv.text}}</div>
+</sc-if>
+<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+<label for="r-text" style="position: absolute; left: -9999px">Rule text</label>
+<textarea id="r-text" value="{{draftText}}" onChange="{{onDraft}}" style="min-height: 96px"></textarea>
+<div class="at-row">
+<button class="at-btn at-btn--secondary btn-sm" onClick="{{saveEdit}}">Save</button>
+<button class="plain" onClick="{{cancelEdit}}">Cancel</button>
+</div>
+</sc-if>
+</div>
+
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 24px; row-gap: 8px; font-size: 14px; line-height: 1.35">
+<dt style="color: var(--muted)">Denial code</dt><dd style="margin: 0"><span class="code">{{rv.code}}</span></dd>
+<dt style="color: var(--muted)">Effective</dt><dd style="margin: 0; color: var(--ink)">{{rv.eff}} (date of service)</dd>
+<dt style="color: var(--muted)">Applies to</dt><dd style="margin: 0; color: var(--ink)">T1019 · Saturday and Sunday</dd>
+<dt style="color: var(--muted)">Source</dt><dd style="margin: 0; color: var(--ink)">Bulletin</dd>
+</dl>
+</section>
+</div>
+
+<section>
+<h2 class="at-tag" style="margin: 0 0 12px">Claims this rule would affect</h2>
+<div style="border: 1px solid var(--hairline); border-radius: var(--rounded-md); overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th scope="col">Claim</th><th scope="col">Status</th><th scope="col">Service</th><th scope="col">Date of service</th><th scope="col">Modifier</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<sc-for list="{{affected}}" as="a" hint-placeholder-count="2">
+<tr class="row">
+<td><span style="color: var(--muted); font-style: italic">{{a.id}}</span></td>
+<td>{{a.status}}</td>
+<td>T1019</td>
+<td>{{a.dos}}</td>
+<td><span class="code">U2</span></td>
+<td><div style="display: flex; align-items: center; gap: 8px"><span class="badge b-fix"><svg class="spark" viewBox="0 0 24 24" role="img" aria-label="AI"><path d="M10 3.5l1.6 4.9 4.9 1.6-4.9 1.6L10 16.5l-1.6-4.9L3.5 10l4.9-1.6z"></path><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>Suggested fix</span><span style="font-size: 14px; color: var(--body)">U2 → U3</span></div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</sc-if>
+
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+var INITIAL_CLAIMS = [
+  { id: 'C019757', payer: 'Summit', service: 'T1019', serviceName: 'Personal care', dos: 'Sep 3, 2026', units: 34, auth: '[Auth number]', submitted: false,
+    problems: [
+      { code: 'D09', reason: 'Billed units exceed the verified visit.', quote: '[Source quote: Summit rule on billed units vs. verified visit time]', source: 'Summit provider manual · [section]', resolved: false,
+        short: '34 vs 32',
+        evidence: [{ claim: '34 units', recordLabel: 'Visit record (EVV)', record: 'Verified visit supports 32 units', claimBig: '34 units', claimSub: '8 h 30 min billed', recordBig: '32 units', recordSub: '8 h 0 min verified · [visit times]' }] },
+      { code: 'D10', reason: 'Units are not whole hours.', quote: '[Source quote: Summit rule that T1019 is billed in whole hours]', source: 'Summit provider manual · [section]', resolved: false,
+        short: '8.5 hours',
+        evidence: [{ claim: '34 units = 8.5 hours', recordLabel: 'Rule', record: 'Whole hours only (multiples of 4 units)', claimBig: '8.5 hours', claimSub: '34 units', recordBig: 'Whole hours', recordSub: 'Multiples of 4 units' }] }
+    ],
+    fix: { field: 'Units', from: '34', to: '32', resolves: ['D09', 'D10'], status: 'pending', set: { units: 32 } } },
+  { id: 'C019933', payer: 'Summit', service: 'S5125', serviceName: 'Attendant care', dos: 'Sep 25, 2026', units: 20, auth: '', submitted: false,
+    problems: [
+      { code: 'D07', reason: 'Authorization is missing.', quote: '[Source quote: Summit rule requiring an authorization number for S5125]', source: 'Summit provider manual · [section]', resolved: false,
+        short: 'Missing',
+        evidence: [{ claim: 'No authorization number', recordLabel: 'Authorization record', record: 'AUTH11348 covers S5125 · [date range]', claimBig: 'None', claimSub: 'No authorization number', recordBig: 'AUTH11348', recordSub: 'Covers S5125 · [date range]' }] }
+    ],
+    fix: { field: 'Authorization', from: 'blank', to: 'AUTH11348', resolves: ['D07'], status: 'pending', set: { auth: 'AUTH11348' } } },
+  { id: 'C019937', payer: 'Northwind', service: 'T1005', serviceName: 'Respite care', dos: 'Nov 2, 2026', units: 9, auth: '[Auth number]', submitted: false,
+    problems: [
+      { code: 'D02', reason: 'Units exceed what is left on the authorization.', quote: 'Claims that exceed the units remaining on the authorization will be denied.', source: 'Northwind provider manual · §4.5', resolved: false,
+        short: '9 vs 5 left',
+        evidence: [{ claim: '9 units', recordLabel: 'Authorization [auth number]', record: '5 authorized units left', claimBig: '9 units', claimSub: 'Billed', recordBig: '5 units', recordSub: 'Left on the authorization' }] }
+    ],
+    fix: null },
+  { id: 'C020532', payer: 'Northwind', service: 'T1005', serviceName: 'Respite care', dos: 'Sep 23, 2026', units: 20, auth: '[Auth number]', submitted: false, problems: [], fix: null }
+];
+var PAID = [
+  { id: '[Claim ID]', payer: 'Northwind', service: '[HCPCS]', dos: '[Date]', units: '[—]', statusLabel: 'Paid · [amount]', code: '' },
+  { id: '[Claim ID]', payer: 'Harbor', service: '[HCPCS]', dos: '[Date]', units: '[—]', statusLabel: 'Paid · [amount]', code: '' }
+];
+var DENIED = [
+  { id: '[Claim ID]', payer: 'Harbor', service: 'T1019', dos: '[Date]', units: '[—]', statusLabel: 'Denied', code: 'D04' },
+  { id: '[Claim ID]', payer: 'Summit', service: '[HCPCS]', dos: '[Date]', units: '[—]', statusLabel: 'Denied', code: 'D09' }
+];
+var PAYERS = {
+  Northwind: { fullName: 'Northwind Health Plan', pid: 'PY01' },
+  Harbor: { fullName: '[Harbor full name]', pid: '[Payer ID]' },
+  Summit: { fullName: '[Summit full name]', pid: '[Payer ID]' }
+};
+var DOCS = [
+  { id: 'nw-manual', payer: 'Northwind', kind: 'Manual', issuer: 'Northwind Health Plan · Payer ID PY01', date: '[Manual date]',
+    title: 'Home and Community-Based Services Provider Manual (extract)',
+    sections: [
+      { id: '4.2', heading: '4.2 Electronic Visit Verification', body: 'All personal care (T1019), respite (T1005) and attendant care (S5125) services must be supported by a verified EVV record for the member, service and date of service. Claims without one will be denied.' },
+      { id: '4.3', heading: '4.3 Units of service', body: 'Services are billed in 15-minute units. Northwind follows the 8-minute rule: after the last full 15-minute unit, a remaining 8 minutes or more may be billed as one further unit; 7 minutes or fewer may not. Units billed above what the verified EVV time supports will be denied.' },
+      { id: '4.5', heading: '4.5 Prior authorization', body: 'Every claim must carry the Northwind prior authorization number covering the member, service and date of service. Claims that exceed the units remaining on the authorization will be denied.' },
+      { id: '6.1', heading: '6.1 Timely filing', body: 'Claims must be received within 30 calendar days of the date of service.' },
+      { id: '6.4', heading: '6.4 Duplicate claims', body: 'Northwind denies any claim that duplicates one already received.' }
+    ] },
+  { id: 'nw-b2026-07', payer: 'Northwind', kind: 'Bulletin', issuer: 'Northwind Health Plan · Provider Bulletin 2026-07', date: '[Issue date]',
+    title: 'Provider Bulletin 2026-07: Extended timely filing for HCBS providers',
+    sections: [
+      { id: 's1', heading: 'Subject: Extended timely filing for HCBS providers', body: 'Following feedback from our provider network, Northwind is extending the timely filing limit for home and community-based services.' },
+      { id: 's2', heading: '', body: 'For dates of service on or after 1 August 2026, claims must be received within 45 calendar days of the date of service. The 30-day limit continues to apply to earlier dates of service.' },
+      { id: 's3', heading: '', body: 'All other terms in the Provider Manual are unchanged.' }
+    ] },
+  { id: 'hb-manual', payer: 'Harbor', kind: 'Manual', issuer: '[Harbor full name]', date: '[Manual date]', title: '[Harbor provider manual]',
+    sections: [{ id: 'x', heading: '', body: '[Manual text — placeholder]', ph: true }] },
+  { id: 'hb-bulletin', payer: 'Harbor', kind: 'Bulletin', issuer: '[Harbor full name]', date: '[Issue date]', title: '[Bulletin title]',
+    sections: [
+      { id: 'p0', heading: '', body: '[Bulletin opening paragraph — placeholder]', ph: true },
+      { id: 's1', heading: '', body: 'From dates of service on 1 September 2026, personal care (T1019) delivered on a Saturday or Sunday must be billed with modifier U3 instead of U2.' },
+      { id: 'p2', heading: '', body: '[Remaining bulletin text — placeholder]', ph: true }
+    ] },
+  { id: 'sm-manual', payer: 'Summit', kind: 'Manual', issuer: '[Summit full name]', date: '[Manual date]', title: '[Summit provider manual]',
+    sections: [{ id: 'x', heading: '', body: '[Manual text — placeholder]', ph: true }] }
+];
+var INITIAL_RULES = {
+  Northwind: [
+    { text: 'Personal care (T1019), respite (T1005) and attendant care (S5125) need a verified EVV record for the member, service and date of service.', code: '[Code]', eff: '[Manual date]', source: 'Manual', ref: '§4.2', docId: 'nw-manual', section: '4.2' },
+    { text: 'Bill in 15-minute units. After the last full unit, 8 minutes or more adds one unit; 7 minutes or fewer does not.', code: '[Code]', eff: '[Manual date]', source: 'Manual', ref: '§4.3', docId: 'nw-manual', section: '4.3' },
+    { text: 'Billed units cannot exceed what the verified EVV time supports.', code: 'D09', eff: '[Manual date]', source: 'Manual', ref: '§4.3', docId: 'nw-manual', section: '4.3' },
+    { text: 'Every claim carries the Northwind prior authorization number for the member, service and date of service.', code: 'D07', eff: '[Manual date]', source: 'Manual', ref: '§4.5', docId: 'nw-manual', section: '4.5' },
+    { text: 'Billed units cannot exceed the units left on the authorization.', code: 'D02', eff: '[Manual date]', source: 'Manual', ref: '§4.5', docId: 'nw-manual', section: '4.5' },
+    { text: 'Claims must be received within 30 calendar days of the date of service.', code: '[Code]', eff: 'Service before Aug 1, 2026', source: 'Manual', ref: '§6.1', docId: 'nw-manual', section: '6.1', note: 'Limited by Bulletin 2026-07 to earlier dates of service' },
+    { text: 'Claims must be received within 45 calendar days of the date of service.', code: '[Code]', eff: 'Service from Aug 1, 2026', source: 'Bulletin', ref: '2026-07', docId: 'nw-b2026-07', section: 's2' },
+    { text: 'A claim that duplicates one already received is denied.', code: '[Code]', eff: '[Manual date]', source: 'Manual', ref: '§6.4', docId: 'nw-manual', section: '6.4' }
+  ],
+  Harbor: [
+    { text: '[Harbor rule — placeholder]', code: '[Code]', eff: '[Effective date]', source: '[Source]' }
+  ],
+  Summit: [
+    { text: 'Billed units cannot exceed the verified visit time.', code: 'D09', eff: '[Effective date]', source: 'Past denials' },
+    { text: 'Personal care (T1019) is billed in whole hours.', code: 'D10', eff: '[Effective date]', source: 'Manual', ref: '[§]', docId: 'sm-manual', section: 'x' },
+    { text: 'Attendant care (S5125) needs an authorization number on the claim.', code: 'D07', eff: '[Effective date]', source: 'Manual', ref: '[§]', docId: 'sm-manual', section: 'x' }
+  ]
+};
+var INITIAL_PENDING = [
+  { id: 'b1', payer: 'Harbor', title: '[Bulletin no.]', issued: '[Issue date]', summary: 'Weekend T1019 needs modifier U3', code: 'D04', docId: 'hb-bulletin',
+    current: 'Weekend T1019 billed with modifier U2',
+    next: 'Weekend T1019 billed with modifier U3',
+    text: 'Personal care (T1019) delivered on a Saturday or Sunday must be billed with modifier U3, not U2.',
+    eff: 'Sep 1, 2026' }
+];
+var AFFECTED = [
+  { id: '[Claim ID]', status: '[Not submitted]', dos: '[Saturday date]' },
+  { id: '[Claim ID]', status: '[Not submitted]', dos: '[Sunday date]' }
+];
+function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+class Component extends DCLogic {
+  constructor(...args) {
+    super(...args);
+    this.state = {
+      page: 'claims', tab: 'open', payerF: 'all', codeF: 'all',
+      selectedId: null, confirming: false,
+      claims: clone(INITIAL_CLAIMS),
+      banner: null, undoId: null,
+      rules: clone(INITIAL_RULES), rulesPayer: 'Harbor',
+      pending: clone(INITIAL_PENDING), reviewId: null,
+      editing: false, draftText: '', addOpen: false, sideOpen: true, full: false, expanded: null, focus: null, payerTab: 'rules', docId: null, hlSection: null, docStatus: { 'hb-bulletin': 'pending' }
+    };
+  }
+
+  updateClaim(id, fn) {
+    this.setState({ claims: this.state.claims.map((c) => {
+      if (c.id !== id) return c;
+      const n = clone(c); fn(n); return n;
+    }) });
+  }
+
+  predOf(c) {
+    const open = c.problems.filter((p) => !p.resolved);
+    if (!open.length) return 'ready';
+    if (c.fix && c.fix.status === 'pending') return 'fix';
+    return 'review';
+  }
+
+  renderVals() {
+    const s = this.state;
+    const PRED = {
+      ready: { label: 'Ready', cls: 'badge b-ready' },
+      fix: { label: 'Suggested fix', cls: 'badge b-fix' },
+      review: { label: 'Needs review', cls: 'badge b-review' }
+    };
+    const openClaims = s.claims.filter((c) => !c.submitted);
+
+    const tabs = [
+      { key: 'open', label: 'Not submitted', count: String(openClaims.length), hasCount: true },
+      { key: 'paid', label: 'Paid', count: '', hasCount: false },
+      { key: 'denied', label: 'Denied', count: '', hasCount: false }
+    ].map((t) => ({ ...t, selected: s.tab === t.key, cls: s.tab === t.key ? 'tab tab-on' : 'tab',
+      pick: () => this.setState({ tab: t.key, selectedId: null, confirming: false, full: false }) }));
+
+    const payerOk = (p) => s.payerF === 'all' || p === s.payerF;
+    let rows;
+    if (s.tab === 'open') {
+      rows = openClaims
+        .filter((c) => payerOk(c.payer))
+        .filter((c) => s.codeF === 'all' || c.problems.some((p) => !p.resolved && p.code === s.codeF))
+        .map((c) => {
+          const k = this.predOf(c);
+          return { id: c.id, payer: c.payer, service: c.service, dos: c.dos, units: String(c.units),
+            statusLabel: PRED[k].label, statusCls: PRED[k].cls,
+            codes: c.problems.filter((p) => !p.resolved).map((p) => p.code).join(' · '),
+            isAI: true, clickable: true, notClickable: false, ariaLabel: 'Open claim ' + c.id,
+            rowCls: s.selectedId === c.id ? 'row row-on' : 'row',
+            open: () => this.setState({ selectedId: c.id, confirming: false, full: false, expanded: null, focus: null }) };
+        });
+    } else {
+      const src = s.tab === 'paid' ? PAID : DENIED;
+      rows = src.filter((r) => payerOk(r.payer)).filter((r) => s.codeF === 'all' || r.code === s.codeF)
+        .map((r) => ({ ...r, codes: r.code, isAI: false, clickable: false, notClickable: true, rowCls: 'row', ariaLabel: '',
+          statusCls: 'badge b-neutral', open: () => {} }));
+    }
+
+    const c = s.tab === 'open' ? openClaims.find((x) => x.id === s.selectedId) : null;
+    let sel = {}; let fp = { ev: {} };
+    if (c) {
+      const k = this.predOf(c);
+      const open = c.problems.filter((p) => !p.resolved);
+      const expCode = s.expanded === null ? (open[0] ? open[0].code : '') : s.expanded;
+      const focCode = open.some((p) => p.code === s.focus) ? s.focus : (open[0] ? open[0].code : '');
+      const probs = open.map((p, i) => ({ ...p, ev: p.evidence[0],
+        isOpen: p.code === expCode, isClosed: p.code !== expCode,
+        wrapCls: i === 0 ? 'acc' : 'acc acc-rest',
+        toggle: () => this.setState({ expanded: p.code === expCode ? '' : p.code }),
+        isFocus: p.code === focCode, navCls: p.code === focCode ? 'prob-item prob-item-on' : 'prob-item',
+        focus: () => this.setState({ focus: p.code }) }));
+      const fi = probs.findIndex((p) => p.isFocus);
+      if (fi >= 0) {
+        const nx = probs[fi + 1];
+        fp = { ...probs[fi], position: 'Problem ' + (fi + 1) + ' of ' + probs.length,
+          hasNext: !!nx, nextCode: nx ? nx.code : '', next: () => { if (nx) this.setState({ focus: nx.code }); } };
+      }
+      const fixN = c.fix ? c.fix.resolves.length : 0;
+      sel = {
+        dialogLabel: 'Claim ' + c.id,
+        fixHeadline: c.fix ? (fixN > 1 && fixN === open.length ? (fixN === 2 ? 'One change clears both problems' : 'One change clears all ' + fixN + ' problems') : 'Suggested fix · clears ' + c.fix.resolves.join(', ')) : '',
+        fixFieldLower: c.fix ? c.fix.field.toLowerCase() : '',
+        footerText: open.length ? 'Resolve ' + (open.length === 1 ? 'the problem' : 'all ' + open.length + ' problems') + ' to submit' : 'Ready. Nothing is sent until you submit.',
+        id: c.id, payer: c.payer, service: c.service, serviceName: c.serviceName, dos: c.dos,
+        units: String(c.units), auth: c.auth || 'None on claim',
+        statusLabel: PRED[k].label, statusCls: PRED[k].cls,
+        problems: probs, hasProblems: open.length > 0, noProblems: open.length === 0,
+        problemsTitle: open.length === 1 ? '1 problem' : open.length + ' problems',
+        fix: c.fix || { field: '', from: '', to: '' },
+        fixResolves: c.fix ? c.fix.resolves.join(', ') : '',
+        showFix: !!(c.fix && c.fix.status === 'pending'),
+        fixAccepted: !!(c.fix && c.fix.status === 'accepted'),
+        fixDismissed: !!(c.fix && c.fix.status === 'dismissed'),
+        submitDisabled: open.length > 0,
+        blockedText: 'Resolve ' + (open.length === 1 ? 'the problem' : 'all ' + open.length + ' problems') + ' to submit.',
+        submitCls: open.length > 0 ? 'at-btn at-btn--secondary btn-sm' : 'at-btn at-btn--primary btn-sm',
+        idleSubmit: !s.confirming, confirming: s.confirming
+      };
+    }
+
+    const rulesList = (s.rules[s.rulesPayer] || []).map((r) => ({ ...r, isNew: !!r.isNew, rowCls: r.isNew ? 'row row-on' : 'row',
+      hasNote: !!r.note, note: r.note || '',
+      sourceLabel: r.source + (r.ref ? ' ' + r.ref : ''), sourceAria: 'Open source: ' + r.source + (r.ref ? ' ' + r.ref : ''),
+      hasDoc: !!r.docId, noDoc: !r.docId, isAI: !!r.docId || r.source === 'Past denials',
+      openSource: () => this.setState({ docId: r.docId, hlSection: r.section || null, banner: null }) }));
+    const STATUS = { pending: { label: 'Pending review', cls: 'badge b-review' }, rejected: { label: 'Rejected', cls: 'badge b-neutral' } };
+    const rulesFrom = (d) => (s.rules[d.payer] || []).filter((r) => r.docId === d.id);
+    const payerDocs = DOCS.filter((d) => d.payer === s.rulesPayer).map((d) => {
+      const st = STATUS[s.docStatus[d.id]]; const n = rulesFrom(d).length;
+      return { ...d, dateLabel: (d.kind === 'Bulletin' ? 'Issued ' : 'Dated ') + d.date, rulesLabel: n === 1 ? '1 active rule' : n + ' active rules',
+        hasStatus: !!st, statusLabel: st ? st.label : '', statusCls: st ? st.cls : '',
+        open: () => this.setState({ docId: d.id, hlSection: null, banner: null }) };
+    });
+    const payerTabs = [
+      { key: 'rules', label: 'Rules', count: String(rulesList.length) },
+      { key: 'docs', label: 'Manuals and bulletins', count: String(payerDocs.length) }
+    ].map((t) => ({ ...t, selected: s.payerTab === t.key, cls: s.payerTab === t.key ? 'tab tab-on' : 'tab', pick: () => this.setState({ payerTab: t.key }) }));
+    const doc = DOCS.find((d) => d.id === s.docId) || null;
+    let docVals = {}; let docRules = [];
+    if (doc) {
+      const st = STATUS[s.docStatus[doc.id]];
+      docVals = { ...doc, dateLabel: (doc.kind === 'Bulletin' ? 'Issued ' : 'Dated ') + doc.date,
+        hasStatus: !!st, statusLabel: st ? st.label : '', statusCls: st ? st.cls : '',
+        isPending: s.docStatus[doc.id] === 'pending',
+        review: () => { const b = s.pending.find((x) => x.docId === doc.id); if (b) this.setState({ reviewId: b.id, editing: false }); },
+        sections: doc.sections.map((x) => ({ ...x, anchor: 'sec-' + x.id.replace(/[^A-Za-z0-9]/g, '-'), hasHeading: !!x.heading,
+          cls: s.hlSection === x.id ? 'sec sec-on' : 'sec', bodyCls: x.ph ? 'sec-body ph' : 'sec-body' })) };
+      docRules = rulesFrom(doc).map((r) => ({ ...r, ref: r.source + (r.ref ? ' ' + r.ref : ''), on: s.hlSection === r.section,
+        cls: s.hlSection === r.section ? 'rule-btn rule-btn-on' : 'rule-btn',
+        pick: () => this.setState({ hlSection: r.section }) }));
+    }
+    const rv = s.pending.find((b) => b.id === s.reviewId) || null;
+
+    return {
+      navClaimsCls: s.page === 'claims' ? 'side-item side-item-on' : 'side-item',
+      navRulesCls: s.page === 'rules' ? 'side-item side-item-on' : 'side-item',
+      claimsCurrent: s.page === 'claims' ? 'page' : undefined,
+      rulesCurrent: s.page === 'rules' ? 'page' : undefined,
+      sideOpen: s.sideOpen, sideCls: s.sideOpen ? 'side' : 'side side-collapsed',
+      sideToggleLabel: s.sideOpen ? 'Collapse sidebar' : 'Expand sidebar',
+      toggleSide: () => this.setState({ sideOpen: !s.sideOpen }),
+      openCount: String(openClaims.length),
+      pendingAria: s.pending.length + ' pending approval',
+      goClaims: () => this.setState({ page: 'claims', banner: null, reviewId: null, editing: false }),
+      goRules: () => this.setState({ page: 'rules', banner: null, selectedId: null, confirming: false, docId: null, reviewId: null }),
+      hasBanner: !!s.banner, bannerText: s.banner || '', bannerHasUndo: !!s.undoId,
+      dismissBanner: () => this.setState({ banner: null, undoId: null }),
+      undoSubmit: () => {
+        const id = s.undoId;
+        this.setState({ banner: null, undoId: null, selectedId: id, tab: 'open',
+          claims: s.claims.map((x) => x.id === id ? { ...x, submitted: false } : x) });
+      },
+
+      onClaims: s.page === 'claims',
+      tabs, rows, noRows: rows.length === 0,
+      lastCol: s.tab === 'open' ? 'Prediction' : (s.tab === 'paid' ? 'Status' : 'Denial'),
+      payerF: s.payerF, codeF: s.codeF,
+      onPayerF: (e) => this.setState({ payerF: e.target.value }),
+      onCodeF: (e) => this.setState({ codeF: e.target.value }),
+
+      hasSel: !!c, sel, fp,
+      onClaimsList: s.page === 'claims' && !(c && s.full),
+      onClaimFull: s.page === 'claims' && !!c && s.full,
+      hasDrawer: !!c && !s.full,
+      openFull: () => this.setState({ full: true }),
+      closeFull: () => this.setState({ full: false }),
+      backToList: () => this.setState({ full: false, selectedId: null, confirming: false }),
+      closeSel: () => this.setState({ selectedId: null, confirming: false, full: false }),
+      acceptFix: () => this.updateClaim(s.selectedId, (n) => {
+        Object.assign(n, n.fix.set);
+        n.fix.status = 'accepted';
+        n.problems.forEach((p) => { if (n.fix.resolves.indexOf(p.code) >= 0) p.resolved = true; });
+      }),
+      dismissFix: () => this.updateClaim(s.selectedId, (n) => { n.fix.status = 'dismissed'; }),
+      restoreFix: () => this.updateClaim(s.selectedId, (n) => { n.fix.status = 'pending'; }),
+      askSubmit: () => this.setState({ confirming: true }),
+      cancelSubmit: () => this.setState({ confirming: false }),
+      confirmSubmit: () => {
+        const id = s.selectedId; const cl = s.claims.find((x) => x.id === id);
+        this.setState({ confirming: false, selectedId: null, full: false, undoId: id,
+          banner: id + ' sent to ' + cl.payer + '.',
+          claims: s.claims.map((x) => x.id === id ? { ...x, submitted: true } : x) });
+      },
+
+      onPayersList: s.page === 'rules' && !rv && !doc,
+      onReview: s.page === 'rules' && !!rv,
+      onDoc: s.page === 'rules' && !rv && !!doc,
+      payer: PAYERS[s.rulesPayer],
+      payerTabs: payerTabs, onRulesTab: s.payerTab === 'rules', onDocsTab: s.payerTab === 'docs',
+      payerDocs: payerDocs,
+      doc: docVals, docRules: docRules, noDocRules: !!doc && docRules.length === 0 && !docVals.isPending,
+      closeDoc: () => this.setState({ docId: null, hlSection: null }),
+      addOpen: s.addOpen,
+      openAdd: () => this.setState({ addOpen: true }),
+      closeAdd: () => this.setState({ addOpen: false }),
+      submitAdd: () => this.setState({ addOpen: false, undoId: null, banner: 'Bulletin received. Proposed rules will appear under Pending approval. [Extraction — placeholder]' }),
+      hasPending: s.pending.length > 0, noPending: s.pending.length === 0,
+      pendingCount: String(s.pending.length),
+      pendingList: s.pending.map((b) => ({ ...b, review: () => this.setState({ reviewId: b.id, editing: false, banner: null, addOpen: false }) })),
+      payerSeg: ['Northwind', 'Harbor', 'Summit'].map((name) => ({ name, on: s.rulesPayer === name,
+        cls: s.rulesPayer === name ? 'seg seg-on' : 'seg', pick: () => this.setState({ rulesPayer: name, banner: null }) })),
+      activeRules: rulesList,
+
+      rv: rv || {}, affected: AFFECTED,
+      editing: s.editing, notEditing: !s.editing, draftText: s.draftText,
+      onDraft: (e) => this.setState({ draftText: e.target.value }),
+      startEdit: () => this.setState({ editing: true, draftText: rv ? rv.text : '' }),
+      cancelEdit: () => this.setState({ editing: false }),
+      saveEdit: () => this.setState({ editing: false,
+        pending: s.pending.map((b) => b.id === s.reviewId ? { ...b, text: s.draftText } : b) }),
+      closeReview: () => this.setState({ reviewId: null, editing: false }),
+      approve: () => {
+        if (!rv) return;
+        const text = s.editing ? s.draftText : rv.text;
+        const list = (s.rules[rv.payer] || []).map((r) => ({ ...r, isNew: false }));
+        const rules = { ...s.rules, [rv.payer]: [{ text, code: rv.code, eff: rv.eff, source: 'Bulletin', ref: '', docId: rv.docId, section: 's1', isNew: true }].concat(list) };
+        this.setState({ rules, rulesPayer: rv.payer, payerTab: 'rules', docId: null, reviewId: null, editing: false, undoId: null,
+          docStatus: { ...s.docStatus, [rv.docId]: 'approved' },
+          pending: s.pending.filter((b) => b.id !== rv.id),
+          banner: 'Rule approved. It is now active for ' + rv.payer + '.' });
+      },
+      reject: () => {
+        if (!rv) return;
+        this.setState({ reviewId: null, editing: false, undoId: null, docId: null,
+          docStatus: { ...s.docStatus, [rv.docId]: 'rejected' },
+          pending: s.pending.filter((b) => b.id !== rv.id),
+          banner: 'Proposed rule rejected. No rule was added for ' + rv.payer + '.' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Backend
+
+Python package `claimcheck`, one subpackage per component (see `../context/architecture.md`):
+
+| Package | What it does |
+|---|---|
+| `domain` | Pydantic entities and their simple methods. No I/O. |
+| `ingestion` | CSV adapter → normalizer → validator → dedupe, plus the import report |
+| `storage` | Saves entities to SQLite and reads them back |
+
+Payer ids, names and the aliases claim files use live in `config/payers.yaml`, not in code.
+
+## Run
+
+From this folder, with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv sync
+uv run ingest          # reads ../data into claims.db (gitignored) and prints the import report
+uv run pytest
+uv run mypy
+```
+
+`ingest` rebuilds the database each time, so running it twice gives the same content.
+Options: `--data`, `--payers`, `--db`.
+
+## Import report
+
+Per file: rows read, loaded, dropped as fully identical, and set aside with the line number (header is line 1) and reason.
+Read = loaded + identical + set aside, always.
+Rows are set aside for an unknown payer or service, an unreadable value, or the same id with different content (every copy).
+A missing authorization number is not an import error: it is a claim problem (D07) for the checker.
