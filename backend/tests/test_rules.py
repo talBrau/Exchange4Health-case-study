@@ -38,7 +38,7 @@ def load(tmp_path: Path, *rules: dict[str, Any], priority: list[str] = ["D03"], 
     documents = [{"id": "manual", "kind": "manual", "title": "Manual"}]
     (folder / "payer.yaml").write_text(yaml.safe_dump({"documents": documents, "priority": priority} | payer))
     (folder / "v1.yaml").write_text(yaml.safe_dump({"rules": list(rules)}))
-    return load_payer(folder, tmp_path, {"C1"})
+    return load_payer(folder, tmp_path, {"C1": "Whole hours only", "C0": "Other", "C9": None})
 
 
 def test_loads(tmp_path: Path) -> None:
@@ -63,6 +63,9 @@ def test_loads(tmp_path: Path) -> None:
         ({"source": {"document_id": "other", "quote": QUOTE}}, "unknown document"),
         ({"source": {"supporting_claim_ids": ["C1", "C2"]}}, "unknown supporting claims C2"),
         ({"source": {"document_id": "manual", "supporting_claim_ids": ["C1"]}}, "quote is not in"),
+        ({"source": {"supporting_claim_ids": ["C1"], "remark": "whole hours only"}}, "remark is on none"),
+        ({"source": {"supporting_claim_ids": ["C1"], "remark": "Other"}}, "remark is on none"),
+        ({"source": {"document_id": "manual", "quote": QUOTE, "remark": "Other"}}, "remark is on none"),
         ({"source": {}}, "needs a document and quote"),
         ({"denial_code": "D77"}, "denial_code"),
         ({"denial_code": "D04"}, "D04 is missing"),
@@ -136,6 +139,11 @@ def test_active_version_is_configuration_and_defaults_to_the_latest(tmp_path: Pa
     assert load(tmp_path, rule(), active_version=1).active.version == 1
     with pytest.raises(RuleError, match="no rule set version 3"):
         load(tmp_path, rule(), active_version=3)
+
+
+def test_a_remark_must_be_on_a_supporting_claim(tmp_path: Path) -> None:
+    source = {"supporting_claim_ids": ["C0", "C1"], "remark": "Whole hours only"}
+    assert load(tmp_path, rule(source=source)).active.rules[0].source.remark == "Whole hours only"
 
 
 # The real rule sets
@@ -213,6 +221,7 @@ def test_the_learned_rule_rests_on_older_denied_claims_only(pack: Pack) -> None:
     assert [r.rule_id for r in rules] == ["PY03-D10-1"]
     support = rules[0].source.supporting_claim_ids
     assert len(support) == 41
+    assert rules[0].source.remark == "Contract amendment 3: services must be billed in whole hours"
     for claim_id in support:
         c, outcome = claims[claim_id], pack.outcomes[claim_id]
         assert c.submitted_date < HELD_OUT_FROM

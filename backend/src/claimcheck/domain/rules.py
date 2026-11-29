@@ -31,6 +31,8 @@ class RuleSource(Entity):
     document_id: str | None = None
     quote: str | None = None
     supporting_claim_ids: list[str] = []
+    remark: str | None = None
+    """What the payer wrote on those denials. Not a quote: the document itself was not read."""
 
     @model_validator(mode="after")
     def _has_evidence(self) -> "RuleSource":

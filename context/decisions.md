@@ -33,5 +33,6 @@
 30. **A rule's denial code is data, not tied to its type.** A payer may report any code; the loader only checks that the code has a place in the priority order.
 31. **We point, the biller fixes. Suggestions are for paperwork only: D04, D07, D08, and D09 for rounding mistakes** (user's decision). "Wrong modifier, must be U2" has one known answer, and so does rounding the verified minutes the payer's way. Fitting a claim to a limit, or changing the facts of the care, is not a fix. A claim billed at exactly the minutes rounded up is taken as a rounding mistake; any other excess is shown without a value.
 32. **Every finding has a next step**, one fixed text per rule type, so a problem without a suggestion still helps. Never to fit the claim to a limit.
+33. **A learned rule keeps the payer's remark, apart from `quote`.** The remark names the document to ask for (contract amendment 3), which we have not read. The loader checks it is on a supporting claim. Only the loader reads remarks, never a check.
 
 Open: `propose-payer-rule` skill, when we build the AI part.

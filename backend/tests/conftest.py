@@ -58,5 +58,6 @@ class Pack:
 def pack() -> Pack:
     ingested = ingest(DATA, PayerDirectory.from_file(BACKEND / "config" / "payers.yaml"))
     outcomes = {o.claim_id: o for o in ingested.outcomes}
-    payers = load_payers(BACKEND / "config" / "rules", DATA / "payers", outcomes.keys())
+    remarks = {o.claim_id: o.remark for o in ingested.outcomes}
+    payers = load_payers(BACKEND / "config" / "rules", DATA / "payers", remarks)
     return Pack(ingested, outcomes, payers)

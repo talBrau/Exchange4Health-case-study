@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> None:
 
     data = ingest(args.data, PayerDirectory.from_file(args.config / "payers.yaml"))
     outcomes = {o.claim_id: o for o in data.outcomes}
-    payers = load_payers(args.config / "rules", args.data / "payers", outcomes.keys())
+    payers = load_payers(args.config / "rules", args.data / "payers", {o.claim_id: o.remark for o in data.outcomes})
     checker = Checker(Records(data.visits, data.authorizations), [p.active for p in payers.values()])
     results = checker.check_all(data.claims, outcomes)
 

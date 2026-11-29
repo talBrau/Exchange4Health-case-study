@@ -4,7 +4,7 @@
     config/rules/<payer>/v<n>.yaml    one complete rule set
 """
 
-from collections.abc import Collection
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -50,15 +50,18 @@ class PayerRules:
     active: RuleSet
 
 
-def load_payers(rules_dir: Path, documents_dir: Path, past_claim_ids: Collection[str]) -> dict[str, PayerRules]:
+def load_payers(
+    rules_dir: Path, documents_dir: Path, past_remarks: Mapping[str, str | None]
+) -> dict[str, PayerRules]:
+    """`past_remarks`: every past claim's id, and the payer's remark on it if any. Only used to check sources."""
     return {
-        folder.name: load_payer(folder, documents_dir, past_claim_ids)
+        folder.name: load_payer(folder, documents_dir, past_remarks)
         for folder in sorted(rules_dir.iterdir())
         if folder.is_dir()
     }
 
 
-def load_payer(folder: Path, documents_dir: Path, past_claim_ids: Collection[str]) -> PayerRules:
+def load_payer(folder: Path, documents_dir: Path, past_remarks: Mapping[str, str | None]) -> PayerRules:
     payer_id = folder.name
     config = _read(folder / "payer.yaml", PayerFile)
     documents = {
@@ -76,7 +79,7 @@ def load_payer(folder: Path, documents_dir: Path, past_claim_ids: Collection[str
         version = int(path.stem.removeprefix("v"))
         rules = _read(path, VersionFile).rules
         rule_set = RuleSet(payer_id=payer_id, version=version, priority=config.priority, rules=rules)
-        problems = validate(rule_set, documents, past_claim_ids)
+        problems = validate(rule_set, documents, past_remarks)
         if problems:
             raise RuleError(f"{path}:\n" + "\n".join(problems))
         versions[version] = rule_set
@@ -87,11 +90,11 @@ def load_payer(folder: Path, documents_dir: Path, past_claim_ids: Collection[str
 
 
 def validate(
-    rule_set: RuleSet, documents: dict[str, SourceDocument], past_claim_ids: Collection[str]
+    rule_set: RuleSet, documents: dict[str, SourceDocument], past_remarks: Mapping[str, str | None]
 ) -> list[str]:
     problems = priority_problems(rule_set)
     for rule in rule_set.rules:
-        problems += settings_problems(rule) + source_problems(rule, documents, past_claim_ids)
+        problems += settings_problems(rule) + source_problems(rule, documents, past_remarks)
     # Conflicts need readable settings.
     return problems or conflicts(rule_set.rules)
 

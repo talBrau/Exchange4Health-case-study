@@ -58,7 +58,7 @@ classDiagram
 
 - `Outcome` is separate from `Claim`, so checks cannot see the answer.
 - `Rule`: type, settings, denial code, effective from/to (both included; no start = since always, as manuals give none), source.
-- `RuleSource`: document + exact quote, or supporting claim IDs.
+- `RuleSource`: document + exact quote, or supporting claim IDs with the payer's remark on them.
 - `SourceDocument`: kind (manual or bulletin), payer, title, text.
 - `RuleProposal`: result (`rule_change`, `no_change`, `new_type_needed` + message), rules it adds, rules it ends with their new last day (`RuleEnd`), source document, status (pending, approved, rejected). Only a `rule_change` adds or ends anything.
 - `Finding`: id (unique within the result), rule, message, evidence. `Evidence`: what the claim says / the record or rule / what that says, e.g. "34 units" / "Visit" / "32 units (483 min)".

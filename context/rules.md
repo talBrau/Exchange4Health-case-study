@@ -55,7 +55,7 @@ A suggestion corrects paperwork. It never fits a claim to a limit or changes the
 What a suggestion resolves is found by checking the claim again with the value changed. Not offered if it adds a finding or resolves none.
 
 ## Finding messages
-Generic template in the rule type, filled from YAML and the claim. Each finding carries its rule, so the biller sees the source quote. D10 shows "learned from past denials".
+Generic template in the rule type, filled from YAML and the claim. Each finding carries its rule, so the biller sees the source quote. D10 has no document: its source is the payer's remark on past denials and those claims. Show it as "from denial remarks", not as a quote.
 
 ## Versions
 One file per version, each a complete rule set: `config/rules/<payer>/v<n>.yaml`. `payer.yaml` beside it holds the documents, the priority order and, optionally, `active_version` (default: the latest).

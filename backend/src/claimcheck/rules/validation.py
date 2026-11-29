@@ -3,7 +3,7 @@
 Separate functions, so a proposed rule can be checked the same way as a loaded one.
 """
 
-from collections.abc import Collection, Mapping
+from collections.abc import Mapping
 from itertools import combinations
 
 from pydantic import ValidationError
@@ -27,9 +27,10 @@ def settings_problems(rule: Rule) -> list[str]:
 
 
 def source_problems(
-    rule: Rule, documents: Mapping[str, SourceDocument], past_claim_ids: Collection[str]
+    rule: Rule, documents: Mapping[str, SourceDocument], past_remarks: Mapping[str, str | None]
 ) -> list[str]:
-    """The quote is in the document, character for character, and the supporting claims exist."""
+    """The quote is in the document and the remark on a supporting claim, character for character,
+    and the supporting claims exist."""
     source, problems = rule.source, []
     if source.document_id is not None or source.quote is not None:
         document = documents.get(source.document_id or "")
@@ -37,9 +38,11 @@ def source_problems(
             problems.append(f"{rule.rule_id}: unknown document {source.document_id!r}")
         elif not (quote := source.quote or "").strip() or quote not in document.text:
             problems.append(f"{rule.rule_id}: quote is not in {document.document_id}: {source.quote!r}")
-    unknown = [c for c in source.supporting_claim_ids if c not in past_claim_ids]
+    unknown = [c for c in source.supporting_claim_ids if c not in past_remarks]
     if unknown:
         problems.append(f"{rule.rule_id}: unknown supporting claims {', '.join(unknown)}")
+    if source.remark is not None and source.remark not in {past_remarks.get(c) for c in source.supporting_claim_ids}:
+        problems.append(f"{rule.rule_id}: remark is on none of the supporting claims: {source.remark!r}")
     return problems
 
 

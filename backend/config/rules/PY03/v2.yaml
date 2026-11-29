@@ -62,6 +62,7 @@ rules:
     settings: {multiple: 4}
     effective_from: 2026-07-01
     source:
+      remark: "Contract amendment 3: services must be billed in whole hours"
       supporting_claim_ids: [
         C000162, C001113, C001479, C001719, C002179, C002219, C002910, C003243,
         C003575, C003828, C004092, C004639, C005557, C005591, C005597, C006154,
