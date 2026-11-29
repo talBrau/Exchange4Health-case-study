@@ -7,7 +7,7 @@
 5. **AI proposals are checked by code first** (schema, exact quote), then approved by a person who sees which claims change.
 6. **Show every finding.** Fixing one of two problems still gets the claim denied.
 7. **Two outcomes per finding:** suggest a fix, or show only. No severity levels.
-8. **No fix that lowers units to fit a limit** (D02, D06, D10). The documents do not say it is allowed. D09 is different: it corrects the claim to match the visits.
+8. **No fix that lowers units to fit a limit** (D02, D06, D10). The documents do not say it is allowed. D09 neither, see 31.
 9. **Nothing is submitted automatically.** The biller may submit a claim that still has findings, after a confirmation that names them: our prediction can be wrong.
 10. **No model training.** Rules come from documents; D10 and the priority order come from history.
 11. **Priority order per payer, in config.** One global order does not fit: where D07 or D08 occur with D09, the reported code varies.
@@ -31,5 +31,6 @@
 28. **Finding id = claim id + rule id**, stable when a claim is checked again. Two rules can share a denial code, so the code alone is not unique.
 29. **The learned rule lists only older claims as support** (41, not 47), so the held-out claims stay out of the rule set.
 30. **A rule's denial code is data, not tied to its type.** A payer may report any code; the loader only checks that the code has a place in the priority order.
+31. **Fixes only complete paperwork: D04 and D07** (user's decision, replaces fixes for D08 and D09). A claim and a record that disagree do not show which is wrong. Lowering D09 units could bill less than was worked when the visit needs correcting instead. Cost: 29 units fixes on open claims, and C019757 (34 → 32), are shown with evidence only.
 
 Open: `propose-payer-rule` skill, when we build the AI part.

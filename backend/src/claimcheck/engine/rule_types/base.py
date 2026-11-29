@@ -32,10 +32,11 @@ class Breach:
 
 @dataclass(frozen=True)
 class Fix:
-    """The one value the records support for a field of the claim."""
+    """The one value a field can have. Paperwork only: never the units, service, date or patient,
+    since a wrong claim and a wrong record look the same from here."""
 
-    field: Literal["units", "modifier", "auth_id"]
-    value: int | str
+    field: Literal["modifier", "auth_id"]
+    value: str
     reason: str
 
 

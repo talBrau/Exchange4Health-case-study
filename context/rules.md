@@ -41,14 +41,13 @@ If there is no verified visit, report D01 only, not D09 as well. If the authoriz
 - A bulletin that replaces a rule ends the old rule and adds the new one. Two conflicting rules active on one date → the loader fails. They conflict when they have the same type and one claim could fall under both (a weekday and a weekend modifier rule do not).
 
 ## Suggested fixes
-Only when the records show exactly one answer, and the biller accepts it.
-- D04: the modifier the rule requires
-- D07, D08: the matching authorization, if exactly one exists
-- D09: the units the verified visits support
+A fix completes paperwork. It never changes what care was given or which care it was: when a claim and a record disagree, we cannot know which is wrong. The biller accepts each one.
+- D04: the modifier the rule requires for that service and day
+- D07: the missing authorization number, if exactly one authorization fits
 
-D01, D02, D03, D05, D06, D10 are shown without a fix. One suggestion may resolve several findings (C019757: 34 → 32 clears D09 and D10).
+Every other code is shown with its evidence and no fix. D09 (claim 9 units, visits support 8): lowering to 8 loses money if the visit record is what is wrong. D08: the service or date may be wrong, not the number.
 
-What a suggestion resolves is found by checking the claim again with the value changed. Not offered if it adds a finding or resolves none, if two rules give different values for the field, or if the visits support 0 units. Units only ever come from the visits (D09).
+What a suggestion resolves is found by checking the claim again with the value changed. Not offered if it adds a finding or resolves none.
 
 ## Finding messages
 Generic template in the rule type, filled from YAML and the claim. Each finding carries its rule, so the biller sees the source quote. D10 shows "learned from past denials".

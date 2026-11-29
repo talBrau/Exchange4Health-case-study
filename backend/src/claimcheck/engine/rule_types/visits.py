@@ -6,7 +6,7 @@ from pydantic import Field
 
 from claimcheck.domain import Claim, DenialCode
 from claimcheck.engine.context import CheckContext
-from claimcheck.engine.rule_types.base import Breach, Fix, NoSettings, RuleType, Settings
+from claimcheck.engine.rule_types.base import Breach, NoSettings, RuleType, Settings
 
 MINUTES_PER_UNIT = 15
 
@@ -56,9 +56,3 @@ class UnitsWithinVerifiedTime(RuleType[UnitsSettings]):
             "Visit" if len(ctx.verified_visits) == 1 else "Visits",
             f"{supported} units ({ctx.verified_minutes} min)",
         )
-
-    def fix(self, claim: Claim, settings: UnitsSettings, ctx: CheckContext) -> Fix | None:
-        supported = self.supported_units(ctx.verified_minutes, settings)
-        if supported == 0:
-            return None
-        return Fix("units", supported, f"Verified visits total {ctx.verified_minutes} minutes.")
