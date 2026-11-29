@@ -13,5 +13,11 @@
 11. **Priority order per payer, in config.** One global order does not fit: where D07 or D08 occur with D09, the reported code varies.
 12. **Not Streamlit.** FastAPI + React fits the screens we want.
 13. **Docs are read on demand** through the table in `CLAUDE.md`.
+14. **Payer aliases in `backend/config/payers.yaml`, not on `Payer`.** Only ingestion needs them; a new payer or alias is a config change.
+15. **Duplicates compared after normalizing.** Rows that differ only in format (date style, alias) are the same claim. Same ID with different content: every copy is set aside, none loaded, since we cannot know which is right.
+16. **One `claims` table for past and to-check claims.** A claim to check is one with no outcome. The checker merges them anyway.
+17. **`ingest` rebuilds the database each run.** Repeatable; the CSV files are the source of truth.
+18. **Money is `Decimal`, stored as text.** Exact round trip.
+19. **A rule's `effective_to` is its last day, included.** A bulletin from 2026-08-01 ends the old rule on 2026-07-31.
 
 Open: the priority order per payer, settled during the backtest. `propose-payer-rule` skill, when we build the AI part.

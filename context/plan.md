@@ -1,6 +1,6 @@
 # Plan
 
-**Status:** context written. Next: step 1. No code yet.
+**Status:** steps 1 and 2 done (`backend/`, see `backend/README.md`). Every row loads or is dropped as identical; counts match `data.md`. Next: step 3.
 
 1. Skeleton and entities → verify: imports and types pass
 2. Ingestion → verify: every row is loaded, dropped as identical, or in the report; counts add up to `data.md`

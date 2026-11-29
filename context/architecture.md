@@ -63,4 +63,4 @@ classDiagram
 5. Accepting a fix re-runs all open claims, since it can change later ones.
 
 ## Ingestion
-Adapter → normalizer → validator → repository. Drop only fully identical rows; same ID with different content is an error. Unreadable rows go to the import report (no screen).
+Adapter → normalizer → validator → dedupe → repository. Drop only rows identical after normalizing; same ID with different content sets aside every copy. Payer aliases come from `backend/config/payers.yaml`. Unreadable rows go to the import report (no screen).
