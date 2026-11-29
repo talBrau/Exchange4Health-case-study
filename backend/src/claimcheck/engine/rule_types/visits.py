@@ -1,12 +1,13 @@
 """Rules about the EVV visits behind a claim."""
 
+from math import ceil
 from typing import Literal
 
 from pydantic import Field
 
 from claimcheck.domain import Claim, DenialCode
 from claimcheck.engine.context import CheckContext
-from claimcheck.engine.rule_types.base import Breach, NoSettings, RuleType, Settings
+from claimcheck.engine.rule_types.base import Breach, Fix, NoSettings, RuleType, Settings
 
 MINUTES_PER_UNIT = 15
 
@@ -43,8 +44,8 @@ class UnitsWithinVerifiedTime(RuleType[UnitsSettings]):
     usual_code = DenialCode.D09
     schema = UnitsSettings
     next_step = (
-        "Check the visit record. If it is wrong or incomplete, have the visit corrected and "
-        "verified before submitting."
+        "Check the visit record and how its minutes were rounded to units. If the visit is wrong or "
+        "incomplete, have it corrected and verified before submitting."
     )
 
     def supported_units(self, minutes: int, settings: UnitsSettings) -> int:
@@ -61,3 +62,24 @@ class UnitsWithinVerifiedTime(RuleType[UnitsSettings]):
             "Visit" if len(ctx.verified_visits) == 1 else "Visits",
             f"{supported} units ({ctx.verified_minutes} min)",
         )
+
+    def fix(self, claim: Claim, settings: UnitsSettings, ctx: CheckContext) -> Fix | None:
+        """Only a rounding mistake: the minutes rounded up where the payer does not count the leftover ones.
+        Anything else over may be a wrong visit, and an unverified visit may be the missing time."""
+        supported = self.supported_units(ctx.verified_minutes, settings)
+        rounded_up = ceil(ctx.verified_minutes / MINUTES_PER_UNIT)
+        all_verified = len(ctx.verified_visits) == len(ctx.visits)
+        if claim.units != rounded_up or not all_verified or supported == 0:
+            return None
+        leftover = ctx.verified_minutes % MINUTES_PER_UNIT
+        return Fix(
+            "units",
+            supported,
+            f"{_count(ctx.verified_minutes, 'minute')} is {_count(supported, 'full unit')} and "
+            f"{_count(leftover, 'minute')} left over, which this payer does not count. "
+            "If the visit time is wrong, correct the visit instead.",
+        )
+
+
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" if n == 1 else f"{n} {noun}s"

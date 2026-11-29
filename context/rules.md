@@ -46,8 +46,11 @@ We say why a claim will be denied and what to do. The biller decides, edits and 
 Every finding has a message (why) and a next step (what to do). Where the payer's rule or the records give the exact value, there is also a suggestion:
 - D04: the modifier the rule requires, missing or wrong
 - D07, D08: the authorization that covers the claim, if exactly one does
+- D09: the units the payer's rounding supports, for a rounding mistake only
 
-A suggestion corrects paperwork, never the facts of the care: units, hours, service, date, patient. For D09 we do not say "change 9 to 8": fitting the claim to a limit is not a fix. The evidence shows both values and the next step is to check the visit record.
+A suggestion corrects paperwork. It never fits a claim to a limit or changes the facts of the care: minutes, service, date, patient.
+
+**D09, rounding only.** Turning the verified minutes into units by the payer's rounding is paperwork: the minutes do not change. A value is given only when the billed units are exactly the minutes rounded up (C020537: 122 min, 9 billed, 8 supported), every visit that day is verified, and at least 1 unit is supported. Anything else over has no value: the visit may be what is wrong. C019757 (483 min) has 34 billed, 33 when rounded up, so it is shown with evidence and a next step only. A units value may clear D10 as a side effect.
 
 What a suggestion resolves is found by checking the claim again with the value changed. Not offered if it adds a finding or resolves none.
 

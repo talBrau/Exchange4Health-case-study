@@ -32,11 +32,11 @@ class Breach:
 
 @dataclass(frozen=True)
 class Fix:
-    """The one value a field can have. Paperwork only: never the units, service, date or patient,
-    which say what care was given."""
+    """The one value a field can have. Paperwork only: it never fits a claim to a limit or changes the facts
+    of the care. Units only to correct how the verified minutes were rounded; the minutes stay the same."""
 
-    field: Literal["modifier", "auth_id"]
-    value: str
+    field: Literal["units", "modifier", "auth_id"]
+    value: int | str
     reason: str
 
 
@@ -50,7 +50,7 @@ class RuleType[S: Settings](ABC):
     usual_code: ClassVar[DenialCode]
     schema: type[S]
     next_step: ClassVar[str]
-    """What the biller can do. Never "change the units": they must match the care given, not a limit."""
+    """What the biller can do. Never to fit the claim to a limit."""
 
     def settings(self, rule: Rule) -> S:
         return self.schema.model_validate(rule.settings)

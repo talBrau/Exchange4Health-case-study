@@ -29,7 +29,7 @@ class Finding(Entity):
     message: str
     """Why the payer would deny it."""
     next_step: str
-    """What the biller can do about it. Never to change the units."""
+    """What the biller can do about it. Fixed per rule type; an exact value is a `Suggestion`."""
     evidence: list[Evidence]
 
 

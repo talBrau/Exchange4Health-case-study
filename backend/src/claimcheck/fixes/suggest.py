@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from decimal import Decimal
 
 from claimcheck.domain import Claim, Finding, Suggestion
 from claimcheck.engine.context import CheckContext
@@ -28,14 +29,19 @@ def _try(
     resolves = [f.finding_id for f in findings if f.finding_id not in after]
     if after - before or not resolves:
         return None
+    current = getattr(claim, fix.field)
     return Suggestion(
         field=fix.field,
-        current=getattr(claim, fix.field),
-        proposed=fix.value,
+        current=None if current is None else str(current),
+        proposed=str(fix.value),
         reason=fix.reason,
         resolves=resolves,
     )
 
 
-def apply_change(claim: Claim, field: str, value: str) -> Claim:
-    return Claim.model_validate(claim.model_dump() | {field: value})
+def apply_change(claim: Claim, field: str, value: int | str) -> Claim:
+    """The claim with one field changed. New units change the billed amount at the same rate."""
+    changes: dict[str, object] = {field: value}
+    if field == "units":
+        changes["billed_amount"] = (claim.billed_amount / claim.units * int(value)).quantize(Decimal("0.01"))
+    return Claim.model_validate(claim.model_dump() | changes)

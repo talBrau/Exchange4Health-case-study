@@ -1,10 +1,14 @@
-"""Fixes correct paperwork (D04, D07, D08). They never change units, service, date or patient."""
+"""Fixes correct paperwork (D04, D07, D08, and D09 for rounding only). They never fit a claim to a limit."""
+
+from datetime import datetime
+from decimal import Decimal
 
 import pytest
 
 from claimcheck.domain import Authorization, CheckResult, Claim, Rule, Suggestion, Visit
 from claimcheck.engine.checker import Checker
 from claimcheck.engine.context import Records
+from claimcheck.engine.ledger import Ledger
 from claimcheck.engine.rule_types import RULE_TYPES
 from claimcheck.fixes import apply_change
 from tests.conftest import Pack
@@ -48,6 +52,75 @@ def test_a_fix_that_breaks_another_rule_is_not_offered() -> None:
     assert [f.rule.denial_code for f in r.findings] == ["D07"] and not r.suggestions
 
 
+ROUNDING = {r: rule("units_within_verified_time", rounding=r) for r in ("whole_units", "8_minute")}
+
+
+@pytest.mark.parametrize(
+    ("rounding", "minutes", "units", "proposed"),
+    [
+        ("whole_units", 121, 9, "8"),
+        ("whole_units", 134, 9, "8"),
+        ("8_minute", 121, 9, "8"),
+        ("8_minute", 127, 9, "8"),  # 7 left over: not counted
+        ("whole_units", 127, 9, "8"),
+        ("whole_units", 128, 9, "8"),  # 8 left over: whole units do not count them
+        ("8_minute", 128, 9, None),  # the 8-minute rule does: no finding
+        ("8_minute", 128, 10, None),  # more than rounded up
+        ("whole_units", 120, 9, None),  # nothing left over: not rounding
+        ("whole_units", 127, 10, None),
+        ("whole_units", 14, 1, None),  # supports no unit at all
+    ],
+)
+def test_d09_value_for_a_rounding_mistake_only(rounding: str, minutes: int, units: int, proposed: str | None) -> None:
+    r = result(claim(units=units), ROUNDING[rounding], visits=[visit(minutes)])
+    assert [s.proposed for s in r.suggestions] == ([proposed] if proposed else [])
+    assert bool(r.findings) == ((rounding, minutes, units) != ("8_minute", 128, 9))
+
+
+@pytest.mark.parametrize(
+    ("rounding", "minutes", "text"),
+    [
+        ("whole_units", 138, "138 minutes is 9 full units and 3 minutes left over, which this payer does not count."),
+        ("8_minute", 142, "142 minutes is 9 full units and 7 minutes left over, which this payer does not count."),
+        ("whole_units", 16, "16 minutes is 1 full unit and 1 minute left over, which this payer does not count."),
+    ],
+)
+def test_the_reason_shows_the_calculation_and_the_condition(rounding: str, minutes: int, text: str) -> None:
+    s = only(result(claim(units=minutes // 15 + 1), ROUNDING[rounding], visits=[visit(minutes)]))
+    assert s.reason == f"{text} If the visit time is wrong, correct the visit instead."
+
+
+def test_two_visits_are_added_before_rounding() -> None:
+    # 64 + 63 = 127: rounded up together 9, separately 10.
+    two = [visit(64), visit(63, datetime(2026, 7, 10, 15))]
+    assert only(result(claim(units=9), D09, visits=two)).proposed == "8"
+    assert not result(claim(units=10), D09, visits=two).suggestions
+
+
+@pytest.mark.parametrize("status", ["manual_edit_pending", "rejected"])
+def test_no_units_value_while_a_visit_that_day_is_not_verified(status: str) -> None:
+    visits = [visit(127), visit(30, datetime(2026, 7, 10, 15), verification_status=status)]
+    r = result(claim(units=9), D09, visits=visits)
+    assert r.findings and not r.suggestions
+
+
+def test_no_units_value_that_breaks_another_rule() -> None:
+    # 8 billed, 7 supported: 7 is not whole hours.
+    r = result(claim(units=8), D09, rule("units_multiple_of", multiple=4), visits=[visit(110)])
+    assert [f.rule.denial_code for f in r.findings] == ["D09"] and not r.suggestions
+
+
+def test_a_units_value_may_clear_d10_too() -> None:
+    r = result(claim(units=9), D09, rule("units_multiple_of", multiple=4), visits=[visit(122)])
+    assert only(r).resolves == [f.finding_id for f in r.findings] and len(r.findings) == 2
+
+
+def test_new_units_change_the_billed_amount_at_the_same_rate() -> None:
+    fixed = apply_change(claim(units=8), "units", "6")
+    assert (fixed.units, fixed.billed_amount) == (6, Decimal("36.60"))
+    assert apply_change(claim(), "modifier", "U2").billed_amount == Decimal("48.80")
+
+
 def test_a_fix_names_only_what_it_resolves() -> None:
     r = result(claim(units=9, auth_id=None), D09, D07, visits=[visit(120)], auths=[auth()])
     assert [f.rule.denial_code for f in r.findings] == ["D09", "D07"]
@@ -76,10 +149,10 @@ def test_never_a_suggestion_for_these_codes(r: Rule) -> None:
     assert found.findings and not found.suggestions
 
 
-def test_c020537_is_told_the_authorization_but_never_to_change_units(pack: Pack) -> None:
+def test_c020537_gets_the_authorization_and_the_rounding(pack: Pack) -> None:
     r = pack.results["C020537"]
     assert [f.rule.denial_code for f in r.findings] == ["D09", "D07", "D10"]
-    assert only(r).proposed == "AUTH12126"
+    assert [(s.field, s.proposed) for s in r.suggestions] == [("units", "8"), ("auth_id", "AUTH12126")]
 
 
 def test_every_problem_says_what_to_do() -> None:
@@ -93,12 +166,15 @@ def test_c019757_shows_both_problems_with_evidence_and_no_suggestion(pack: Pack)
     assert not r.suggestions
 
 
-def test_every_suggestion_on_the_real_claims_is_paperwork_and_does_what_it_says(pack: Pack) -> None:
+def test_every_suggestion_on_the_real_claims_does_what_it_says(pack: Pack) -> None:
     open_claims = [c for c in pack.claims if c.claim_id not in pack.outcomes]
     edited: dict[str, Claim] = {}
+    records = Records(pack.visits, pack.authorizations)
     for c in open_claims:
         for s in pack.results[c.claim_id].suggestions:
-            assert s.field in ("auth_id", "modifier")
+            if s.field == "units":
+                minutes = records.context(c, Ledger()).verified_minutes
+                assert c.units == -(-minutes // 15)
             edited[c.claim_id] = apply_change(edited.get(c.claim_id, c), s.field, s.proposed)
     assert edited
     after = pack.checker().check_open([edited.get(c.claim_id, c) for c in pack.claims], pack.outcomes)
