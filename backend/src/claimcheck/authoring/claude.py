@@ -6,7 +6,7 @@ import anthropic
 
 from claimcheck.authoring.reader import ModelError, Request
 
-MODEL = "claude-opus-5-5"
+MODEL = "claude-sonnet-5-5"
 KEY = "ANTHROPIC_API_KEY"
 
 
