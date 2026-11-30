@@ -1,4 +1,4 @@
-import type { SuggestionField } from "../api/types";
+import type { EditField } from "../api/types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -22,15 +22,14 @@ export const SERVICES: Record<string, string> = {
   S5125: "Attendant care",
 };
 
-export const FIELD_LABELS: Record<SuggestionField, string> = {
+export const FIELD_LABELS: Record<EditField, string> = {
   units: "Units",
   modifier: "Modifier",
   auth_id: "Authorization",
+  frequency_code: "Type",
+  original_claim_id: "Corrects",
 };
 
 export const DENIAL_CODES = ["D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08", "D09", "D10", "D99"];
-
-// api.md has no list of agencies. These are the 12 in the data pack.
-export const AGENCIES = Array.from({ length: 12 }, (_, i) => `AG${String(i + 1).padStart(3, "0")}`);
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

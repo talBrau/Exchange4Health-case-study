@@ -1079,5 +1079,31 @@
    "code": "D06",
    "remark": "Daily unit maximum exceeded for member"
   }
+ },
+ {
+  "id": "C020537",
+  "agency_id": "AG009",
+  "payer_id": "PY03",
+  "patient_id": "PT0161",
+  "service": "T1005",
+  "service_date": "2026-10-16",
+  "submitted_date": "2026-11-05",
+  "units": 9,
+  "amount": "43.20",
+  "state": "open",
+  "auth_id": null,
+  "modifier": null,
+  "frequency_code": 1,
+  "original_claim_id": null,
+  "visits": [
+   {
+    "id": "V004006",
+    "clock_in": "2026-10-16T16:45",
+    "clock_out": "2026-10-16T18:47",
+    "status": "verified"
+   }
+  ],
+  "authorization": null,
+  "outcome": null
  }
 ]

@@ -1,5 +1,7 @@
 import type {
+  ClaimChange,
   ClaimDetail,
+  ClaimEdit,
   ClaimFilters,
   ClaimPage,
   Decision,
@@ -12,14 +14,15 @@ import type {
   ProposalSummary,
   RuleEdit,
   SuggestionAction,
-  SuggestionResult,
 } from "./types";
 
 // The one interface the screens use. Two implementations: HTTP and sample data.
 export interface Api {
   listClaims(filters: ClaimFilters): Promise<ClaimPage>;
+  listAgencies(): Promise<string[]>;
   getClaim(id: string): Promise<ClaimDetail>;
-  actOnSuggestion(claimId: string, suggestionId: string, action: SuggestionAction): Promise<SuggestionResult>;
+  editClaim(id: string, changes: ClaimEdit): Promise<ClaimChange>;
+  actOnSuggestion(claimId: string, suggestionId: string, action: SuggestionAction): Promise<ClaimChange>;
   submitClaim(id: string, confirmWithFindings: boolean): Promise<ClaimDetail>;
 
   listPayers(): Promise<PayerSummary[]>;
