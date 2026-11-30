@@ -2,7 +2,9 @@
 
 **Status:** steps 1 to 4 done (`backend/`, see `backend/README.md`). Backtest on the older claims: `backtest.md`. Held-out claims not scored yet. Next: step 6, the AI reader (the handwritten rules are its answer key, see `rules.md`). Step 5 is run once, when the user decides.
 
-Step 7, part 1 (claims, payers, documents API; screens connected) is done. Part 2 left: bulletins and proposals API, approving a rule. Until then those screens use sample data.
+For the API step: `Rule.text`, `Finding.title` and an authorization's `units_left` (see `api.md`) are not produced by the engine yet. Finding ids are `C019757-PY03-D09-1`, and D10's `claim_count` is 41; `api.md` examples show `C019757-D09` and 47. Its units suggestion (34 → 32), also in the frontend sample data, no longer exists: C019757 has no value. Suggestions are D04, D07, D08, and D09 for rounding mistakes (an example with two findings resolved: C020537, 9 → 8). New in the engine, to add to the API and screens: `Finding.next_step`, `RuleSource.remark`, and an endpoint for the biller to edit a claim (today `api.md` only accepts suggestions).
+
+Step 7, part 1 (claims, payers, documents API; screens connected) is done, so the paragraph above is only open where it concerns proposals. Part 2: bulletins and proposals API, approving a rule. Until then those screens use sample data.
 
 1. Skeleton and entities → verify: imports and types pass
 2. Ingestion → verify: every row is loaded, dropped as identical, or in the report; counts add up to `data.md`
