@@ -11,10 +11,10 @@ class LedgerView(Protocol):
     """What rule types may read. They cannot record."""
 
     def units_used(self, auth_id: str) -> int:
-        """Units of this authorization used by earlier paid claims."""
+        """Units of this authorization used by earlier claims, paid or, if still open, predicted paid."""
 
     def paid_units(self, payer_id: str, patient_id: str, day: date) -> int:
-        """Units already paid for the patient that day, all services."""
+        """Units of the patient's earlier claims that day, all services, paid or, if still open, predicted paid."""
 
     def earlier_claim(self, claim: Claim) -> str | None:
         """First claim seen for the same payer, patient, service and day, paid or not."""

@@ -43,7 +43,7 @@ If there is no verified visit, report D01 only, not D09 as well. If the authoriz
 ## Suggested fixes
 We say why a claim will be denied and what to do. The biller decides, edits and submits; nothing is changed for them.
 
-Every finding has a message (why) and a next step (what to do). Where the payer's rule or the records give the exact value, there is also a suggestion:
+Every finding has a message (why) and a next step (what to do). An earlier claim may still be open, so messages that count one say "paid or expected to be paid", and never that it was submitted. Where the payer's rule or the records give the exact value, there is also a suggestion:
 - D04: the modifier the rule requires, missing or wrong
 - D07, D08: the authorization that covers the claim, if exactly one does
 - D09: the units the payer's rounding supports, for a rounding mistake only

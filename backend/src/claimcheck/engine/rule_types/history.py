@@ -21,15 +21,22 @@ class DailyMaxUnits(RuleType[DailyMaxSettings]):
     next_step = "Check this claim and the patient's other claims that day against the visits."
 
     def breach(self, claim: Claim, settings: DailyMaxSettings, ctx: CheckContext) -> Breach | None:
-        paid = ctx.ledger.paid_units(claim.payer_id, claim.patient_id, claim.date_of_service)
-        if paid + claim.units <= settings.max_units:
+        earlier = ctx.ledger.paid_units(claim.payer_id, claim.patient_id, claim.date_of_service)
+        if earlier + claim.units <= settings.max_units:
             return None
+        if earlier == 0:
+            return Breach(
+                f"Claim has {claim.units} units, above the daily maximum of {settings.max_units}.",
+                f"{claim.units} units",
+                "Daily maximum",
+                f"{settings.max_units} units",
+            )
         return Breach(
-            f"{paid} units already paid that day. This claim would make {paid + claim.units}, "
-            f"above the maximum of {settings.max_units}.",
+            f"Earlier claims that day have {earlier} units, paid or expected to be paid. This claim would make "
+            f"{earlier + claim.units}, above the daily maximum of {settings.max_units}.",
             f"{claim.units} units",
-            "Paid that day",
-            f"{paid} of {settings.max_units} units",
+            "Earlier claims that day",
+            f"{earlier} of {settings.max_units} units",
         )
 
 
@@ -43,8 +50,8 @@ class NoDuplicate(RuleType[NoSettings]):
     usual_code = DenialCode.D05
     schema = NoSettings
     next_step = (
-        "If this corrects the earlier claim, submit it as a correction (frequency code 7) of that "
-        "claim. Otherwise do not submit it."
+        "If this corrects the earlier claim, submit it as a correction (frequency code 7) if that claim was "
+        "submitted, or edit that claim if it was not. Otherwise do not submit it."
     )
 
     def breach(self, claim: Claim, settings: NoSettings, ctx: CheckContext) -> Breach | None:
@@ -52,7 +59,7 @@ class NoDuplicate(RuleType[NoSettings]):
         if earlier is None or claim.frequency_code == FrequencyCode.CORRECTION:
             return None
         return Breach(
-            f"Same patient, service and date as {earlier}, already submitted.",
+            f"Same patient, service and date as an earlier claim, {earlier}.",
             f"{claim.service_code} on {claim.date_of_service}",
             "Earlier claim",
             earlier,

@@ -187,11 +187,18 @@ def test_daily_max_across_services(units: int, ok: bool) -> None:
     earlier = claim("C0", units=20, service_code="T1005")
     found = check(claim(units=units), rule("daily_max_units", max_units=32), ledger=ledger_with(earlier))
     assert (found is None) == ok
+    if found:
+        assert "20 units, paid or expected to be paid" in found.message
+        assert found.evidence[0].record_value == "20 of 32 units"
 
 
 @pytest.mark.parametrize(("units", "ok"), [(32, True), (33, False)])
 def test_daily_max_for_a_single_claim(units: int, ok: bool) -> None:
-    assert (check(claim(units=units), rule("daily_max_units", max_units=32)) is None) == ok
+    found = check(claim(units=units), rule("daily_max_units", max_units=32))
+    assert (found is None) == ok
+    if found:
+        assert found.message == "Claim has 33 units, above the daily maximum of 32."
+        assert found.evidence[0].record_value == "32 units"
 
 
 @pytest.mark.parametrize(
@@ -212,6 +219,7 @@ def test_first_claim_is_not_a_duplicate() -> None:
 def test_duplicate_names_the_earlier_claim() -> None:
     found = check(claim(units=4), rule("no_duplicate"), ledger=ledger_with(claim("C0")))
     assert found and found.evidence[0].record_value == "C0"
+    assert "submitted" not in found.message  # it may still be open
 
 
 @pytest.mark.parametrize(

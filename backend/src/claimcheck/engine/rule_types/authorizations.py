@@ -92,7 +92,8 @@ class AuthUnitsRemaining(RuleType[NoSettings]):
         if claim.units <= left:
             return None
         return Breach(
-            f"Claim has {claim.units} units. The authorization has {left} left.",
+            f"Claim has {claim.units} units. The authorization has {left} left, counting earlier claims paid or "
+            "expected to be paid.",
             f"{claim.units} units",
             auth.auth_id,
             f"{left} of {auth.units_authorized} units left",
