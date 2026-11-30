@@ -8,9 +8,9 @@ JSON, prefix `/api`. Dates `YYYY-MM-DD`, money as a string (`"207.40"`), missing
 
 **Claim row**
 ```json
-{"id": "C020537", "agency_id": "AG001", "payer": {"id": "PY03", "name": "Summit Care Partners"},
- "patient_id": "PT0146", "service": "S5125", "service_date": "2026-09-11", "submitted_date": "2026-09-14",
- "units": 9, "amount": "48.60",
+{"id": "C020537", "agency_id": "AG009", "payer": {"id": "PY03", "name": "Summit Care Partners"},
+ "patient_id": "PT0161", "service": "T1005", "service_date": "2026-10-16", "submitted_date": "2026-11-05",
+ "units": 9, "amount": "43.20",
  "state": "open", "status": "suggested_fix", "codes": ["D09", "D07", "D10"], "predicted_code": "D07"}
 ```
 - `state`: `open`, `submitted` (sent from this app, no payer answer), `paid`, `denied`.
@@ -76,7 +76,7 @@ Effective dates are dates of service, both inclusive. `null` = no limit. `text` 
 
 `GET /claims/{id}` → claim row plus:
 ```json
-{"auth_id": null, "modifier": "U1", "frequency_code": 1, "original_claim_id": null,
+{"auth_id": null, "modifier": null, "frequency_code": 1, "original_claim_id": null,
  "edits": ["<edit>"], "findings": ["<finding>"], "suggestions": ["<suggestion>"],
  "visits": [{"id": "V003857", "clock_in": "2026-09-03T07:45", "clock_out": "2026-09-03T15:48", "status": "verified"}],
  "authorization": {"id": "AUTH13792", "start": "2026-09-01", "end": "2026-11-30", "units": 100, "units_left": 100},
