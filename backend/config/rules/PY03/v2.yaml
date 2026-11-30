@@ -1,0 +1,73 @@
+# Adds whole hours, learned from past denials: 41 claims submitted before 2026-10-13.
+rules:
+  - rule_id: PY03-D01-1
+    type: verified_visit
+    denial_code: D01
+    settings: {}
+    source:
+      document_id: PY03_summit_provider_manual
+      quote: "9.1 Summit requires a verified EVV record for each billed date of service, member and service."
+
+  - rule_id: PY03-D09-1
+    type: units_within_verified_time
+    denial_code: D09
+    settings: {rounding: whole_units}
+    source:
+      document_id: PY03_summit_provider_manual
+      quote: "Bill in 15-minute units of verified time; partial units are not billable, and units above verified time will be denied."
+
+  - rule_id: PY03-D07-1
+    type: auth_present
+    denial_code: D07
+    settings: {}
+    source:
+      document_id: PY03_summit_provider_manual
+      quote: "9.2 A Summit authorization number is mandatory on every claim."
+
+  - rule_id: PY03-D08-1
+    type: auth_matches
+    denial_code: D08
+    settings: {}
+    source:
+      document_id: PY03_summit_provider_manual
+      quote: "The authorization must be for the member and service billed and cover the date of service."
+
+  - rule_id: PY03-D02-1
+    type: auth_units_remaining
+    denial_code: D02
+    settings: {}
+    source:
+      document_id: PY03_summit_provider_manual
+      quote: "Paid units are deducted from the authorization; claims exceeding the balance will be denied."
+
+  - rule_id: PY03-D03-1
+    type: filing_limit
+    denial_code: D03
+    settings: {days: 60}
+    source:
+      document_id: PY03_summit_provider_manual
+      quote: "9.3 Claims must be received within 60 calendar days of the date of service."
+
+  - rule_id: PY03-D05-1
+    type: no_duplicate
+    denial_code: D05
+    settings: {}
+    source:
+      document_id: PY03_summit_provider_manual
+      quote: "9.4 Duplicate submissions are denied."
+
+  - rule_id: PY03-D10-1
+    type: units_multiple_of
+    denial_code: D10
+    settings: {multiple: 4}
+    effective_from: 2026-07-01
+    source:
+      remark: "Contract amendment 3: services must be billed in whole hours"
+      supporting_claim_ids: [
+        C000162, C001113, C001479, C001719, C002179, C002219, C002910, C003243,
+        C003575, C003828, C004092, C004639, C005557, C005591, C005597, C006154,
+        C006198, C006366, C006770, C007278, C008100, C008176, C009500, C010808,
+        C011222, C011312, C011349, C011858, C012403, C012961, C013275, C014083,
+        C014155, C014259, C016502, C016569, C016587, C017583, C018067, C018269,
+        C021440,
+      ]

@@ -1,0 +1,67 @@
+# After bulletin 2026-07: 45-day filing limit from 2026-08-01.
+rules:
+  - rule_id: PY01-D01-1
+    type: verified_visit
+    denial_code: D01
+    settings: {}
+    source:
+      document_id: PY01_northwind_provider_manual
+      quote: "All personal care (T1019), respite (T1005) and attendant care (S5125) services must be supported by a verified EVV record for the member, service and date of service. Claims without one will be denied."
+
+  - rule_id: PY01-D09-1
+    type: units_within_verified_time
+    denial_code: D09
+    settings: {rounding: 8_minute}
+    source:
+      document_id: PY01_northwind_provider_manual
+      quote: "Northwind follows the 8-minute rule: after the last full 15-minute unit, a remaining 8 minutes or more may be billed as one further unit; 7 minutes or fewer may not. Units billed above what the verified EVV time supports will be denied."
+
+  - rule_id: PY01-D07-1
+    type: auth_present
+    denial_code: D07
+    settings: {}
+    source:
+      document_id: PY01_northwind_provider_manual
+      quote: "Every claim must carry the Northwind prior authorization number covering the member, service and date of service."
+
+  - rule_id: PY01-D08-1
+    type: auth_matches
+    denial_code: D08
+    settings: {}
+    source:
+      document_id: PY01_northwind_provider_manual
+      quote: "Every claim must carry the Northwind prior authorization number covering the member, service and date of service."
+
+  - rule_id: PY01-D02-1
+    type: auth_units_remaining
+    denial_code: D02
+    settings: {}
+    source:
+      document_id: PY01_northwind_provider_manual
+      quote: "Claims that exceed the units remaining on the authorization will be denied."
+
+  - rule_id: PY01-D03-1
+    type: filing_limit
+    denial_code: D03
+    settings: {days: 30}
+    effective_to: 2026-07-31
+    source:
+      document_id: PY01_northwind_provider_manual
+      quote: "Claims must be received within 30 calendar days of the date of service."
+
+  - rule_id: PY01-D03-2
+    type: filing_limit
+    denial_code: D03
+    settings: {days: 45}
+    effective_from: 2026-08-01
+    source:
+      document_id: PY01_northwind_bulletin_2026-07
+      quote: "For dates of service on or after **1 August 2026**, claims must be received within **45 calendar days** of the date of service."
+
+  - rule_id: PY01-D05-1
+    type: no_duplicate
+    denial_code: D05
+    settings: {}
+    source:
+      document_id: PY01_northwind_provider_manual
+      quote: "Northwind denies any claim that duplicates one already received."

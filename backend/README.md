@@ -7,6 +7,10 @@ Python package `claimcheck`, one subpackage per component (see `../context/archi
 | `domain` | Pydantic entities and their simple methods. No I/O. |
 | `ingestion` | CSV adapter → normalizer → validator → dedupe, plus the import report |
 | `storage` | Saves entities to SQLite and reads them back |
+| `engine` | Context, ledger, the 10 rule types, and the checker that runs them in submission order |
+| `fixes` | Tries the corrections rule types propose and keeps those that only help |
+| `rules` | Loads and validates `config/rules/`, and generates `context/rule_types.md` |
+| `evaluation` | Backtest on past claims. Refuses held-out ones without a flag |
 
 Payer ids, names and the aliases claim files use live in `config/payers.yaml`, not in code.
 
@@ -17,6 +21,8 @@ From this folder, with [uv](https://docs.astral.sh/uv/):
 ```bash
 uv sync
 uv run ingest          # reads ../data into claims.db (gitignored) and prints the import report
+uv run backtest        # scores past claims submitted before 2026-10-13
+uv run rule-types      # regenerates ../context/rule_types.md
 uv run pytest
 uv run mypy
 ```

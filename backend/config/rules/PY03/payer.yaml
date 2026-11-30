@@ -1,0 +1,8 @@
+documents: # files in data/payers
+  - {id: PY03_summit_provider_manual, kind: manual, title: "Network Provider Handbook (extract)"}
+
+# Which code the payer reports when a claim breaks several rules: the first listed.
+# Evidence: context/backtest.md.
+priority: [D01, D07, D08, D10, D09, D05, D02, D03]
+
+# active_version: 1   (default: the latest)

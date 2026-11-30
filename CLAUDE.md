@@ -14,6 +14,8 @@ Take-home exercise, synthetic data only. Status and next step: `context/plan.md`
 | Business terms, how a claim works | `context/domain.md` |
 | Ingestion, columns, messy values | `context/data.md` |
 | Rules, checker, suggested fixes, denial codes | `context/rules.md` |
+| Rule types and their settings (generated) | `context/rule_types.md` |
+| Backtest numbers and mismatches | `context/backtest.md` |
 | Components, entities, code structure | `context/architecture.md` |
 | Why something is the way it is | `context/decisions.md` |
 | Anything the documents leave open | `context/assumptions.md` |

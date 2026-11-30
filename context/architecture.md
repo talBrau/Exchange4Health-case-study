@@ -49,6 +49,7 @@ classDiagram
   class RuleType {
     <<abstract>>
     check(claim, rule, ctx)
+    fix(claim, settings, ctx)
   }
   class RuleSet {
     active_on(date)
@@ -57,7 +58,7 @@ classDiagram
 
 - `Outcome` is separate from `Claim`, so checks cannot see the answer.
 - `Rule`: type, settings, denial code, effective from/to (both included; no start = since always, as manuals give none), source.
-- `RuleSource`: document + exact quote, or supporting claim IDs.
+- `RuleSource`: document + exact quote, or supporting claim IDs with the payer's remark on them.
 - `SourceDocument`: kind (manual or bulletin), payer, title, text.
 - `RuleProposal`: result (`rule_change`, `no_change`, `new_type_needed` + message), rules it adds, rules it ends with their new last day (`RuleEnd`), source document, status (pending, approved, rejected). Only a `rule_change` adds or ends anything.
 - `Finding`: id (unique within the result), rule, message, evidence. `Evidence`: what the claim says / the record or rule / what that says, e.g. "34 units" / "Visit" / "32 units (483 min)".
@@ -68,9 +69,10 @@ classDiagram
 ## Checker
 1. Merge past and to-check claims, in submission order.
 2. For each: build context, run the payer's rules active on the date of service, collect all findings.
-3. Update the ledger: past claims with their **real** outcome, to-check claims with our **prediction**. Only paid claims use units; every claim counts as seen.
-4. The payer's priority order picks the one predicted code.
-5. Accepting a fix re-runs all open claims, since it can change later ones.
+3. Try the fixes the rule types propose, by checking the claim again with each.
+4. Update the ledger: past claims with their **real** outcome, to-check claims with our **prediction**. Only paid claims use units; every claim counts as seen.
+5. The payer's priority order picks the one predicted code.
+6. Accepting a fix re-runs all open claims, since it can change later ones.
 
 ## Ingestion
 Adapter → normalizer → validator → dedupe → repository. Drop only rows identical after normalizing; same ID with different content sets aside every copy. Payer aliases come from `backend/config/payers.yaml`. Unreadable rows go to the import report (no screen).

@@ -1,0 +1,9 @@
+documents: # files in data/payers
+  - {id: PY01_northwind_provider_manual, kind: manual, title: "HCBS Provider Manual (extract)"}
+  - {id: PY01_northwind_bulletin_2026-07, kind: bulletin, title: "Provider Bulletin 2026-07"}
+
+# Which code the payer reports when a claim breaks several rules: the first listed.
+# Evidence: context/backtest.md.
+priority: [D01, D09, D07, D08, D05, D02, D03]
+
+# active_version: 1   (default: the latest)

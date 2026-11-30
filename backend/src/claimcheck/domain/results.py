@@ -27,11 +27,14 @@ class Finding(Entity):
     """Unique within the claim's result."""
     rule: Rule
     message: str
+    """Why the payer would deny it."""
+    next_step: str
+    """What the biller can do about it. Fixed per rule type; an exact value is a `Suggestion`."""
     evidence: list[Evidence]
 
 
 class Suggestion(Entity):
-    """One field to change on the claim. It may resolve several findings (34 → 32 units clears D09 and D10)."""
+    """One field to change on the claim. It may resolve several findings (9 → 8 units clears D09 and D10)."""
 
     field: Literal["units", "modifier", "auth_id"]
     current: str | None

@@ -31,6 +31,8 @@ class RuleSource(Entity):
     document_id: str | None = None
     quote: str | None = None
     supporting_claim_ids: list[str] = []
+    remark: str | None = None
+    """What the payer wrote on those denials. Not a quote: the document itself was not read."""
 
     @model_validator(mode="after")
     def _has_evidence(self) -> "RuleSource":
@@ -59,6 +61,8 @@ class Rule(Entity):
 class RuleSet(Entity):
     payer_id: str
     version: int
+    priority: list[DenialCode]
+    """Which code the payer reports when a claim breaks several rules: the first of these that applies."""
     rules: list[Rule]
 
     def active_on(self, day: date) -> list[Rule]:

@@ -17,5 +17,11 @@ The assessors were not asked; we assume and document. Evidence is from past clai
 | 11 | Two corrections of one claim | not covered, does not occur |
 | 12 | Merging to-check claims with history uses our predictions for the to-check ones | no other outcome available |
 | 13 | A claim with 0 units, or a visit that does not end after it starts, is unreadable and set aside | does not occur: units are 4 to 40, every visit ends after it starts |
+| 14 | Harbor's agencies are all in-state, so no filing limit applies to them | the guide exempts in-state providers only; no Harbor claim was denied D03 in the older claims |
+| 15 | A duplicate is any earlier claim for the same patient, service, date and payer, including a correction or one still open | `billing_basics.md`: "one already submitted"; all 17 older D05 denials are predicted |
+| 16 | The priority between codes never seen together keeps the first guess | **untested**, see `backtest.md` |
+| 17 | When exactly one authorization fits the claim, its number is the missing one | the claim's patient, service and date are taken as stated |
+| 18 | Units exactly equal to the verified minutes rounded up are a rounding mistake | **untested**: nothing records why the units were chosen. The suggestion says to correct the visit instead if its time is wrong |
+| 19 | New units change the billed amount at the same rate | data README: amount is units times a rate per service |
 
-Draft check, not the real engine: on those 3,038 claims, 2,983 of 3,038 paid/denied matched. Of the 55 mismatches, 54 are D99 without a reason. The other is one Harbor claim we call D02 but was paid, **unexplained**.
+Results of the real engine on those 3,038 claims: `backtest.md`. The same 2,983 match as in the draft, and the Harbor D02 claim is now explained.
