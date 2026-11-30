@@ -2,45 +2,57 @@
 
 Agreed between frontend and backend. Change it here first, then in code.
 
-JSON, prefix `/api`. Dates `YYYY-MM-DD`, money as a string (`"207.40"`), missing values `null`. Errors: 4xx with `{"error": {"code": "not_found", "message": "..."}}`.
+JSON, prefix `/api`. Dates `YYYY-MM-DD`, money as a string (`"207.40"`), missing values `null`. Errors: 4xx with `{"error": {"code": "not_found", "message": "..."}}`. Unreadable input is always 422 `invalid_request`.
 
 ## Shared shapes
 
 **Claim row**
 ```json
-{"id": "C019757", "agency_id": "AG004", "payer": {"id": "PY03", "name": "Summit Care Partners"},
- "patient_id": "PT0286", "service": "T1019", "service_date": "2026-09-03", "submitted_date": "2026-09-04",
- "units": 34, "amount": "207.40",
- "state": "open", "status": "suggested_fix", "codes": ["D09", "D10"], "predicted_code": "D10"}
+{"id": "C020537", "agency_id": "AG001", "payer": {"id": "PY03", "name": "Summit Care Partners"},
+ "patient_id": "PT0146", "service": "S5125", "service_date": "2026-09-11", "submitted_date": "2026-09-14",
+ "units": 9, "amount": "48.60",
+ "state": "open", "status": "suggested_fix", "codes": ["D09", "D07", "D10"], "predicted_code": "D07"}
 ```
 - `state`: `open`, `submitted` (sent from this app, no payer answer), `paid`, `denied`.
-- `status`, open and submitted claims only, else `null`: `suggested_fix`, `needs_review`, `ready`.
+- `status`, open and submitted claims only, else `null`: `suggested_fix` (a suggestion is pending), `needs_review`, `ready`.
 - `codes`: unresolved findings. For `denied`: the payer's one code. For `paid`: empty.
-- `predicted_code`: one of `codes`, or `null`.
+- `predicted_code`: one of `codes`, or `null`. Always `null` for `paid` and `denied`.
 
 **Source**, one of:
 ```json
-{"kind": "document", "document_id": "PY03_summit_provider_manual", "label": "Summit handbook 9.1",
+{"kind": "document", "document_id": "PY03_summit_provider_manual", "label": "Network Provider Handbook (extract)",
  "quote": "units above verified time will be denied"}
 ```
 ```json
-{"kind": "history", "label": "Learned from past denials", "claim_count": 47}
+{"kind": "history", "label": "From denial remarks", "claim_count": 41,
+ "remark": "Contract amendment 3: services must be billed in whole hours"}
 ```
+- `label` is the document's title. `quote` is in its `text`, character for character (markdown included).
+- `remark` is what the payer wrote on **some** of the `claim_count` denials (24 of the 41; the other 17 word it differently). Show it as an example, not as what they all say. May be `null`.
 
 **Finding**
 ```json
-{"id": "C019757-D09", "code": "D09", "title": "Units above verified time",
- "message": "Claim has 34 units. Verified visits support 32.", "resolved": false,
+{"id": "C019757-PY03-D09-1", "code": "D09", "title": "Units above verified time",
+ "message": "Claim has 34 units. Verified visits support 32.",
+ "next_step": "Check the visit record and how its minutes were rounded to units. If the visit is ...", "resolved": false,
  "evidence": {"claim": "34 units", "record_label": "Visit", "record": "32 units (483 min)"},
  "rule_id": "PY03-D09-1", "source": {"kind": "document", "...": "..."}}
 ```
+`title` depends on the rule's type only. C019757 has no suggestion: only a rounding mistake gets a units value.
 
 **Suggestion**
 ```json
-{"id": "C019757-S1", "field": "units", "current": "34", "proposed": "32",
- "resolves": ["C019757-D09", "C019757-D10"], "state": "pending"}
+{"id": "C020537-units", "field": "units", "current": "9", "proposed": "8",
+ "reason": "122 minutes is 8 full units and 2 minutes left over, which this payer does not count. ...",
+ "resolves": ["C020537-PY03-D09-1", "C020537-PY03-D10-1"], "state": "pending"}
 ```
-`field`: `units`, `modifier`, `auth_id`. `state`: `pending`, `accepted`, `dismissed`.
+`field`: `units`, `modifier`, `auth_id`. `current`: `null` when the field is empty. `state`: `pending`, `accepted`, `dismissed`.
+
+**Edit**, one per field that differs from what was imported:
+```json
+{"field": "units", "original": "9", "current": "8"}
+```
+`field`: `units`, `modifier`, `auth_id`, `frequency_code`, `original_claim_id`. Values are strings, or `null` when empty.
 
 **Rule**
 ```json
@@ -49,7 +61,7 @@ JSON, prefix `/api`. Dates `YYYY-MM-DD`, money as a string (`"207.40"`), missing
  "effective_from": null, "effective_to": "2026-08-31", "proposed_by_ai": false,
  "source": {"kind": "document", "...": "..."}}
 ```
-Effective dates are dates of service, both inclusive. `null` = no limit.
+Effective dates are dates of service, both inclusive. `null` = no limit. `text` is written by code from the type and settings. `proposed_by_ai` is `false` for every rule until part 2 (bulletins).
 
 ## Claims
 
@@ -60,26 +72,44 @@ Effective dates are dates of service, both inclusive. `null` = no limit.
 ```
 `q` matches the claim ID. `counts` follow every filter except `state` and `status`. Sorted by submitted date, then ID.
 
+`GET /agencies` → `["AG001", "AG002"]`: every agency that has a claim.
+
 `GET /claims/{id}` → claim row plus:
 ```json
-{"auth_id": "AUTH13792", "modifier": null, "frequency_code": 1, "original_claim_id": null,
- "findings": ["<finding>"], "suggestions": ["<suggestion>"],
+{"auth_id": null, "modifier": "U1", "frequency_code": 1, "original_claim_id": null,
+ "edits": ["<edit>"], "findings": ["<finding>"], "suggestions": ["<suggestion>"],
  "visits": [{"id": "V003857", "clock_in": "2026-09-03T07:45", "clock_out": "2026-09-03T15:48", "status": "verified"}],
  "authorization": {"id": "AUTH13792", "start": "2026-09-01", "end": "2026-11-30", "units": 100, "units_left": 100},
  "outcome": null}
 ```
-- `units_left`: before this claim.
-- Accepted fixes stay visible: their findings have `resolved: true`.
-- Past claims: `findings` and `suggestions` are empty, `outcome` is `{"status": "denied", "paid_amount": "0.00", "code": "D04", "remark": "..."}`.
+- `authorization`: the one the claim quotes, if it exists. `units_left`: before this claim, counting earlier claims paid or predicted paid.
+- On an edited claim, findings the edits cleared stay visible with `resolved: true`.
+- Past claims: `findings`, `suggestions` and `edits` are empty, `outcome` is `{"status": "denied", "paid_amount": "0.00", "code": "D04", "remark": "..."}`.
 
-`POST /claims/{id}/suggestions/{suggestion_id}` with `{"action": "accept"}` (or `dismiss`, `undo`). `accept` and `undo` re-check every open claim.
+`PATCH /claims/{id}`: the biller's edit. Any of:
+```json
+{"units": 8, "modifier": "U2", "auth_id": "AUTH12126", "frequency_code": 7, "original_claim_id": "C000162"}
+```
+→ re-checks every open claim and answers
 ```json
 {"claim": "<claim detail>", "also_changed": ["C020743"]}
 ```
-409 if the claim is no longer open.
+- `also_changed`: other open claims whose findings or suggestions changed.
+- Only these fields: patient, payer, service and dates are the facts of the care. The amount follows the units, at the imported rate. `null` empties `modifier`, `auth_id` or `original_claim_id`.
+- Imported values are kept. Undo an edit = send the original value; the edit then disappears.
+- 422 `invalid_request`: unknown field or unreadable value. 422 `invalid_edit`: a correction (code 7) must name a claim for the same patient, payer, service and date that was already submitted, and a new claim (code 1) must name none. An unknown authorization is accepted and gets a finding.
+- 409 `not_open`.
+
+`POST /claims/{id}/suggestions/{suggestion_id}` with `{"action": "accept"}` (or `dismiss`, `undo`) → same answer as an edit.
+- `accept` is an edit of that one field. `undo` of an accepted one restores the imported value. Both re-check.
+- `dismiss` hides the proposal and changes no claim; its findings stay. `undo` makes it pending again.
+- An edit by hand to the proposed value shows as accepted. A suggestion that only came up after another edit shows under `edits` once accepted; undo it there.
+- 409 `not_open`, or `wrong_state` (e.g. `undo` of a pending one). 404 when the claim no longer has it.
 
 `POST /claims/{id}/submit` with `{"confirm_with_findings": false}` → claim detail, `state: "submitted"`. Simulated: nothing leaves the app, and it cannot be undone.
-With unresolved findings and `confirm_with_findings: false` → 409 `has_findings`. The biller may submit anyway after a confirmation that names the findings.
+With unresolved findings and `confirm_with_findings: false` → 409 `has_findings`. The biller may submit anyway after a confirmation that names the findings. 409 `not_open` if already submitted or past. A submitted claim keeps counting for later claims, with our prediction.
+
+Edits, dismissals and submissions survive a restart and a new `ingest`.
 
 ## Payers and documents
 
@@ -87,7 +117,7 @@ With unresolved findings and `confirm_with_findings: false` → 409 `has_finding
 
 `GET /payers/{id}`
 ```json
-{"id": "PY02", "name": "Harbor Medicaid Plan", "rule_set_version": 1,
+{"id": "PY02", "name": "Harbor Medicaid Plan", "rule_set_version": 2,
  "rules": ["<rule>"],
  "documents": [{"id": "PY02_harbor_provider_manual", "kind": "manual", "title": "Provider Billing Guide, HCBS chapter (extract)", "rule_count": 8}]}
 ```
@@ -95,7 +125,11 @@ With unresolved findings and `confirm_with_findings: false` → 409 `has_finding
 
 To highlight a source, find `source.quote` in `text` (exact match).
 
+`pending_count` is 0 and `proposal_id` is `null` until part 2.
+
 ## Bulletins and proposals
+
+Part 2, not built yet: the frontend uses sample data here.
 
 `POST /bulletins` with `{"payer_id": "PY02", "title": "Provider Notice 2026-08", "text": "..."}` → 201 `{"proposal_id": "P1"}`. May take up to a minute: the AI reads it in this call.
 
