@@ -23,5 +23,6 @@ The assessors were not asked; we assume and document. Evidence is from past clai
 | 17 | When exactly one authorization fits the claim, its number is the missing one | the claim's patient, service and date are taken as stated |
 | 18 | Units exactly equal to the verified minutes rounded up are a rounding mistake | **untested**: nothing records why the units were chosen. The suggestion says to correct the visit instead if its time is wrong |
 | 19 | New units change the billed amount at the same rate | data README: amount is units times a rate per service |
+| 22 | A submitted claim keeps the submission date it was imported with, and counts for later claims with our prediction | data README: there is no "today"; the payer's answer is not known |
 
 Results of the real engine on those 3,038 claims: `backtest.md`. The same 2,983 match as in the draft, and the Harbor D02 claim is now explained.

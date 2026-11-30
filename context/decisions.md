@@ -35,4 +35,12 @@
 32. **Every finding has a next step**, one fixed text per rule type, so a problem without a suggestion still helps. Never to fit the claim to a limit.
 33. **A learned rule keeps the payer's remark, apart from `quote`.** The remark names the document to ask for (contract amendment 3), which we have not read. The loader checks it is on a supporting claim. Only the loader reads remarks, never a check.
 
+42. **The biller edits five fields: units, modifier, authorization, frequency code, claim corrected.** Patient, payer, service and dates are the facts of the care. Accepting a suggestion is an edit, so there is one way to change a claim.
+43. **Imported claims never change; edits are stored beside them** (`claim_edits`, one row per field) and applied before every check. Original values, undo and restart come for free. Undo restores the imported value.
+44. **Resolved findings and accepted suggestions are computed, not stored**: the claim is also checked without its edits, and the difference is shown.
+45. **A correction must name a submitted claim for the same patient, payer, service and date.** Code 7 switches off the duplicate rule, so it cannot be a free way out of D05.
+46. **No units suggestion once the biller changed the units.** A typed value is no evidence of a rounding mistake (34 edited to 33 would otherwise be offered 32). Decided in the service; the checker is unchanged.
+47. **Rule texts and finding titles come from type and settings** (`rules/wording.py`), one entry per rule type.
+48. **One service layer, requests one at a time.** All routes are `async` without waiting, so no locks. Claims and results stay in memory; every change re-checks everything (about 0.1 s).
+
 Open: `propose-payer-rule` skill, when we build the AI part.
