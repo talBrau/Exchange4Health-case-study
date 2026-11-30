@@ -103,6 +103,7 @@ Effective dates are dates of service, both inclusive. `null` = no limit. `text` 
 `POST /claims/{id}/suggestions/{suggestion_id}` with `{"action": "accept"}` (or `dismiss`, `undo`) → same answer as an edit.
 - `accept` is an edit of that one field. `undo` of an accepted one restores the imported value. Both re-check.
 - `dismiss` hides the proposal and changes no claim; its findings stay. `undo` makes it pending again.
+- A units value is only offered while the units are as imported: units the biller typed are no rounding mistake.
 - An edit by hand to the proposed value shows as accepted. A suggestion that only came up after another edit shows under `edits` once accepted; undo it there.
 - 409 `not_open`, or `wrong_state` (e.g. `undo` of a pending one). 404 when the claim no longer has it.
 

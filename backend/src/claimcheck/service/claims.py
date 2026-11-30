@@ -217,6 +217,11 @@ class ClaimService:
             return "paid" if outcome.status == ClaimStatus.PAID else "denied"
         return "submitted" if claim_id in self._submitted else "open"
 
+    def _offered(self, claim_id: str) -> list[Suggestion]:
+        """A units value corrects a rounding mistake in the imported claim. Units a biller typed show no such thing."""
+        edited = self._edits_of(claim_id)
+        return [s for s in self._results[claim_id].suggestions if not (s.field == "units" and "units" in edited)]
+
     def _is_dismissed(self, claim_id: str, s: Suggestion) -> bool:
         return (claim_id, s.field, s.proposed) in self._dismissed
 
@@ -229,7 +234,7 @@ class ClaimService:
         status: shapes.Status | None = None
         if result is not None:
             codes = list(dict.fromkeys(f.rule.denial_code for f in result.findings))
-            pending = any(not self._is_dismissed(claim_id, s) for s in result.suggestions)
+            pending = any(not self._is_dismissed(claim_id, s) for s in self._offered(claim_id))
             status = "suggested_fix" if pending else "needs_review" if codes else "ready"
         return shapes.ClaimRow(
             id=claim_id,
@@ -271,7 +276,7 @@ class ClaimService:
         accepted = [s for s in self._unedited(claim_id).suggestions if edits.get(s.field) == s.proposed]
         return [_suggestion(claim_id, s, "accepted") for s in accepted] + [
             _suggestion(claim_id, s, "dismissed" if self._is_dismissed(claim_id, s) else "pending")
-            for s in self._results[claim_id].suggestions
+            for s in self._offered(claim_id)
         ]
 
     def _authorization(self, claim: Claim) -> shapes.Authorization | None:

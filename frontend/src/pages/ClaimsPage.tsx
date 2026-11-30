@@ -166,7 +166,7 @@ export function ClaimsPage() {
         </nav>
       )}
 
-      {openId && <ClaimDrawer id={openId} onOpen={(id) => set({ claim: id }, true)} onClose={() => set({ claim: "" }, true)} />}
+      {openId && <ClaimDrawer key={openId} id={openId} onOpen={(id) => set({ claim: id }, true)} onClose={() => set({ claim: "" }, true)} />}
     </div>
   );
 }

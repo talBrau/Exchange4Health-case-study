@@ -22,6 +22,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
     setBusy(true);
@@ -102,7 +103,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
             {c.outcome && <OutcomeBlock claim={c} />}
             <Suggestions claim={c} busy={busy} onAct={act} />
             <Findings claim={c} />
-            <ClaimFacts claim={c} busy={busy} onEdit={edit} />
+            <ClaimFacts claim={c} busy={busy} editing={editing} setEditing={setEditing} onEdit={edit} />
             <Visits claim={c} />
             <AuthorizationBlock claim={c} />
           </>
@@ -116,7 +117,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
           <span className="muted">{unresolved(c).length ? `${plural(unresolved(c).length, "open finding")} · Predicted ${c.predicted_code}` : "No open findings"}</span>
           <button
             className={c.suggestions.some((s) => s.state === "pending") ? "btn" : "btn btn-primary"}
-            disabled={busy}
+            disabled={busy || editing}
             onClick={() => setConfirming(true)}
           >
             <Icon name="send" /> Submit to {c.payer.name}
@@ -295,8 +296,13 @@ function OutcomeBlock({ claim }: { claim: ClaimDetail }) {
   );
 }
 
-function ClaimFacts({ claim: c, busy, onEdit }: { claim: ClaimDetail; busy: boolean; onEdit: (changes: ClaimEdit) => Promise<boolean> }) {
-  const [editing, setEditing] = useState(false);
+function ClaimFacts({ claim: c, busy, editing, setEditing, onEdit }: {
+  claim: ClaimDetail;
+  busy: boolean;
+  editing: boolean;
+  setEditing: (editing: boolean) => void;
+  onEdit: (changes: ClaimEdit) => Promise<boolean>;
+}) {
   const editable = c.state === "open";
   // An accepted suggestion already shows its change, with its own undo.
   const shown = c.edits.filter((e) => !c.suggestions.some((s) => s.state === "accepted" && s.field === e.field));

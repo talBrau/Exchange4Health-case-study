@@ -75,6 +75,7 @@ describe("claim drawer", () => {
     const api = renderApp("/claims?claim=C019937");
 
     await user.click(await within(drawer()).findByRole("button", { name: "Edit" }));
+    expect((within(drawer()).getByRole("button", { name: /Submit to/ }) as HTMLButtonElement).disabled).toBe(true);
     const modifier = within(drawer()).getByLabelText("Modifier");
     await user.clear(modifier);
     await user.type(modifier, "U9");

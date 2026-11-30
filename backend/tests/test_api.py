@@ -269,6 +269,14 @@ def test_an_edit_by_hand_to_the_proposed_value_shows_as_accepted(client: TestCli
     assert {s["field"]: s["state"] for s in edited["suggestions"]}["units"] == "accepted"
 
 
+def test_units_typed_by_the_biller_never_look_like_a_rounding_mistake(client: TestClient) -> None:
+    """483 minutes rounded up is 33, so the checker alone would offer 32."""
+    assert get(client, "claims/C019757")["suggestions"] == []
+    edited = change(client, "C019757", units=33)["claim"]
+    assert edited["suggestions"] == [] and edited["status"] == "needs_review"
+    assert get(client, "claims", q="C019757")["items"][0]["status"] == "needs_review"
+
+
 def test_dismiss_changes_no_claim_and_can_be_undone(client: TestClient) -> None:
     before = get(client, "claims/C019627")
     result = act(client, "C019627", "auth_id", "dismiss")
