@@ -60,7 +60,7 @@ classDiagram
 - `Rule`: type, settings, denial code, effective from/to (both included; no start = since always, as manuals give none), source.
 - `RuleSource`: document + exact quote, or supporting claim IDs with the payer's remark on them.
 - `SourceDocument`: kind (manual or bulletin), payer, title, text.
-- `RuleProposal`: result (`rule_change`, `no_change`, `new_type_needed` + message), rules it adds, rules it ends with their new last day (`RuleEnd`), source document, status (pending, approved, rejected). Only a `rule_change` adds or ends anything.
+- `RuleProposal`: result (`rule_change`, `no_change`, `new_type_needed` + message), rules it adds, rules it ends with their new last day and quote (`RuleEnd`), source document, status (pending, approved, rejected). Only a `rule_change` adds or ends anything; it may also have a message, for the part of the document no rule type fits.
 - `Finding`: id (unique within the result), rule, message, evidence. `Evidence`: what the claim says / the record or rule / what that says, e.g. "34 units" / "Visit" / "32 units (483 min)".
 - `Suggestion`: field, current value (none if empty), proposed value, reason, and the findings it resolves. Kept once on `CheckResult`, since one fix can clear several findings.
 - `CheckContext`: the claim's visits, authorization, and the ledger when it was submitted.
@@ -73,6 +73,15 @@ classDiagram
 4. Update the ledger: past claims with their **real** outcome, to-check claims with our **prediction**. Only paid claims use units; every claim counts as seen.
 5. The payer's priority order picks the one predicted code.
 6. Accepting a fix re-runs all open claims, since it can change later ones.
+
+## Authoring
+1. Request: instructions + rule types, the payer's current rules (no quotes), the document as a separate block.
+2. Model → draft: rules to add, rules to end, requirements no type fits. Each with a quote.
+3. Code builds the `RuleProposal` (ids, denial codes, result). An unreadable answer gives no proposal, and says why.
+4. Checks, reusing `rules` validation on the rule set the proposal would give: `schema_valid`, `quote_found`, `no_conflict`.
+5. Out: a pending proposal with its checks and the raw answer. `apply` computes the new rule set; nothing is saved or activated.
+
+The model is a plain function, so tests pass a fake one. `evaluation/reader.py` compares readings with the handwritten rules.
 
 ## Ingestion
 Adapter → normalizer → validator → dedupe → repository. Drop only rows identical after normalizing; same ID with different content sets aside every copy. Payer aliases come from `backend/config/payers.yaml`. Unreadable rows go to the import report (no screen).

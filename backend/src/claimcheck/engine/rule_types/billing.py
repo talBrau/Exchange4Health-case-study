@@ -39,7 +39,7 @@ class FilingLimit(RuleType[FilingLimitSettings]):
 
 class ModifierSettings(Settings):
     service: ServiceCode = Field(description="The service code the modifier applies to.")
-    modifier: str = Field(pattern=r"^[A-Z0-9]{2}$", description="Two characters, upper case, e.g. `U2`.")
+    modifier: str = Field(pattern=r"^[A-Z0-9]{2}$", description="Two characters, upper case, e.g. `A1`.")
     when: Literal["always", "weekday", "weekend"] = Field(
         description="Which dates of service: `weekend` is Saturday and Sunday."
     )
@@ -77,7 +77,7 @@ class ModifierRequired(RuleType[ModifierSettings]):
 
 
 class UnitsMultipleOfSettings(Settings):
-    multiple: StrictPositive = Field(description="In 15-minute units: whole hours is 4.")
+    multiple: StrictPositive = Field(description="In 15-minute units: half hours is 2.")
 
 
 class UnitsMultipleOf(RuleType[UnitsMultipleOfSettings]):

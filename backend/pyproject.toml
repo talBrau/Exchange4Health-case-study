@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Checks home care claims before submission"
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=2.14.0",
     "pydantic>=2.9",
     "pyyaml>=6.0",
 ]
@@ -12,6 +13,7 @@ dependencies = [
 ingest = "claimcheck.cli:main"
 rule-types = "claimcheck.rules.describe:main"
 backtest = "claimcheck.evaluation.cli:main"
+evaluate-reader = "claimcheck.evaluation.reader:main"
 
 [dependency-groups]
 dev = [

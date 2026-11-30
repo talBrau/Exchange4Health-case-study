@@ -10,7 +10,8 @@ Python package `claimcheck`, one subpackage per component (see `../context/archi
 | `engine` | Context, ledger, the 10 rule types, and the checker that runs them in submission order |
 | `fixes` | Tries the corrections rule types propose and keeps those that only help |
 | `rules` | Loads and validates `config/rules/`, and generates `context/rule_types.md` |
-| `evaluation` | Backtest on past claims. Refuses held-out ones without a flag |
+| `authoring` | The AI reader: payer document → checked, pending `RuleProposal`. The only AI part |
+| `evaluation` | Backtest on past claims. Refuses held-out ones without a flag. Compares the AI reader with the handwritten rules |
 
 Payer ids, names and the aliases claim files use live in `config/payers.yaml`, not in code.
 
@@ -23,12 +24,19 @@ uv sync
 uv run ingest          # reads ../data into claims.db (gitignored) and prints the import report
 uv run backtest        # scores past claims submitted before 2026-10-13
 uv run rule-types      # regenerates ../context/rule_types.md
+uv run evaluate-reader # reads the payer documents with the real model (needs ANTHROPIC_API_KEY)
 uv run pytest
 uv run mypy
 ```
 
 `ingest` rebuilds the database each time, so running it twice gives the same content.
 Options: `--data`, `--payers`, `--db`.
+
+## AI reader
+
+`evaluate-reader` is the only command that uses the network: 8 calls to Claude, with the key from the environment variable
+`ANTHROPIC_API_KEY`. Without it, it prints NOT RUN and no score. It prints how each reading differs from the handwritten
+rules, in rules and in claims, with the raw answer. Tests use a fake model and need no key.
 
 ## Import report
 

@@ -204,7 +204,7 @@ def test_rule_change_proposal_adds_and_ends_rules() -> None:
     proposal = make_proposal(
         ProposalResult.RULE_CHANGE,
         adds=[make_rule("new", date(2026, 8, 1), None)],
-        ends=[RuleEnd(rule_id="old", effective_to=date(2026, 7, 31))],
+        ends=[RuleEnd(rule_id="old", effective_to=date(2026, 7, 31), quote="text")],
     )
     assert proposal.ends[0].effective_to == date(2026, 7, 31)
     assert make_proposal(ProposalResult.NO_CHANGE).adds == []
@@ -215,7 +215,7 @@ def test_rule_change_proposal_adds_and_ends_rules() -> None:
     ("result", "changes"),
     [
         (ProposalResult.RULE_CHANGE, {}),
-        (ProposalResult.NO_CHANGE, {"ends": [RuleEnd(rule_id="old", effective_to=date(2026, 7, 31))]}),
+        (ProposalResult.NO_CHANGE, {"ends": [RuleEnd(rule_id="old", effective_to=date(2026, 7, 31), quote="text")]}),
         (ProposalResult.NEW_TYPE_NEEDED, {"adds": [make_rule("new", None, None)], "message": "x"}),
         (ProposalResult.NEW_TYPE_NEEDED, {}),
     ],
