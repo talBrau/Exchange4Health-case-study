@@ -21,3 +21,6 @@ Start the backend first (`uv run ingest`, `uv run api`, see `../backend/README.m
 ## Sample data
 34 claims copied from `data/`. Their findings and fixes are illustrative and fixed (no rules engine here).
 One pending proposal (P1). Add bulletin in sample mode always gives "no rule change".
+
+## Demo on the claims screen
+Not submitted starts without results: press **Validate** to show them (state kept per browser tab; **Reset demo** starts over). After that, select claims (or all of them) and **Submit**: it only shows what would be sent. Nothing is sent.

@@ -14,9 +14,11 @@ interface Props {
   id: string;
   onOpen: (id: string) => void;
   onClose: () => void;
+  // Demo: before Validate, an open claim shows only the claim and its records.
+  hideResults?: boolean;
 }
 
-export function ClaimDrawer({ id, onOpen, onClose }: Props) {
+export function ClaimDrawer({ id, onOpen, onClose, hideResults = false }: Props) {
   const { api, refresh } = useApi();
   const claim = useLoad(() => api.getClaim(id), id);
   const [alsoChanged, setAlsoChanged] = useState<string[]>([]);
@@ -68,6 +70,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
   }
 
   const c = claim.data?.id === id ? claim.data : undefined;
+  const hide = hideResults && c?.state === "open";
 
   return (
     <Drawer label={`Claim ${id}`} onClose={onClose}>
@@ -75,7 +78,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="drawer-title">
             <h2 className="num">{id}</h2>
-            {c && <ClaimBadge claim={c} />}
+            {c && !hide && <ClaimBadge claim={c} />}
           </div>
           {c && (
             <p className="meta">
@@ -108,9 +111,9 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
               </div>
             )}
             {c.outcome && <OutcomeBlock claim={c} />}
-            <Suggestions claim={c} busy={busy} onAct={act} />
-            <Findings claim={c} />
-            <ClaimFacts claim={c} busy={busy} editing={editing} setEditing={startOrStopEditing} onEdit={edit} />
+            {!hide && <Suggestions claim={c} busy={busy} onAct={act} />}
+            {!hide && <Findings claim={c} />}
+            <ClaimFacts claim={c} busy={busy} editing={editing} setEditing={startOrStopEditing} onEdit={edit} readOnly={hide} />
             <Visits claim={c} />
             <AuthorizationBlock claim={c} />
           </>
@@ -119,7 +122,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
 
       {actionError && <div className="drawer-error"><ErrorState error={actionError} /></div>}
 
-      {c && c.state === "open" && (
+      {c && c.state === "open" && !hide && (
         <footer className="drawer-foot">
           <span className="muted">{unresolved(c).length ? `${plural(unresolved(c).length, "open finding")} · Predicted ${c.predicted_code}` : "No open findings"}</span>
           <button
@@ -303,14 +306,15 @@ function OutcomeBlock({ claim }: { claim: ClaimDetail }) {
   );
 }
 
-function ClaimFacts({ claim: c, busy, editing, setEditing, onEdit }: {
+function ClaimFacts({ claim: c, busy, editing, setEditing, onEdit, readOnly }: {
   claim: ClaimDetail;
+  readOnly: boolean;
   busy: boolean;
   editing: boolean;
   setEditing: (editing: boolean) => void;
   onEdit: (changes: ClaimEdit) => Promise<boolean>;
 }) {
-  const editable = c.state === "open";
+  const editable = c.state === "open" && !readOnly;
   // An accepted suggestion already shows its change, with its own undo.
   const shown = c.edits.filter((e) => !c.suggestions.some((s) => s.state === "accepted" && s.field === e.field));
 
