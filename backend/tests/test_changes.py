@@ -200,7 +200,7 @@ def test_a_gap_in_a_type_without_scope() -> None:
     [change] = show([rule("n", "filing_limit", date(2026, 9, 3), days=45)], [end("limit")], [LIMIT])
     assert change.gaps == ["No filing limit from Sep 1, 2026 to Sep 2, 2026."]
     assert not change.one_date and change.effective_from is None
-    assert [(p.kind, p.effective_to) for p in change.parts] == [("new", None), ("ended", LAST)]
+    assert [(p.kind, p.effective_to) for p in change.parts] == [("ended", LAST), ("new", None)]
 
 
 def test_days_another_rule_already_covers_are_no_gap() -> None:

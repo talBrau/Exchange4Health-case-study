@@ -175,7 +175,7 @@ def _parts(group: _Group, one_date: bool) -> list[ChangePart]:
                 effective_to=end.effective_to,
             )
         )
-    return [*new, *same, *ended]
+    return [*ended, *new, *same]
 
 
 def _gaps(group: _Group, result: RuleSet) -> list[str]:

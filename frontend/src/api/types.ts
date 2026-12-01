@@ -241,7 +241,6 @@ export interface ProposedEnd {
   effective_to: string;
   current_effective_to: string | null;
   edits: ProposalFieldEdit[];
-  notes: string[];
 }
 
 export interface ProposedRule {
@@ -255,7 +254,28 @@ export interface ProposedRule {
   effective_from: string | null;
   effective_to: string | null;
   edits: ProposalFieldEdit[];
-  notes: string[];
+}
+
+export interface ChangePart {
+  rule_id: string;
+  kind: "new" | "stays" | "ended";
+  text: string;
+  label: string;
+  effective_from: string | null;
+  effective_to: string | null;
+}
+
+// One subject of a proposal, as a person reads it.
+export interface ProposalChange {
+  adds: string[];
+  ends: string[];
+  parts: ChangePart[];
+  one_date: boolean;
+  effective_from: string | null;
+  gaps: string[];
+  notes: { text: string; quote: string }[];
+  edits: { label: string; original: string | null; current: string | null }[];
+  fields: string[];
 }
 
 export interface Proposal {
@@ -267,6 +287,8 @@ export interface Proposal {
   summary: string;
   message: string | null;
   unsupported_quotes: string[];
+  changes: ProposalChange[];
+  effect: string | null;
   ends: ProposedEnd[];
   adds: ProposedRule[];
   checks: Check[];

@@ -428,6 +428,14 @@ def test_one_save_moves_the_date_of_all_parts(client: TestClient) -> None:
     ]  # fmt: skip
 
 
+def test_an_outdated_proposal_is_described_by_the_rules_the_ai_read(client: TestClient) -> None:
+    first, second = upload(client), upload(client, text=BULLETIN + "\nOnce more.")
+    described = get(client, f"proposals/{second}")["changes"]
+    decide(client, first)
+    outdated = get(client, f"proposals/{second}")
+    assert outdated["changes"] == described and not checks(outdated)["up_to_date"] and outdated["effect"] is None
+
+
 def test_a_missing_weekday_half_is_said_and_does_not_block(db: Path, correct: str) -> None:
     half = json.loads(correct)
     half["adds"] = [a for a in half["adds"] if a["settings"]["when"] == "weekend"]

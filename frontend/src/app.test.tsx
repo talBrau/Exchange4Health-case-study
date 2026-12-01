@@ -130,18 +130,38 @@ describe("proposal review", () => {
     const user = userEvent.setup();
     renderApp("/proposals/P1");
 
-    const approve = await screen.findByRole("button", { name: "Approve" });
-    await waitFor(() => expect((approve as HTMLButtonElement).disabled).toBe(false));
+    const approve = () => screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
+    await screen.findByRole("heading", { name: /T1019 on weekends needs U3/ });
+    expect(approve().disabled).toBe(false);
+    expect(screen.queryByText(/Cannot be approved/)).toBeNull();
 
-    await user.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
-    const modifier = screen.getByLabelText("modifier");
-    await user.clear(modifier);
-    await user.type(modifier, "u");
-    expect((approve as HTMLButtonElement).disabled).toBe(true);
-    await user.click(screen.getByRole("button", { name: "Save and check" }));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const weekends = within(screen.getByRole("group", { name: "Weekends" }));
+    await user.clear(weekends.getByLabelText("Modifier"));
+    await user.type(weekends.getByLabelText("Modifier"), "u");
+    expect(approve().disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await screen.findByText("Settings not valid");
-    expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true);
+    await screen.findByText(/A value or date is not valid/);
+    expect(approve().disabled).toBe(true);
+  });
+
+  it("one date moves the old rule's last day and both new rules' start, in one save", async () => {
+    const user = userEvent.setup();
+    const sample = createSampleApi({ delay: 0 });
+    const editProposal = vi.fn(sample.editProposal);
+    renderApp("/proposals/P1", { ...sample, editProposal });
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const date = screen.getByLabelText("Effective from");
+    await user.clear(date);
+    await user.type(date, "2027-01-01");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Jan 1, 2027");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit" }));
+    expect(editProposal).toHaveBeenCalledTimes(1);
+    const [, sent] = editProposal.mock.calls[0]!;
+    expect(sent.ends).toEqual([{ id: "PY02-D04-1", effective_to: "2026-12-31" }]);
+    expect(sent.adds?.map((a) => [a.effective_from, a.effective_to])).toEqual([["2027-01-01", null], ["2027-01-01", null]]);
   });
 
   it("approving ends the old rule and clears the affected claims", async () => {
@@ -162,23 +182,62 @@ describe("proposal review, what the approver must see", () => {
     const base = await sample.getProposal("P1");
     const proposal = { ...base, ...change(base) };
     renderApp("/proposals/P1", { ...sample, getProposal: async () => proposal, ...over });
-    await screen.findByRole("heading", { name: proposal.document.title });
+    await screen.findByRole("heading", { name: `${proposal.payer.name}, ${proposal.document.title}` });
     return proposal;
   }
 
-  it("shows the message, notes, ok checks with a message, the new last day, quotes and the fixes before and after", async () => {
-    await withProposal(() => ({
+  it("shows the message, gaps, notes, checks with a message, edits, the source and the claims", async () => {
+    const user = userEvent.setup();
+    await withProposal((p) => ({
       message: "No type for that.", unsupported_quotes: ["Weekend personal care modifier"],
-      checks: [{ name: "no_gap", ok: true, message: "PY02-D04-1: no rule on 2026-09-01" }],
+      checks: [
+        { name: "schema_valid", ok: true, message: null },
+        { name: "no_gap", ok: true, message: "PY02-D04-1: no rule" },
+        { name: "priority_known", ok: true, message: "D03 is new" },
+      ],
+      changes: [{
+        ...p.changes[0]!, gaps: ["Weekdays: no modifier rule."], notes: [{ text: "Is that right?", quote: "**Weekday** T1019" }],
+        edits: [{ label: "Modifier", original: "U3", current: "U9" }],
+      }],
     }));
-    expect(screen.getByText("Not covered by these rules")).toBeTruthy();
-    expect(screen.getByText("PY02-D04-1: no rule on 2026-09-01")).toBeTruthy();
-    expect(screen.getAllByText("2026-09-01 is not in the quote")).toHaveLength(2);
-    expect(screen.getByText("Aug 31, 2026")).toBeTruthy();
+    for (const text of ["Not covered by these rules", "Weekdays: no modifier rule.", "Weekday T1019", "D03 is new", "Sep 1, 2026"]) {
+      expect(screen.getByText(text), text).toBeTruthy();
+    }
+    expect(screen.getByText(/edited by a person/)).toBeTruthy();
+    expect(screen.getByText(/A denial code is new/)).toBeTruthy();
+    expect(screen.queryByText(/PY02-D04-1: no rule/)).toBeNull();
+    const marked = () => [...document.querySelectorAll("mark")].map((m) => m.textContent).join("");
+    expect(marked()).toContain("Weekend personal care modifier");
+    expect(marked()).toContain("Weekday T1019 continues to use U2.");
+    expect(screen.queryByText("C021287")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "See the claims" }));
+    expect(screen.getByText("C021287")).toBeTruthy();
     expect(screen.getAllByText(/Fix: modifier U2/).length).toBeGreaterThan(0);
-    const marked = [...document.querySelectorAll("mark")].map((m) => m.textContent).join("");
-    expect(marked).toContain("Weekend personal care modifier");
-    expect(marked).toContain("Weekday T1019 continues to use U2.");
+  });
+
+  it("several changes: each its own block and Edit, separate dates when they do not line up", async () => {
+    const user = userEvent.setup();
+    const editProposal = vi.fn<Api["editProposal"]>().mockRejectedValue(new ApiError(409, "decided", "Already approved."));
+    await withProposal((p) => ({
+      changes: [
+        { ...p.changes[0]!, adds: ["PY02-D04-2"], one_date: false, effective_from: null, parts: [
+          { ...p.changes[0]!.parts[1]!, kind: "new" },
+          { rule_id: "PY02-D04-1", kind: "ended", text: "T1019 needs U2.", label: "", effective_from: null, effective_to: "2026-08-31" },
+        ] },
+        { ...p.changes[0]!, adds: ["PY02-D04-3"], ends: [], parts: [p.changes[0]!.parts[0]!] },
+      ],
+    }), { editProposal });
+    expect(screen.getByText(/Last day Aug 31, 2026/)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Edit/ })).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: /^Edit: U2/ }));
+    const last = screen.getByLabelText("Last day");
+    await user.clear(last);
+    await user.type(last, "2026-09-15");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Already approved.");
+    const [, sent] = editProposal.mock.calls[0]!;
+    expect(sent.ends).toEqual([{ id: "PY02-D04-1", effective_to: "2026-09-15" }]);
+    expect(sent.adds?.map((a) => [a.id, a.effective_from])).toEqual([["PY02-D04-2", "2026-09-01"]]);
   });
 
   it("shows bulletin text as text: no HTML, no links", async () => {
@@ -192,11 +251,11 @@ describe("proposal review, what the approver must see", () => {
     const user = userEvent.setup();
     renderApp("/proposals/P1");
     const set = async (value: string) => {
-      await user.click((await screen.findAllByRole("button", { name: "Edit" }))[2]!);
-      const modifier = screen.getByLabelText("modifier");
+      await user.click(await screen.findByRole("button", { name: "Edit" }));
+      const modifier = within(screen.getByRole("group", { name: "Weekends" })).getByLabelText("Modifier");
       await user.clear(modifier);
       await user.type(modifier, value);
-      await user.click(screen.getByRole("button", { name: "Save and check" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
     };
     await set("U9");
     expect((await screen.findByText(/AI wrote/)).textContent).toContain("U3 → U9");
@@ -209,23 +268,37 @@ describe("proposal review, what the approver must see", () => {
     const editProposal = vi.fn<Api["editProposal"]>().mockRejectedValue(new ApiError(409, "decided", "Already approved."));
     await withProposal((p) => ({
       adds: [{ ...p.adds[0]!, settings: { days: 45 }, settings_schema: { days: { type: "integer", maximum: 3650 } } }],
+      changes: [{ ...p.changes[0]!, adds: ["PY02-D04-2"], fields: ["days"] }],
     }), { editProposal });
-    await user.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
-    const days = screen.getByLabelText("days") as HTMLInputElement;
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const days = screen.getByLabelText("Days") as HTMLInputElement;
     expect([days.type, days.max]).toEqual(["number", "3650"]);
+    expect(document.activeElement).toBe(days);
     await user.clear(days);
     await user.type(days, "60");
-    await user.click(screen.getByRole("button", { name: "Save and check" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Already approved.");
     expect(editProposal).toHaveBeenCalledWith("P1", {
       adds: [{ id: "PY02-D04-2", settings: { days: 60 }, effective_from: "2026-09-01", effective_to: null }],
+      ends: [{ id: "PY02-D04-1", effective_to: "2026-08-31" }],
     });
+  });
+
+  it("an outdated proposal can only be rejected, and says only that", async () => {
+    await withProposal(() => ({
+      can_approve: false, affected: null, effect: null,
+      checks: [{ name: "up_to_date", ok: false, message: "old" }, { name: "no_conflict", ok: false, message: "x" }],
+    }));
+    expect(screen.getAllByText("Cannot be approved.")).toHaveLength(1);
+    expect(screen.getByText(/rules changed since the AI read this/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
   });
 
   it("no rule change can only be closed, with a reason", async () => {
     const user = userEvent.setup();
     const decide = vi.fn<Api["decide"]>().mockRejectedValue(new ApiError(409, "decided", "x"));
-    await withProposal(() => ({ result: "no_change", adds: [], ends: [], affected: null, can_approve: false }), { decide });
+    await withProposal(() => ({ result: "no_change", adds: [], ends: [], changes: [], affected: null, effect: null, can_approve: false }), { decide });
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Close" }));
     const dialog = screen.getByRole("dialog");

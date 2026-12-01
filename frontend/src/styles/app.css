@@ -152,14 +152,6 @@ mark { background: var(--cream); color: var(--ink); border-bottom: 2px solid var
 .rule-btn { width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--rounded-sm); background: var(--canvas); text-align: left; cursor: pointer; color: var(--ink); }
 .rule-btn[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 
-/* Rule cards on the review */
-.rule-card { border: 1px solid var(--hairline); border-radius: var(--rounded-sm); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.rule-card.new { border-color: var(--info-border); background: var(--surface-soft); }
-.rule-card-head { display: flex; align-items: center; gap: 8px; }
-.rule-card-head .title { flex: 1; color: var(--ink); font-weight: 500; }
-.settings { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 12px; }
-.settings dt { color: var(--muted); }
-.settings dd { color: var(--ink); }
 .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .checks { display: flex; flex-direction: column; gap: 6px; }
 .check { display: flex; align-items: flex-start; gap: 8px; }
@@ -174,12 +166,47 @@ mark { background: var(--cream); color: var(--ink); border-bottom: 2px solid var
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
 
-/* Proposal review: what the approver must look at */
-.proposal-quote { margin: 0; padding-left: 10px; border-left: 3px solid var(--cream); font-style: italic; overflow-wrap: anywhere; }
-.rule-card strong { font-weight: 600; color: var(--ink); }
-.rule-card > .btn { align-self: flex-start; }
-.note { display: flex; align-items: center; gap: 6px; color: var(--coral); font-size: 13px; }
-.edited { font-size: 13px; color: var(--info); }
+/* Proposal review: one column */
+.review { max-width: 856px; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 32px; overflow-wrap: anywhere; }
+.review .back { margin-bottom: -28px; font-size: 14px; align-self: flex-start; }
+.review-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.review-head h1 { font-size: 16px; font-weight: 400; color: var(--muted); }
+.review-section { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.review-section > h2 { font-size: 16px; font-weight: 500; color: var(--muted); }
+.review-section .table-wrap { width: 100%; margin-top: 8px; font-size: 14px; }
+.review-none { font-size: 24px; color: var(--ink); }
+.review .doc { border: 0; padding: 0; font-size: 16px; line-height: 1.7; color: var(--ink); }
+.review .doc mark { border: 0; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 24px; border-top: 1px solid var(--hairline); }
+.review-actions .btn, .change-form .btn { min-height: 48px; padding: 0 24px; font-size: 16px; }
+.change { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.change + .change { padding-top: 32px; border-top: 1px solid var(--hairline); }
+.change-kind { color: var(--info); }
+.change h2 { font-size: 34px; font-weight: 500; line-height: 1.3; color: var(--ink); }
+.change .part { display: block; }
+.change .stays { color: var(--muted); }
+.part-dates { display: block; margin-bottom: 8px; font-size: 20px; font-weight: 400; }
+.change-date { font-size: 20px; color: var(--ink); }
+.change strong, .review-check strong { font-weight: 600; color: var(--ink); }
+.look { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
+.look > .ico { color: var(--coral); margin-top: 3px; }
+.look q { color: var(--muted); font-style: italic; }
+.look summary { color: var(--link); cursor: pointer; }
+.look details { white-space: pre-line; color: var(--muted); font-size: 14px; }
+.edited { color: var(--info); }
+.change-form { align-self: stretch; display: flex; flex-direction: column; gap: 20px; border: 1px solid var(--hairline); border-radius: var(--rounded-md); padding: 20px; }
+.change-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.change-form legend { padding: 0 0 8px; font-weight: 500; color: var(--ink); }
+.change-form .field { flex: 1 1 160px; max-width: 240px; }
+.change-form .input { min-height: 44px; }
 .card.warn { border-color: var(--coral); }
 .card.warn strong { font-weight: 500; color: var(--ink); }
-.check.note { color: var(--coral); font-size: inherit; }
+
+@media (max-width: 720px) {
+  .app { flex-direction: column; }
+  .side, .side.collapsed { flex: none; flex-direction: row; gap: 8px; border-right: 0; border-bottom: 1px solid var(--hairline); padding: 8px; }
+  .side .brand { display: none; }
+  .side nav { flex-direction: row; }
+  .page { padding: 20px 16px 32px; }
+  .change h2 { font-size: 26px; }
+}

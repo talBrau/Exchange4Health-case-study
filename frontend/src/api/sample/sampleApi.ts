@@ -1,7 +1,8 @@
 import { ApiError, type Api } from "../client";
 import type {
-  AffectedClaim, ClaimDetail, ClaimEdit, ClaimRow, ClaimState, ClaimStatus, Edit, EditField, Proposal, Rule,
+  AffectedClaim, ClaimDetail, ClaimEdit, ClaimRow, ClaimState, ClaimStatus, Edit, EditField, Proposal, ProposalChange, Rule,
 } from "../types";
+import { dayBefore } from "../../lib/format";
 import { alsoChanges, authorizations, loadClaims, type SampleClaim } from "./claims";
 import { documents as baseDocuments, type SampleDocument } from "./documents";
 import { harborBulletinAdds, rules as baseRules } from "./rules";
@@ -34,20 +35,39 @@ function harborProposal(): Proposal {
     summary: "Ends: T1019 needs modifier U2. Adds: U2 on weekdays; U3 on weekends.",
     message: null,
     unsupported_quotes: [],
+    changes: [],
+    effect: null,
     ends: [{
       id: rule.id, denial_code: rule.denial_code, text: rule.text, quote: quoteOf(harborBulletinAdds[1]!),
-      effective_to: "2026-08-31", current_effective_to: null, edits: [], notes: [],
+      effective_to: "2026-08-31", current_effective_to: null, edits: [],
     }],
     adds: harborBulletinAdds.map((r) => ({
       id: r.id, denial_code: r.denial_code, text: r.text, quote: quoteOf(r), type: r.type, settings: { ...r.settings },
       settings_schema: MODIFIER_SCHEMA, effective_from: r.effective_from, effective_to: null, edits: [],
-      notes: ["2026-09-01 is not in the quote"],
     })),
     checks: [],
     affected: null,
     can_approve: false,
     revision: 0,
     decision: null,
+  };
+}
+
+// Only for the sample's one proposal. The backend words any change.
+function describeHarbor(p: Proposal): ProposalChange {
+  const [weekday, weekend] = p.adds as [Proposal["adds"][0], Proposal["adds"][0]];
+  const end = p.ends[0]!;
+  const part = (r: typeof weekday, kind: "new" | "stays", text: string, label: string) =>
+    ({ rule_id: r.id, kind, text, label, effective_from: r.effective_from, effective_to: r.effective_to });
+  const one_date = [weekday, weekend].every((r) => r.effective_from && dayBefore(r.effective_from) === end.effective_to);
+  const edits = p.adds.flatMap((r) => r.edits.map((e) => ({ label: e.field, original: e.original, current: e.current })));
+  return {
+    adds: p.adds.map((r) => r.id), ends: [end.id], one_date, effective_from: one_date ? weekday.effective_from : null,
+    gaps: [], notes: [], edits, fields: ["modifier", "when"],
+    parts: [
+      part(weekend, "new", `T1019 on weekends needs ${weekend.settings.modifier}.`, "Weekends"),
+      part(weekday, "stays", `${weekday.settings.modifier} stays on weekdays.`, "Weekdays"),
+    ],
   };
 }
 
@@ -159,8 +179,10 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
       { name: "schema_valid", ok: !bad.length, message: bad.map((r) => `${r.id}: setting modifier`).join("; ") || null },
       { name: "quote_found", ok: p.adds.every((r) => p.document.text.includes(r.quote)), message: null },
     ];
+    p.changes = [describeHarbor(p)];
     p.can_approve = p.status === "pending" && p.checks.every((c) => c.ok);
     p.affected = bad.length ? null : harborAffected.filter((a) => claimById(a.claim_id).state === "open");
+    p.effect = p.affected && "5 open claims. 3 become ready, 2 have another problem.";
   }
 
   function linkOf(documentId: string) {

@@ -70,3 +70,9 @@
 58. **The same text is refused while it is a document or a proposal that was not rejected.** Rejecting is how one asks for a new reading.
 59. **`proposed_by_ai` is not written to YAML**: a rule is AI-proposed if its document was uploaded. Who changed what is in the proposal. Uploaded documents are always bulletins.
 60. **The demo is `--demo PAYER VERSION`**: own database, own copy of the rules without the later versions and the documents only they cite. `--reset` makes it again.
+61. **The review page shows sentences, not settings** (user's decision, design D). Code writes them from the proposal and the rules the AI was given (`service/changes.py`, wording in `rules/wording.py`), never the AI. They only describe: rules, YAML, checks and results are as before.
+62. **A part "stays" only if code can show it**: same requirement and code as one ended rule, no wider, starts the day after that rule's new last day, same end as it had. Anything else is shown as a change.
+63. **Claims or days left without a rule are a warning on the page, and do not block**: a withdrawal can be real. Counted per kind of claim (weekday, weekend), so a missing half is seen, which `no_gap` (42, unchanged) misses. A rule ended with no replacement says so in its sentence.
+64. **Editing moves one date.** If the old rules' last day and the new rules' start line up, the form has one date and saves all of them in one request. If not, each date is its own input. Only settings that differ within the change are offered.
+65. **No date question for a part that stays**: its start follows from the old rule's end. That end's own quote is still checked, so a date no sentence gives is still asked about.
+66. **An outdated proposal, and one decided before this page, are described against the rules the AI was given** (`base_version`), not today's.

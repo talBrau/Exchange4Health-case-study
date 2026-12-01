@@ -246,7 +246,7 @@ class ProposalService:
             summary=self._summary(stored),
             message=proposal.message,
             unsupported_quotes=_unsupported(stored),
-            changes=changes(proposal, by_ai, current),
+            changes=changes(proposal, by_ai, self._base(stored)),
             effect=None if affected is None else effect(affected),
             ends=_ends(proposal, by_ai, current),
             adds=[_add(r, o) for r, o in zip(proposal.adds, by_ai.adds, strict=True)],
@@ -257,11 +257,14 @@ class ProposalService:
             decision=None,
         )
 
+    def _base(self, stored: StoredProposal) -> RuleSet:
+        """The rules the AI was given. Older than those in use if the proposal is outdated."""
+        return self._payers.rules_of(stored.proposal.payer_id).versions[stored.base_version]
+
     def _decided_before(self, stored: StoredProposal, shown: dict[str, Any]) -> shapes.Proposal:
         """Decided before `changes` existed: written from the rules the AI was given, and the claims shown then."""
         if "changes" not in shown:
-            base = self._payers.rules_of(stored.proposal.payer_id).versions[stored.base_version]
-            shown["changes"] = changes(stored.proposal, stored.by_ai, base)
+            shown["changes"] = changes(stored.proposal, stored.by_ai, self._base(stored))
             affected = shown["affected"]
             claims = None if affected is None else [shapes.AffectedClaim.model_validate(a) for a in affected]
             shown["effect"] = None if claims is None else effect(claims)
