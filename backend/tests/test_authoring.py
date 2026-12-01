@@ -413,7 +413,7 @@ def test_only_a_finished_answer_is_used(monkeypatch: pytest.MonkeyPatch, stop_re
 
     monkeypatch.setenv(KEY, "test")
     monkeypatch.setattr(
-        anthropic, "Anthropic", lambda api_key: SimpleNamespace(messages=SimpleNamespace(stream=stream))
+        anthropic, "Anthropic", lambda **_: SimpleNamespace(messages=SimpleNamespace(stream=stream))
     )
     request = make_request(DOCUMENT, rule_set(OLD))
     if stop_reason == "end_turn":

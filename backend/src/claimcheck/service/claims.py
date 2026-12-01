@@ -3,14 +3,24 @@
 The imported claims never change. A biller's edits are kept beside them and applied before every check.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
-from claimcheck.domain import Authorization, CheckResult, Claim, ClaimStatus, Finding, Outcome, Suggestion, Visit
+from claimcheck.domain import (
+    Authorization,
+    CheckResult,
+    Claim,
+    ClaimStatus,
+    Finding,
+    Outcome,
+    RuleSet,
+    Suggestion,
+    Visit,
+)
 from claimcheck.engine.checker import Checker, submission_order
 from claimcheck.engine.context import Records
 from claimcheck.engine.ledger import Ledger
 from claimcheck.fixes import apply_change
-from claimcheck.rules import PayerRules
 from claimcheck.rules.wording import finding_title
 from claimcheck.service import shapes
 from claimcheck.service.errors import ServiceError, not_found
@@ -28,6 +38,15 @@ class Checked:
     """Before each claim, on the authorization it quotes."""
 
 
+@dataclass(frozen=True)
+class RuleChange:
+    """What other rules would do to the claims. Only computed, until `use` is called with it."""
+
+    checker: Checker
+    checked: Checked
+    affected: list[shapes.AffectedClaim]
+
+
 class ClaimService:
     def __init__(
         self,
@@ -35,14 +54,14 @@ class ClaimService:
         outcomes: list[Outcome],
         visits: list[Visit],
         authorizations: list[Authorization],
-        rules: dict[str, PayerRules],
+        rule_sets: Iterable[RuleSet],
         payers: PayerService,
         work: WorkStore,
     ) -> None:
         self._originals = {c.claim_id: c for c in claims}
         self._outcomes = {o.claim_id: o for o in outcomes}
         self._records = Records(visits, authorizations)
-        self._checker = Checker(self._records, [r.active for r in rules.values()])
+        self._checker = Checker(self._records, rule_sets)
         self._payers = payers
         self._work = work
         self._edits = work.edits()
@@ -172,14 +191,38 @@ class ClaimService:
         self._submissions[claim_id] = submission
         return self.detail(claim_id)
 
+    # --- changing the rules ---
+
+    def preview(self, rule_sets: Iterable[RuleSet]) -> RuleChange:
+        """Changes nothing. Open claims only, with the biller's edits: a submitted claim keeps what was shown."""
+        checker = Checker(self._records, rule_sets)
+        after = self._check(self._now.claims, checker)
+        affected = []
+        for claim_id, result in after.results.items():
+            (before_codes, before_fixes), (codes, fixes) = _outline(self._now.results[claim_id]), _outline(result)
+            if self._state(claim_id) == "open" and (before_codes, before_fixes) != (codes, fixes):
+                affected.append(
+                    shapes.AffectedClaim(
+                        claim_id=claim_id,
+                        before=before_codes,
+                        after=codes,
+                        fix_before=before_fixes,
+                        fix_after=fixes,
+                    )
+                )
+        return RuleChange(checker, after, affected)
+
+    def use(self, change: RuleChange) -> None:
+        self._checker, self._now = change.checker, change.checked
+
     # --- checking ---
 
-    def _check(self, claims: dict[str, Claim]) -> Checked:
+    def _check(self, claims: dict[str, Claim], checker: Checker | None = None) -> Checked:
         """Changes nothing here. A submitted claim is not checked again: it keeps what the biller saw, and the
         ledger takes the prediction shown then, the way it takes a past claim's outcome."""
         kept = {i: s.result for i, s in self._submissions.items() if i not in self._outcomes}
         decided = self._outcomes | {i: _as_outcome(result) for i, result in kept.items()}
-        results = self._checker.check_open(claims.values(), decided) | kept
+        results = (checker or self._checker).check_open(claims.values(), decided) | kept
         ledger, left = Ledger(), {}
         for claim in sorted(claims.values(), key=submission_order):
             if authorization := self._records.context(claim, ledger).authorization:
@@ -350,3 +393,9 @@ def _text(claim: Claim, field: str) -> str | None:
 def _summary(result: CheckResult) -> tuple[list[str], list[tuple[str, str]]]:
     """What a biller would notice: which findings and suggestions, not a changed number inside a message."""
     return [f.finding_id for f in result.findings], [(s.field, s.proposed) for s in result.suggestions]
+
+
+def _outline(result: CheckResult) -> tuple[list[str], list[str]]:
+    """Codes and suggested fixes, for before → after of a rule change. A rule with a new id is no change by itself."""
+    codes = dict.fromkeys(str(f.rule.denial_code) for f in result.findings)
+    return sorted(codes), [f"{s.field} {s.proposed}" for s in result.suggestions]

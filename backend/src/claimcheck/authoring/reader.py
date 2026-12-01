@@ -43,7 +43,11 @@ If the document changes nothing, all three lists are empty.
 
 
 class ModelError(RuntimeError):
-    """The model gave no usable answer: refused, cut off, or not reachable."""
+    """The model gave no usable answer. `code`: no_key, refused, cut_off, timeout or unavailable."""
+
+    def __init__(self, message: str, code: str = "unavailable") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 @dataclass(frozen=True)

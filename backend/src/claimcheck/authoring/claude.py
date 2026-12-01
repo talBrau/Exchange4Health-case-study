@@ -17,8 +17,9 @@ def has_key() -> bool:
 def ask_claude(request: Request) -> str:
     """The key comes from the environment only. Refused or cut-off answers are errors, never half used."""
     if not has_key():
-        raise ModelError(f"{KEY} is not set")
-    client = anthropic.Anthropic(api_key=os.environ[KEY])
+        raise ModelError(f"{KEY} is not set", "no_key")
+    # The timeout is for a silent connection: an answer still coming in is not cut off.
+    client = anthropic.Anthropic(api_key=os.environ[KEY], timeout=120, max_retries=1)
     try:
         with client.messages.stream(
             model=MODEL,
@@ -49,8 +50,11 @@ def ask_claude(request: Request) -> str:
             message = stream.get_final_message()
     except anthropic.APIStatusError as e:
         raise ModelError(f"the API answered {e.status_code}: {e.message}") from e
-    except anthropic.APIConnectionError as e:
+    except Exception as e:  # A connection lost while the answer comes in is not always an anthropic error.
+        if "Timeout" in type(e).__name__:
+            raise ModelError("the API did not answer in time", "timeout") from e
         raise ModelError("the API could not be reached") from e
     if message.stop_reason != "end_turn":
-        raise ModelError(f"the model stopped early: {message.stop_reason}")
+        code = "refused" if message.stop_reason == "refusal" else "cut_off"
+        raise ModelError(f"the model stopped early: {message.stop_reason}", code)
     return "".join(block.text for block in message.content if block.type == "text")

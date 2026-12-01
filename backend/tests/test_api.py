@@ -10,10 +10,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from claimcheck.api.app import create_app
+from claimcheck.authoring.claude import ask_claude
+from claimcheck.authoring.reader import Model
 from claimcheck.cli import main as ingest_main
 from claimcheck.domain import CheckResult
 from claimcheck.engine.checker import Checker
 from claimcheck.engine.context import Records
+from claimcheck.rules import RuleFiles
 from tests import factories
 from tests.conftest import BACKEND, DATA, Pack
 
@@ -31,9 +34,10 @@ def run_ingest(db: Path) -> None:
     ingest_main(["--data", str(DATA), "--payers", str(BACKEND / "config" / "payers.yaml"), "--db", str(db)])
 
 
-def start(db: Path, rules: Path = BACKEND / "config" / "rules") -> TestClient:
+def start(db: Path, rules: Path = BACKEND / "config" / "rules", model: Model = ask_claude) -> TestClient:
     conn = sqlite3.connect(db, check_same_thread=False)
-    return TestClient(create_app(conn, rules, DATA / "payers"), base_url="http://test/api/")
+    files = RuleFiles(rules, DATA / "payers")
+    return TestClient(create_app(conn, files, db.with_suffix(".rules"), model), base_url="http://test/api/")
 
 
 @pytest.fixture
