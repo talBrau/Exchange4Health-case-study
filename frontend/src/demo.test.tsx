@@ -142,4 +142,31 @@ describe("select all + submit", () => {
     await screen.findByText("1 claim submitted");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("recounts outside the status filter: a selected claim that changed status still gets the warning", async () => {
+    const user = userEvent.setup();
+    const api = createSampleApi({ delay: 0 });
+    renderApp("/claims?status=suggested_fix&q=C020441", api);
+    await user.click(await screen.findByRole("checkbox", { name: "Select C020441" }));
+    const claim = await api.getClaim("C020441");
+    await api.actOnSuggestion("C020441", claim.suggestions[0]!.id, "accept");
+    await api.actOnSuggestion("C020441", claim.suggestions[0]!.id, "undo");
+    await api.actOnSuggestion("C020441", claim.suggestions[0]!.id, "dismiss");
+    expect((await api.getClaim("C020441")).status).not.toBe("suggested_fix");
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await screen.findByRole("dialog", { name: "1 of 1 claims are not ready" });
+  });
+
+  it("does not report success when the selected claims are gone", async () => {
+    const user = userEvent.setup();
+    const api = createSampleApi({ delay: 0 });
+    renderApp("/claims?q=C020441", api);
+    await user.click(await screen.findByRole("checkbox", { name: "Select C020441" }));
+    await api.submitClaim("C020441", true);
+
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await screen.findByText("The selected claims are no longer open");
+    expect(screen.queryByText(/claims? submitted/)).toBeNull();
+  });
 });

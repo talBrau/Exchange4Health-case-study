@@ -39,8 +39,13 @@ export function BulkSubmit({ filters, selected, onClear }: { filters: ClaimFilte
     setDone(null);
     try {
       // Recount: a claim may have been edited, submitted or changed since it was selected.
-      const now = await collect(api, filters);
+      // Without the status and code filters, so a claim that no longer matches them is still found.
+      const now = await collect(api, { ...filters, status: "", code: "" });
       const still = [...selected].filter((id) => now.has(id));
+      if (still.length === 0) {
+        setError(new Error("The selected claims are no longer open"));
+        return;
+      }
       const status = (id: string) => now.get(id);
       const next = {
         ready: still.filter((id) => status(id) === "ready"),
