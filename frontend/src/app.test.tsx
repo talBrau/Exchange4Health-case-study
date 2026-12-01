@@ -156,7 +156,8 @@ describe("proposal review, what the approver must see", () => {
       changes: [{ ...p.changes[0]!, gaps: ["Weekdays: no modifier rule."] }],
     }));
     expect(screen.getByRole("heading", { name: /T1019 on weekends needs U3.*U2 stays on weekdays/ })).toBeTruthy();
-    for (const text of ["Sep 1, 2026", "Weekdays: no modifier rule.", "Not covered by these rules", /A denial code is new/, /- rule_id: PY02-D04-3/]) {
+    expect(screen.getAllByText("Sep 1, 2026").length).toBeGreaterThan(0);
+    for (const text of ["Weekdays: no modifier rule.", "Not covered by these rules", /A denial code is new/]) {
       expect(screen.getByText(text), String(text)).toBeTruthy();
     }
     const marked = [...document.querySelectorAll("mark")].map((m) => m.textContent).join("");
@@ -167,6 +168,9 @@ describe("proposal review, what the approver must see", () => {
     expect(screen.getByText("C021287")).toBeTruthy();
     expect(screen.getAllByText(/Fix: modifier U2/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    await user.click(screen.getByText("See the rule"));
+    expect(screen.getByLabelText("Ends: PY02-D04-1").textContent).toMatch(/modifierU2.*Last dayAug 31, 2026/);
+    expect(screen.getByLabelText("New: PY02-D04-3").textContent).toMatch(/modifierU3DaysWeekendsFirst daySep 1, 2026/);
   });
 
   it("dates that do not line up are shown per sentence", async () => {

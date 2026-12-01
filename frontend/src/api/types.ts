@@ -219,6 +219,15 @@ export interface AffectedClaim {
   fix_after: string[];
 }
 
+export interface ProposedRule {
+  id: string;
+  denial_code: string;
+  settings: Record<string, unknown>;
+  effective_from: string | null;
+  effective_to: string | null;
+  quote: string | null;
+}
+
 export interface ChangePart {
   rule_id: string;
   kind: "new" | "stays" | "ended";
@@ -244,7 +253,8 @@ export interface Proposal {
   summary: string;
   message: string | null;
   quotes: string[];
-  rule_yaml: { ends: string; adds: string };
+  ends: ProposedRule[];
+  adds: ProposedRule[];
   changes: ProposalChange[];
   effect: string | null;
   checks: Check[];

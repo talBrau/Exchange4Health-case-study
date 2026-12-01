@@ -141,7 +141,7 @@ def test_a_proposal_shows_all_a_person_needs(client: TestClient) -> None:
         "Adds: T1019 needs modifier U2 on weekdays; T1019 needs modifier U3 on weekends."
     )
     assert len(proposal["quotes"]) == 3 and all(q in proposal["document"]["text"] for q in proposal["quotes"])
-    assert yaml.safe_load(proposal["rule_yaml"]["ends"])["rules"][0]["effective_to"] == "2026-08-31"
+    assert proposal["ends"][0]["effective_to"] == "2026-08-31"
     assert checks(proposal) == {
         "schema_valid": True, "quote_found": True, "no_conflict": True, "no_gap": True, "priority_known": True,
         "up_to_date": True,
@@ -304,7 +304,7 @@ def test_a_wrong_answer_is_shown_and_cannot_be_approved(db: Path, correct: str) 
         proposal_id = upload(client)
         proposal = get(client, f"proposals/{proposal_id}")
         assert not {"schema_valid", "quote_found", "no_conflict"} & {n for n, ok in checks(proposal).items() if ok}
-        assert proposal["affected"] is None and "PY02-D77-1" not in proposal["rule_yaml"]["ends"]
+        assert proposal["affected"] is None and [r["id"] for r in proposal["ends"]] == ["PY02-D04-1"]
         assert "PY02-D77-1" in approve_fails(client, proposal_id, 409, "cannot_approve")
 
 
@@ -331,7 +331,7 @@ def test_a_proposal_decided_before_changes_existed_still_shows_them(client: Test
     shown = get(client, f"proposals/{proposal_id}")
     with sqlite3.connect(db) as other:
         [[saved]] = other.execute("SELECT shown FROM proposals").fetchall()
-        old = {k: v for k, v in json.loads(saved).items() if k not in ("changes", "effect", "quotes", "rule_yaml")}
+        old = {k: v for k, v in json.loads(saved).items() if k not in ("changes", "effect", "quotes", "ends", "adds")}
         other.execute("UPDATE proposals SET shown = ?", (json.dumps(old),))
     with start(db) as again:
         assert get(again, f"proposals/{proposal_id}") == shown
@@ -433,8 +433,11 @@ def test_the_rule_shown_is_the_rule_written(client: TestClient, db: Path) -> Non
     shown = get(client, f"proposals/{upload(client)}")
     decide(client, shown["id"])
     written = yaml.safe_load((db.with_suffix(".rules") / "1" / "rules" / "PY02" / "v2.yaml").read_text())["rules"]
-    for text in shown["rule_yaml"].values():
-        assert all(rule in written for rule in yaml.safe_load(text)["rules"])
+    by_id = {r["rule_id"]: r for r in written}
+    for rule in [*shown["ends"], *shown["adds"]]:
+        saved = by_id[rule["id"]]
+        assert all(saved.get(k) == rule[k] for k in ("settings", "denial_code", "effective_from", "effective_to"))
+        assert saved["source"]["quote"] == rule["quote"]
 
 
 def test_a_database_made_when_proposals_could_be_edited_still_works(
@@ -449,11 +452,11 @@ def test_a_database_made_when_proposals_could_be_edited_still_works(
     decide(again, second, action="reject")
     with sqlite3.connect(db) as other:
         [[saved]] = other.execute("SELECT shown FROM proposals WHERE new_version IS NULL AND shown NOT NULL").fetchall()
-        old = json.loads(saved) | {"revision": 1, "adds": [], "ends": []}
+        old = json.loads(saved) | {"revision": 1, "adds": [{"id": "x"}], "ends": []}
         old["decision"] |= {"reason": "No", "edited": True}
-        del old["rule_yaml"], old["quotes"]
+        del old["quotes"]
         other.execute("UPDATE proposals SET shown = ? WHERE shown NOT NULL", (json.dumps(old),))
-    assert get(start(db), f"proposals/{second}")["rule_yaml"]["adds"]
+    assert get(start(db), f"proposals/{second}")["ends"]
     decide(again, upload(again, text=BULLETIN + "\nOnce more."))
 
 

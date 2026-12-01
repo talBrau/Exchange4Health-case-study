@@ -155,7 +155,9 @@ To highlight a source, find `source.quote` in `text` (exact match).
               "one_date": true, "effective_from": "2026-09-01", "gaps": []}],
  "effect": "16 open claims. 11 become ready, 5 have another problem.",
  "quotes": ["from dates of service on **1 September 2026**, ..."],
- "rule_yaml": {"ends": "rules:\n- rule_id: PY02-D04-1\n  ...", "adds": "rules:\n- rule_id: PY02-D04-2\n  ..."},
+ "ends": [{"id": "PY02-D04-1", "denial_code": "D04", "settings": {"service": "T1019", "modifier": "U2", "when": "always"},
+           "effective_from": null, "effective_to": "2026-08-31", "quote": "..."}],
+ "adds": ["<same as ends>"],
  "checks": [{"name": "schema_valid", "ok": true, "message": null}],
  "affected": [{"claim_id": "C021287", "before": ["D02", "D04"], "after": ["D02"], "fix_before": ["modifier U2"], "fix_after": []}],
  "can_approve": true, "decision": null}
@@ -165,7 +167,7 @@ To highlight a source, find `source.quote` in `text` (exact match).
   - `parts`: one sentence each. `kind`: `new`; `stays` (code can show that nothing changes for these claims: same requirement and code as one ended rule, no wider, starts the day after its new last day, same end as it had); `ended` (withdrawn, or a replaced rule whose dates do not line up; `effective_to` is its last day).
   - `one_date`: the ended rules stop the day before all added rules start, so `effective_from` is the one date (`null`: always). If not, use each part's dates.
   - `gaps`: claims or days an ended rule covered and no rule covers any more, as sentences. Must be shown. Never block: it can be meant. Nothing here for a rule ended without a replacement, which its sentence says.
-- `rule_yaml`: the rules it ends (with their new last day) and adds, written as in a rule file. `""` if none.
+- `ends`, `adds`: the rules it ends (with their new last day) and adds. `quote`: the text the rule comes from; `null` for a rule learned from denials.
 - `effect`: counts from the re-check, as a sentence; `null` when `affected` is.
 - `checks`: `schema_valid`, `quote_found`, `no_conflict`, `up_to_date` (the rules are still the ones the AI was given), and `no_gap` and `priority_known`, which never fail but may have a message that must be shown (`gaps` says all `no_gap` does, and more).
 - `affected`: open claims whose codes or suggested fixes would change, biller edits included. Submitted claims never change. `null` when it cannot be computed (`schema_valid`, `no_conflict` or `up_to_date` failed). Computing it changes nothing.

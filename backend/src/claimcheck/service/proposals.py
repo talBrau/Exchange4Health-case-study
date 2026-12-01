@@ -16,7 +16,6 @@ from claimcheck.authoring import Check, ModelError, Reading, apply, check_propos
 from claimcheck.authoring.draft import Draft
 from claimcheck.domain import DocumentKind, ProposalResult, ProposalStatus, Rule, RuleProposal, RuleSet, SourceDocument
 from claimcheck.rules import PayerRules, RuleError, RuleFiles, settings_problems
-from claimcheck.rules.files import rules_yaml
 from claimcheck.rules.wording import finding_title, rule_text
 from claimcheck.service import shapes
 from claimcheck.service.changes import changes, effect
@@ -232,8 +231,9 @@ class ProposalService:
 
     def _decided_before(self, stored: StoredProposal, shown: dict[str, Any]) -> shapes.Proposal:
         """As it was shown. What that did not have yet is written from the rules the AI was given."""
-        shown = self._described(stored, shown["affected"]) | shown
-        return shapes.Proposal.model_validate(shown)
+        described = self._described(stored, shown["affected"])
+        # Older versions of the app saved `ends` and `adds` with other fields.
+        return shapes.Proposal.model_validate(described | shown | {k: described[k] for k in ("ends", "adds")})
 
     def _described(self, stored: StoredProposal, affected: list[Any] | None) -> dict[str, Any]:
         """The proposal in words. Of the rules the AI was given: those in use are newer if it is outdated."""
@@ -243,9 +243,8 @@ class ProposalService:
         return {
             "quotes": [r.source.quote for r in proposal.adds] + [e.quote for e in proposal.ends] + _unsupported(stored),
             "changes": changes(proposal, base),
-            "rule_yaml": shapes.RuleYaml(
-                ends=_yaml([r for r in apply(proposal, base).rules if r.rule_id in ended]), adds=_yaml(proposal.adds)
-            ),
+            "ends": [_rule(r) for r in apply(proposal, base).rules if r.rule_id in ended],
+            "adds": [_rule(r) for r in proposal.adds],
             "effect": None if affected is None else effect([shapes.AffectedClaim.model_validate(a) for a in affected]),
         }
 
@@ -265,5 +264,12 @@ def _text(rule: Rule) -> str:
     return rule_text(rule) if not settings_problems(rule) else finding_title(rule)
 
 
-def _yaml(rules: list[Rule]) -> str:
-    return rules_yaml(rules) if rules else ""
+def _rule(rule: Rule) -> shapes.ProposedRule:
+    return shapes.ProposedRule(
+        id=rule.rule_id,
+        denial_code=rule.denial_code,
+        settings=rule.settings,
+        effective_from=rule.effective_from,
+        effective_to=rule.effective_to,
+        quote=rule.source.quote,
+    )

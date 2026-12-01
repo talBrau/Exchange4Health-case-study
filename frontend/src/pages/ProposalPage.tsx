@@ -8,7 +8,7 @@ import { ErrorState, Loaded } from "../components/States";
 import { useApi } from "../lib/api";
 import { fmtDate, plural } from "../lib/format";
 import { useLoad } from "../lib/useLoad";
-import { ChangeBlock, Checks } from "./ProposalParts";
+import { ChangeBlock, Checks, RuleCards } from "./ProposalParts";
 
 export function ProposalPage() {
   const { id = "" } = useParams();
@@ -71,7 +71,7 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
       {isChange && <Checks checks={p.checks} />}
       <Bulletin proposal={p} />
       {isChange && <Effect proposal={p} />}
-      {isChange && <RuleText yaml={p.rule_yaml} />}
+      {isChange && <RuleCards ends={p.ends} adds={p.adds} />}
 
       {error && <ErrorState error={error} onRetry={() => { setError(null); onReload(); }} />}
       {pending && (
@@ -143,17 +143,6 @@ const Outcome = ({ codes, fixes }: { codes: string[]; fixes: string[] }) => (
     {fixes.length > 0 && <span className="muted">Fix: {fixes.join(", ")}</span>}
   </span>
 );
-
-// As it would be written to the payer's rule file.
-function RuleText({ yaml }: { yaml: Proposal["rule_yaml"] }) {
-  return (
-    <details className="rule-text">
-      <summary>See the rule</summary>
-      {yaml.ends && <><h2>Ends</h2><pre>{yaml.ends}</pre></>}
-      {yaml.adds && <><h2>Adds</h2><pre>{yaml.adds}</pre></>}
-    </details>
-  );
-}
 
 function DecisionBanner({ proposal: p, changed }: { proposal: Proposal; changed: string[] }) {
   const { at, rule_set_version } = p.decision!;

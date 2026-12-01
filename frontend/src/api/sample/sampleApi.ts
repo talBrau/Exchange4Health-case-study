@@ -17,6 +17,9 @@ const payers = [
 
 const HARBOR_BULLETIN = "PY02_harbor_bulletin_2026-08";
 
+const asProposed = ({ id, denial_code, settings, effective_from, effective_to, source }: Rule) =>
+  ({ id, denial_code, settings, effective_from, effective_to, quote: source.kind === "document" ? source.quote : null });
+
 function harborProposal(): Proposal {
   return {
     id: "P1",
@@ -26,8 +29,9 @@ function harborProposal(): Proposal {
     result: "rule_change",
     summary: "Ends: T1019 needs modifier U2. Adds: U2 on weekdays; U3 on weekends.",
     message: null,
-    quotes: harborBulletinAdds.map((r) => (r.source.kind === "document" ? r.source.quote : "")),
-    rule_yaml: { ends: "rules:\n- rule_id: PY02-D04-1\n", adds: "rules:\n- rule_id: PY02-D04-2\n- rule_id: PY02-D04-3\n" },
+    quotes: harborBulletinAdds.map((r) => asProposed(r).quote!),
+    ends: baseRules.filter((r) => r.id === "PY02-D04-1").map((r) => ({ ...asProposed(r), effective_to: "2026-08-31" })),
+    adds: harborBulletinAdds.map(asProposed),
     changes: [{
       one_date: true, effective_from: "2026-09-01", gaps: [],
       parts: [
@@ -268,7 +272,7 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
       docs.push(doc);
       proposals.push({
         ...harborProposal(), id: `P${n}`, payer: payerRef(b.payer_id), document: { id: doc.id, title: b.title, text: b.text },
-        result: "no_change", summary: "No rule change", changes: [], quotes: [],
+        result: "no_change", summary: "No rule change", changes: [], quotes: [], ends: [], adds: [],
       });
       return { proposal_id: `P${n}` };
     }, delay * 8),

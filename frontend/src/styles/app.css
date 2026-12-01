@@ -191,8 +191,18 @@ mark { background: var(--cream); color: var(--ink); border-bottom: 2px solid var
 .look { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
 .look > .ico { color: var(--coral); margin-top: 3px; }
 .rule-text summary { color: var(--link); cursor: pointer; }
-.rule-text h2 { margin: 12px 0 4px; font-size: 14px; font-weight: 500; color: var(--muted); }
-.rule-text pre { margin: 0; padding: 16px; background: var(--surface-soft); border-radius: var(--rounded-md); font: 13px/1.5 var(--mono); white-space: pre-wrap; }
+.rule-cards { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.rule-card { border: 1px solid; border-left-width: 4px; border-radius: var(--rounded-md); padding: 16px 20px; }
+.rule-card.ends { border-color: var(--coral); background: #fdf3ef; }
+.rule-card.adds { border-color: var(--success-border); background: #f1faf2; }
+.rule-card h3 { margin: 0 0 12px; display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; }
+.rule-card.ends h3 { color: var(--coral); }
+.rule-card.adds h3 { color: var(--success); }
+.rule-card dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 24px; }
+.rule-card dt { font-size: 13px; color: var(--muted); }
+.rule-card dt::first-letter { text-transform: uppercase; }
+.rule-card dd { color: var(--ink); font-weight: 500; }
+.rule-card blockquote { margin: 12px 0 0; font-size: 14px; font-style: italic; color: var(--muted); }
 .card.warn { border-color: var(--coral); }
 .card.warn strong { font-weight: 500; color: var(--ink); }
 

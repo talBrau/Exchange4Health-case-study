@@ -304,9 +304,13 @@ class Change(BaseModel):
     gaps: list[str]
 
 
-class RuleYaml(BaseModel):
-    ends: str
-    adds: str
+class ProposedRule(BaseModel):
+    id: str
+    denial_code: str
+    settings: dict[str, Any]
+    effective_from: date | None
+    effective_to: date | None
+    quote: str | None
 
 
 class Check(BaseModel):
@@ -345,7 +349,8 @@ class Proposal(BaseModel):
     summary: str
     message: str | None
     quotes: list[str]
-    rule_yaml: RuleYaml
+    ends: list[ProposedRule]
+    adds: list[ProposedRule]
     changes: list[Change]
     effect: str | None
     checks: list[Check]
