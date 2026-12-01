@@ -59,7 +59,12 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
 
       {p.changes.map((c, i) => <ChangeBlock key={i} change={c} />)}
 
-      {p.result === "no_change" && <p className="review-none">The AI found no rule change in this bulletin.</p>}
+      {p.result === "no_change" && (p.existing.length > 0 ? (
+        <section className="change">
+          <span className="change-kind">{p.existing.length === 1 ? "This rule already exists" : "These rules already exist"}</span>
+          <h2>{p.existing.map((text) => <span key={text} className="part">{text}</span>)}</h2>
+        </section>
+      ) : <p className="review-none">No rule change found in this bulletin.</p>)}
       {p.message && (
         <div className="card warn review-section">
           <strong>{isChange ? "Not covered by these rules" : "Needs a new rule type"}</strong>

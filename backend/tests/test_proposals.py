@@ -296,6 +296,20 @@ def test_no_change_and_new_type_can_only_be_closed(db: Path) -> None:
             decide(client, proposal_id, action="reject")
 
 
+def test_a_rule_that_already_exists_is_named(db: Path, correct: str) -> None:
+    answers = [answer(), answer(), correct]
+    with start(db, model=lambda _: answers.pop()) as client:
+        decide(client, upload(client))
+        # Pasted: no markup, other line breaks.
+        again = get(client, f"proposals/{upload(client, text=BULLETIN.replace('*', '').replace('. ', '.  '))}")
+        assert (again["result"], again["existing"]) == (
+            "no_change",
+            ["T1019 on weekdays needs U2. From Sep 1, 2026.", "T1019 on weekends needs U3. From Sep 1, 2026."],
+        )
+        other = get(client, f"proposals/{upload(client, text='Our phone number has changed.')}")
+        assert (other["result"], other["existing"]) == ("no_change", [])
+
+
 def test_a_wrong_answer_is_shown_and_cannot_be_approved(db: Path, correct: str) -> None:
     wrong = json.loads(correct)
     wrong["adds"][0] |= {"settings": {"days": []}, "quote": "not there"}
@@ -602,17 +616,20 @@ def test_demo_start_restart_and_reset(tmp_path: Path, monkeypatch: pytest.Monkey
     def version(client: TestClient) -> Any:
         return get(client, "payers/PY02")["rule_set_version"]
 
-    first = run("--demo", "PY02", "1")
+    first = run("--demo")
     assert version(first) == 1
+    assert [get(first, f"payers/{p}")["rule_set_version"] for p in ("PY01", "PY02", "PY03")] == [1, 1, 2]
+    ids = [d["id"] for p in ("PY01", "PY02") for d in get(first, f"payers/{p}")["documents"]]
+    assert ids == ["PY01_northwind_provider_manual", "PY02_harbor_provider_manual"]
     proposal_id = upload(first)
     decide(first, proposal_id)
     change(first, "C020537", modifier="U2")
-    again = run("--demo", "PY02", "1")
+    again = run("--demo")
     assert version(again) == 2 and get(again, "claims/C020537")["edits"]
-    reset = run("--demo", "PY02", "1", "--reset")
+    reset = run("--demo", "--reset")
     assert version(reset) == 1 and get(reset, "proposals") == [] and not get(reset, "claims/C020537")["edits"]
     assert not Path("claims.db").exists() and disk(Path("claims.db")) == before
-    for args in (["--demo", "PY99", "1"], ["--demo", "../rules/PY02", "1"], ["--demo", "PY02", "9"], ["--reset"]):
+    for args in (["--demo", "PY02"], ["--reset"]):
         with pytest.raises(SystemExit):
             run(*args)
 

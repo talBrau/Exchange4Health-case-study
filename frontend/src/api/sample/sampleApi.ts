@@ -39,6 +39,7 @@ function harborProposal(): Proposal {
         { rule_id: "PY02-D04-2", kind: "stays", text: "U2 stays on weekdays.", effective_from: "2026-09-01", effective_to: null },
       ],
     }],
+    existing: [],
     effect: null,
     checks: [],
     affected: null,

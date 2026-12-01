@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from claimcheck.domain import RuleSet, SourceDocument
+from claimcheck.domain import DocumentKind, RuleSet, SourceDocument
 
 
 @dataclass(frozen=True)
@@ -45,6 +45,15 @@ class RuleFiles:
         path = self.documents / f"{document.document_id}.md"
         path.write_text(document.text, encoding="utf-8", newline="")
 
+    def without_bulletins(self) -> None:
+        """Every payer back to before the first version that cites a bulletin. A rule learned from denials stays."""
+        for path in self.rules.glob("*/payer.yaml"):
+            bulletins = {d["id"] for d in _read(path)["documents"] if d["kind"] == DocumentKind.BULLETIN}
+            versions = {int(p.stem.removeprefix("v")): _read(p)["rules"] for p in path.parent.glob("v*.yaml")}
+            citing = [n for n, rules in versions.items() if any(_cited(r) in bulletins for r in rules)]
+            if citing:
+                self.go_back(path.parent.name, min(citing) - 1)
+
     def go_back(self, payer_id: str, version: int) -> None:
         """Removes the payer's later versions, and the documents only they cite."""
         folder = self.rules / payer_id
@@ -62,6 +71,11 @@ class RuleFiles:
         _write(folder / "payer.yaml", payer)
         for document_id in removed - kept:
             (self.documents / f"{document_id}.md").unlink()
+
+
+def _cited(rule: dict[str, Any]) -> str | None:
+    cited: str | None = rule["source"].get("document_id")
+    return cited
 
 
 def _read(path: Path) -> dict[str, Any]:

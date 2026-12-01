@@ -215,6 +215,14 @@ describe("proposal review, what the approver must see", () => {
     await withProposal(() => ({ result: "no_change", changes: [], affected: null, effect: null, can_approve: false }));
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(screen.getByText(/No rule change found/)).toBeTruthy();
+  });
+
+  it("says which rule already exists", async () => {
+    await withProposal(() => ({ result: "no_change", changes: [], affected: null, effect: null, can_approve: false, existing: ["T1019 needs U2."] }));
+    expect(screen.getByText("This rule already exists")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "T1019 needs U2." })).toBeTruthy();
+    expect(screen.queryByText(/No rule change found/)).toBeNull();
   });
 });
 

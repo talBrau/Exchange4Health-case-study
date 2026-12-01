@@ -18,7 +18,7 @@ from claimcheck.domain import DocumentKind, ProposalResult, ProposalStatus, Rule
 from claimcheck.rules import PayerRules, RuleError, RuleFiles, settings_problems
 from claimcheck.rules.wording import finding_title, rule_text
 from claimcheck.service import shapes
-from claimcheck.service.changes import changes, effect
+from claimcheck.service.changes import changes, effect, existing
 from claimcheck.service.claims import ClaimService, RuleChange
 from claimcheck.service.errors import ServiceError, not_found
 from claimcheck.service.payers import PayerService
@@ -243,6 +243,7 @@ class ProposalService:
         return {
             "quotes": [r.source.quote for r in proposal.adds] + [e.quote for e in proposal.ends] + _unsupported(stored),
             "changes": changes(proposal, base),
+            "existing": existing(stored.document, base) if proposal.result == ProposalResult.NO_CHANGE else [],
             "ends": [_rule(r) for r in apply(proposal, base).rules if r.rule_id in ended],
             "adds": [_rule(r) for r in proposal.adds],
             "effect": None if affected is None else effect([shapes.AffectedClaim.model_validate(a) for a in affected]),

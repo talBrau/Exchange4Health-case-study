@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from claimcheck.authoring.checks import apply, overlap, uncovered
-from claimcheck.domain import Rule, RuleEnd, RuleProposal, RuleSet
+from claimcheck.domain import Rule, RuleEnd, RuleProposal, RuleSet, SourceDocument
 from claimcheck.rules import settings_problems
 from claimcheck.rules import wording as w
 from claimcheck.service.shapes import AffectedClaim, Change, ChangePart
@@ -58,6 +58,18 @@ def changes(proposal: RuleProposal, current: RuleSet) -> list[Change]:
             )
         )
     return shown
+
+
+def existing(document: SourceDocument, current: RuleSet) -> list[str]:
+    """Rules the payer already has whose source sentence is in the document. Markup and line breaks may differ:
+    a bulletin is often pasted."""
+    text = _plain(document.text)
+    rules = [r for r in current.rules if r.source.quote and not r.effective_to and _plain(r.source.quote) in text]
+    return [w.needs(r) + (f" From {w.day(r.effective_from)}." if r.effective_from else "") for r in rules]
+
+
+def _plain(text: str) -> str:
+    return " ".join(text.replace("*", "").split())
 
 
 def effect(affected: list[AffectedClaim]) -> str:

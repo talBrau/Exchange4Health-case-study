@@ -153,6 +153,7 @@ To highlight a source, find `source.quote` in `text` (exact match).
                         {"rule_id": "PY02-D04-2", "kind": "stays", "text": "U2 stays on weekdays.",
                          "effective_from": "2026-09-01", "effective_to": null}],
               "one_date": true, "effective_from": "2026-09-01", "gaps": []}],
+ "existing": [],
  "effect": "16 open claims. 11 become ready, 5 have another problem.",
  "quotes": ["from dates of service on **1 September 2026**, ..."],
  "ends": [{"id": "PY02-D04-1", "denial_code": "D04", "settings": {"service": "T1019", "modifier": "U2", "when": "always"},
@@ -168,6 +169,7 @@ To highlight a source, find `source.quote` in `text` (exact match).
   - `one_date`: the ended rules stop the day before all added rules start, so `effective_from` is the one date (`null`: always). If not, use each part's dates.
   - `gaps`: claims or days an ended rule covered and no rule covers any more, as sentences. Must be shown. Never block: it can be meant. Nothing here for a rule ended without a replacement, which its sentence says.
 - `ends`, `adds`: the rules it ends (with their new last day) and adds. `quote`: the text the rule comes from; `null` for a rule learned from denials.
+- `existing`: on a `no_change`, the rules the payer already has whose source sentence is in this document, as sentences. Empty: none found.
 - `effect`: counts from the re-check, as a sentence; `null` when `affected` is.
 - `checks`: `schema_valid`, `quote_found`, `no_conflict`, `up_to_date` (the rules are still the ones the AI was given), and `no_gap` and `priority_known`, which never fail but may have a message that must be shown (`gaps` says all `no_gap` does, and more).
 - `affected`: open claims whose codes or suggested fixes would change, biller edits included. Submitted claims never change. `null` when it cannot be computed (`schema_valid`, `no_conflict` or `up_to_date` failed). Computing it changes nothing.

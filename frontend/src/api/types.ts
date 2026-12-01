@@ -256,6 +256,7 @@ export interface Proposal {
   ends: ProposedRule[];
   adds: ProposedRule[];
   changes: ProposalChange[];
+  existing: string[];
   effect: string | null;
   checks: Check[];
   affected: AffectedClaim[] | null;
