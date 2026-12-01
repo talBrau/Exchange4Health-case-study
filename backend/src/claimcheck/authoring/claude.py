@@ -1,4 +1,4 @@
-"""The real model. Nothing else in the package uses the network."""
+"""The real model for the reader. Only this and `assistant/claude.py` use the network."""
 
 import os
 

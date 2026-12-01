@@ -10,7 +10,8 @@ Stack: Python, Pydantic, SQLite, FastAPI, React.
 | `rules` | Load and validate YAML, rules active on a date | YAML → `RuleSet`; `RuleFiles` writes the copy with an approved version |
 | `engine` | Context, rule types, checker, ledger | claims + `RuleSet` → `CheckResult` |
 | `fixes` | Suggest a correction | findings + context → `Suggestion` |
-| `authoring` | **The only AI part** | document → `RuleProposal` |
+| `authoring` | AI: reads a document, proposes rules | document → `RuleProposal` |
+| `assistant` | AI: answers the billing team's questions from read-only lookups | question → answer, sources |
 | `evaluation` | Backtest, metrics | results → report, `predictions.csv` |
 | `service` | What the screens can do: list, edit, suggestions, submit, payers, proposals | entities + biller's work → JSON shapes |
 | `api` | HTTP endpoints for the screens, routes only | |
@@ -88,6 +89,11 @@ The model is a plain function, so tests pass a fake one. `evaluation/reader.py` 
 1. `POST /bulletins`: the model reads in a thread, `ProposalStore` saves document, answer and proposal together.
 2. `ProposalService` shows it: the same checks again on every look, the changes in sentences (`changes.py`), and `ClaimService.preview`, which checks all claims with the new rules and changes nothing.
 3. Approve: new folder with the new version → normal loader → preview → decision in SQLite (the switch) → memory. See `decisions.md` 53.
+
+## Assistant
+1. `POST /assistant` (`api/assistant.py`): the conversation, sent by the browser, and the claim that is open.
+2. Model call in a thread → lookups it asks for, on the loop → again, at most 6 rounds and 2 minutes. `Reads` is all it has: nine functions of the services that only read.
+3. Code counts and adds up, and makes the sources and links. See `decisions.md` 80 to 86, results in `assistant_eval.md`.
 
 ## Ingestion
 Adapter → normalizer → validator → dedupe → repository. Drop only rows identical after normalizing; same ID with different content sets aside every copy. Payer aliases come from `backend/config/payers.yaml`. Unreadable rows go to the import report (no screen).

@@ -60,6 +60,7 @@ class ClaimService:
     ) -> None:
         self._originals = {c.claim_id: c for c in claims}
         self._outcomes = {o.claim_id: o for o in outcomes}
+        self._authorizations = authorizations
         self._records = Records(visits, authorizations)
         self._checker = Checker(self._records, rule_sets)
         self._payers = payers
@@ -96,6 +97,27 @@ class ClaimService:
             page_size=filters.page_size,
             counts=counts,
         )
+
+    def rows(self) -> list[shapes.ClaimRow]:
+        """Every claim, past ones too, in submission order."""
+        return [self._row(c) for c in sorted(self._now.claims.values(), key=lambda c: (c.submitted_date, c.claim_id))]
+
+    def authorizations(self) -> list[Authorization]:
+        return self._authorizations
+
+    def units_left(self, authorization: Authorization, claim_id: str | None = None) -> int:
+        """After every claim paid or expected to be paid, or only those before `claim_id`, in submission order."""
+        claim = self._find(claim_id) if claim_id else None
+        if claim and claim.auth_id == authorization.auth_id and (shown := self._authorization(claim)):
+            return shown.units_left
+        ledger = Ledger()
+        for other in sorted(self._now.claims.values(), key=submission_order):
+            if other.claim_id == claim_id:
+                break
+            outcome, result = self._outcomes.get(other.claim_id), self._now.results.get(other.claim_id)
+            status = outcome.status if outcome else result and result.predicted_status
+            ledger.record(other, paid=status == ClaimStatus.PAID)
+        return authorization.units_authorized - ledger.units_used(authorization.auth_id)
 
     def detail(self, claim_id: str) -> shapes.ClaimDetail:
         claim = self._find(claim_id)

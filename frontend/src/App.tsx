@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Assistant } from "./assistant/Assistant";
 import { Icon } from "./components/Icon";
 import { useApi } from "./lib/api";
 import { useLoad } from "./lib/useLoad";
@@ -22,6 +23,7 @@ export function App() {
           <Route path="*" element={<div className="page"><h1 className="page-title">Not found</h1></div>} />
         </Routes>
       </main>
+      <Assistant />
     </div>
   );
 }
