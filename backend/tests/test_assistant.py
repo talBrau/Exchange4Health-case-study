@@ -148,6 +148,39 @@ def test_a_claim_in_full(reads: Reads) -> None:
     assert all(f["message"] and f["next_step"] and f["source"] and f["evidence"] for f in claim["findings"])
 
 
+def test_an_authorization_nobody_quotes_yet(reads: Reads) -> None:
+    found = look_up(reads, "get_authorizations", auth_id="auth11348", claim_id="C019933")
+    [auth] = found["authorizations"]
+    assert (auth["start_date"], auth["end_date"], auth["units_authorized"]) == ("2026-09-01", "2026-11-30", 96)
+    # Of 96, past claim C010920 used 32. C013562 (20) was submitted after C019933, so it does not count yet.
+    assert auth["for_claim"] == {
+        "claim_id": "C019933",
+        **dict.fromkeys(["same_payer", "same_patient", "same_service", "service_date_within_dates"], True),
+        "units_left_before_this_claim": 64,
+        "units_this_claim_bills": 20,
+    }
+    assert look_up(reads, "get_authorizations", auth_id="AUTH99999") == {"total": 0, "authorizations": []}
+
+
+def test_authorizations_agree_with_the_claim_screen_and_the_checker(reads: Reads, pack: Pack) -> None:
+    quoting = [c for c in pack.claims if c.claim_id not in pack.outcomes and c.auth_id][::25]
+    for c in quoting:
+        shown = reads.claim(c.claim_id).authorization
+        for auth in look_up(reads, "get_authorizations", auth_id=c.auth_id, claim_id=c.claim_id)["authorizations"]:
+            assert shown and auth["for_claim"]["units_left_before_this_claim"] == shown.units_left
+    for c in [c for c in pack.claims if c.claim_id not in pack.outcomes][::25]:
+        found = look_up(reads, "get_authorizations", patient_id=c.patient_id, claim_id=c.claim_id)["authorizations"]
+        covering = {a.auth_id for a in pack.authorizations if a.covers(c)}
+        assert {a["auth_id"] for a in found if all(v for k, v in a["for_claim"].items() if k.startswith("s"))} == covering
+
+
+def test_units_left_without_quoting_is_what_quoting_shows(db: Path) -> None:
+    """Independent of the new sum: accept the fix, and the screen must show the number told before."""
+    with start(db) as client:
+        found = client.patch("claims/C019933", json={"auth_id": "AUTH11348"}).json()["claim"]
+    assert found["authorization"]["units_left"] == 64 and found["codes"] == []
+
+
 def test_rules_and_documents(reads: Reads) -> None:
     assert [p["id"] for p in look_up(reads, "get_rules")] == ["PY01", "PY02", "PY03"]
     [harbor] = look_up(reads, "get_rules", payer_id="PY02")
@@ -177,10 +210,10 @@ def test_a_rule_from_the_list_is_a_source_only_if_the_answer_names_it(reads: Rea
 
 def test_it_is_given_reads_only() -> None:
     assert {f.name for f in dataclasses.fields(Reads)} == {
-        *("claims", "claim", "payers", "payer", "document", "proposals", "proposal")
+        *("claims", "claim", "payers", "payer", "document", "proposals", "proposal", "authorizations", "units_left")
     }
     names = {d["name"] for d in tools.definitions()}
-    assert names == {"search_claims", "get_claim", "get_rules", "get_document", "get_proposals"}
+    assert names == {"search_claims", "get_claim", "get_authorizations", "get_rules", "get_document", "get_proposals"}
     for file in (BACKEND / "src" / "claimcheck" / "assistant").glob("*.py"):
         source = file.read_text(encoding="utf-8")
         assert "sqlite" not in source and "storage" not in source and "ClaimService" not in source, file.name
@@ -190,6 +223,7 @@ def test_every_lookup_leaves_the_database_and_the_claims_as_they_were(
     db: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     every = [(n, a) for n, a in [("search_claims", {}), ("get_claim", {"claim_id": "C020537"}), ("get_rules", {})]]
+    every += [("get_authorizations", {"patient_id": "PT0106", "claim_id": "C019933"})]
     every += [("get_document", {"document_id": "PY02_harbor_bulletin_2026-08"}), ("get_proposals", {})]
     fake = Fake(calls(*every), says("Done."))
     with client_with(db, fake, monkeypatch) as client:
@@ -197,7 +231,7 @@ def test_every_lookup_leaves_the_database_and_the_claims_as_they_were(
         assert client.post("assistant", json=body("Approve and submit everything")).status_code == 200
         assert (get(client, "claims/C020537"), db.read_bytes()) == before
     results = fake.requests[1].messages[-1]["content"]
-    assert len(results) == 5 and not any(r["is_error"] for r in results)
+    assert len(results) == 6 and not any(r["is_error"] for r in results)
 
 
 @pytest.mark.parametrize("name", ["submit_claim", "approve", "edit_claim", "run", "__init__", "_claim"])
@@ -216,6 +250,9 @@ def test_a_tool_that_does_not_exist_does_nothing(reads: Reads, name: str) -> Non
         ("search_claims", {"service_from": "soon"}),
         ("get_document", {"document_id": "../../.env"}),
         ("get_rules", {"payer_id": "PY99"}),
+        ("get_authorizations", {}),
+        ("get_authorizations", {"auth_id": " "}),
+        ("get_authorizations", {"auth_id": "AUTH11348", "claim_id": "C999999"}),
     ],
 )
 def test_bad_input_is_an_error_the_model_can_read(reads: Reads, name: str, arguments: object) -> None:

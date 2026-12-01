@@ -112,7 +112,7 @@ export function Assistant() {
                 <p className="assistant-sources">
                   <span>Sources</span>
                   {m.answer.sources.map((s) =>
-                    s.kind === "search"
+                    s.kind === "search" || s.kind === "authorization"
                       ? <span key={s.kind + s.id}>{s.label}</span>
                       : <RefLink key={s.kind + s.id} to={s} onFollow={onFollow} />,
                   )}

@@ -21,6 +21,8 @@ def reads(claims: ClaimService, payers: PayerService, proposals: ProposalService
     return Reads(
         claims=claims.rows,
         claim=claims.detail,
+        authorizations=claims.authorizations,
+        units_left=claims.units_left,
         payers=payers.all,
         payer=payers.detail,
         document=payers.document,

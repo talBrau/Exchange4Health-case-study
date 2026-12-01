@@ -197,7 +197,7 @@ To highlight a source, find `source.quote` in `text` (exact match).
 ```
 - Read-only: it can look things up and nothing else. Nothing is stored; the browser sends the conversation each time.
 - `messages`: user and assistant in turn, from user to user, at most 20, each at most 8,000 characters. `claim_id`: the claim open on the screen, or `null`.
-- `sources`: what it looked at for this answer. `links`: only ids that exist. Both are made by code, not by the model. `kind`: `claim`, `rule`, `document`, `proposal`, `search`. `document_id`: the document a rule or proposal comes from.
+- `sources`: what it looked at for this answer. `links`: only ids that exist. Both are made by code, not by the model. `kind`: `claim`, `rule`, `document`, `proposal`, `authorization`, `search` (the last two have no page, so no link). `document_id`: the document a rule or proposal comes from.
 - `text` is plain text. Show it as text: "- " starts a list item, nothing else is markup.
 - Other calls work while it answers. One answer takes at most about 2 minutes.
 - 503 `no_key`, 502 `refused` / `cut_off` / `unavailable`, 504 `timeout`. 422 `invalid_request`.

@@ -71,7 +71,7 @@
 59. **`proposed_by_ai` is not written to YAML**: a rule is AI-proposed if its document was uploaded. Who changed what is in the proposal. Uploaded documents are always bulletins.
 60. **The demo is `--demo PAYER VERSION`**: own database, own copy of the rules without the later versions and the documents only they cite. `--reset` makes it again.
 
-80. **The assistant gets functions, not services** (`Reads`): five lookups over seven functions that only read. There is no tool that changes anything, so no instruction in a document or message can make it. No SQL.
+80. **The assistant gets functions, not services** (`Reads`): six lookups over nine functions that only read. There is no tool that changes anything, so no instruction in a document or message can make it. No SQL.
 81. **Code counts, adds up and groups.** A search gives totals over all matching claims and lists 20. Where the model still added numbers up, the fix was to count more in code, not only to forbid it (`assistant_eval.md`).
 82. **Sources and links are made by code**: sources from the lookups that ran, links only for ids that exist. The screen shows the answer as text, with list lines, bold and these links. No HTML or link of the model is rendered.
 83. **The conversation lives in the browser and is sent each time**, text only. Earlier lookups are not kept, so each question looks things up again and sees the claims as they are now.

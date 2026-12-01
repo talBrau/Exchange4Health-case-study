@@ -12,8 +12,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from claimcheck.domain import Authorization
 from claimcheck.service import ServiceError, shapes
 
 MAX_ROWS = 20
@@ -31,13 +32,15 @@ class Reads:
     payer: Callable[[str], shapes.PayerDetail]
     document: Callable[[str], shapes.PayerDocument]
     proposals: Callable[[str], list[shapes.ProposalSummary]]
+    authorizations: Callable[[], list[Authorization]]
+    units_left: Callable[[Authorization, str | None], int]
     proposal: Callable[[str], shapes.Proposal]
 
 
 class Ref(BaseModel):
     """Something the assistant looked at or names, for the screen to link to."""
 
-    kind: Literal["claim", "rule", "document", "proposal", "search"]
+    kind: Literal["claim", "rule", "document", "proposal", "authorization", "search"]
     id: str
     label: str
     payer_id: str | None = None
@@ -80,6 +83,21 @@ class GetClaim(Input):
     claim_id: str
 
 
+class GetAuthorizations(Input):
+    """Look up authorizations by number or by patient: payer, patient, service, dates, units approved and units left.
+    With claim_id: also whether each one covers that claim, and the units left before it, next to the units it bills."""
+
+    auth_id: str | None = None
+    patient_id: str | None = None
+    claim_id: str | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> "GetAuthorizations":
+        if not ((self.auth_id or "").strip() or (self.patient_id or "").strip()):
+            raise ValueError("give an auth_id or a patient_id")
+        return self
+
+
 class GetRules(Input):
     """The payers and their rules in plain words, with dates of service, denial code and source, and the list of
     their documents. Without payer_id: all payers."""
@@ -103,6 +121,7 @@ class GetProposals(Input):
 TOOLS: dict[str, type[Input]] = {
     "search_claims": SearchClaims,
     "get_claim": GetClaim,
+    "get_authorizations": GetAuthorizations,
     "get_rules": GetRules,
     "get_document": GetDocument,
     "get_proposals": GetProposals,
@@ -152,6 +171,8 @@ class Lookups:
                 return self._search(search)
             case GetClaim(claim_id=claim_id):
                 return self._claim(claim_id.strip().upper())
+            case GetAuthorizations() as wanted:
+                return self._authorizations(wanted)
             case GetRules(payer_id=payer_id):
                 return [self._payer(i) for i in ([payer_id] if payer_id else [p.id for p in self._reads.payers()])]
             case GetDocument(document_id=document_id):
@@ -198,6 +219,34 @@ class Lookups:
         result["verified_minutes"] = sum(_minutes(v) for v in claim.visits if v.status == "verified")
         result["days_from_service_to_submission"] = (claim.submitted_date - claim.service_date).days
         return result
+
+    def _authorizations(self, wanted: GetAuthorizations) -> object:
+        ids = [(i or "").strip().upper() for i in (wanted.auth_id, wanted.patient_id, wanted.claim_id)]
+        auth_id, patient_id, claim_id = ids
+        found = [
+            a
+            for a in self._reads.authorizations()
+            if auth_id in ("", a.auth_id) and patient_id in ("", a.patient_id)
+        ]
+        claim = self._reads.claim(claim_id) if claim_id else None
+        if claim:
+            self._saw(_claim_ref(claim))
+        shown = []
+        for a in found[:MAX_ROWS]:
+            self._saw(Ref(kind="authorization", id=a.auth_id, label=a.auth_id, payer_id=a.payer_id))
+            row = a.model_dump(mode="json") | {"units_left_after_all_claims": self._reads.units_left(a, None)}
+            if claim:
+                row["for_claim"] = {
+                    "claim_id": claim.id,
+                    "same_payer": a.payer_id == claim.payer.id,
+                    "same_patient": a.patient_id == claim.patient_id,
+                    "same_service": a.service_code == claim.service,
+                    "service_date_within_dates": a.start_date <= claim.service_date <= a.end_date,
+                    "units_left_before_this_claim": self._reads.units_left(a, claim.id),
+                    "units_this_claim_bills": claim.units,
+                }
+            shown.append(row)
+        return {"total": len(found), "authorizations": shown}
 
     def _payer(self, payer_id: str) -> object:
         payer = self._reads.payer(payer_id)

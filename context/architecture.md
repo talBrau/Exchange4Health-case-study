@@ -92,7 +92,7 @@ The model is a plain function, so tests pass a fake one. `evaluation/reader.py` 
 
 ## Assistant
 1. `POST /assistant` (`api/assistant.py`): the conversation, sent by the browser, and the claim that is open.
-2. Model call in a thread → lookups it asks for, on the loop → again, at most 6 rounds and 2 minutes. `Reads` is all it has: seven functions of the services that only read.
+2. Model call in a thread → lookups it asks for, on the loop → again, at most 6 rounds and 2 minutes. `Reads` is all it has: nine functions of the services that only read.
 3. Code counts and adds up, and makes the sources and links. See `decisions.md` 80 to 86, results in `assistant_eval.md`.
 
 ## Ingestion

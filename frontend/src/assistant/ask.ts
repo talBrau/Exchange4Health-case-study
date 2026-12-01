@@ -2,7 +2,7 @@ import { call } from "../api/http";
 
 // `POST /assistant` in context/api.md.
 export interface Ref {
-  kind: "claim" | "rule" | "document" | "proposal" | "search";
+  kind: "claim" | "rule" | "document" | "proposal" | "authorization" | "search";
   id: string;
   label: string;
   payer_id: string | null;
