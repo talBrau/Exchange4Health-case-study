@@ -11,8 +11,8 @@ import type {
   PayerDocument,
   PayerSummary,
   Proposal,
+  ProposalEdit,
   ProposalSummary,
-  RuleEdit,
   SuggestionAction,
 } from "./types";
 
@@ -32,7 +32,7 @@ export interface Api {
   addBulletin(bulletin: NewBulletin): Promise<{ proposal_id: string }>;
   listPendingProposals(): Promise<ProposalSummary[]>;
   getProposal(id: string): Promise<Proposal>;
-  editProposal(id: string, adds: RuleEdit[]): Promise<Proposal>;
+  editProposal(id: string, changes: ProposalEdit): Promise<Proposal>;
   decide(id: string, decision: Decision): Promise<DecisionResult>;
 }
 

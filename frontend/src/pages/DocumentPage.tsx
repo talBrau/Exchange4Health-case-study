@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { AiBadge, KindBadge, PendingBadge } from "../components/Badges";
+import { AiBadge, KindBadge, ProposalBadge } from "../components/Badges";
 import { DocumentText } from "../components/DocumentText";
 import { Icon } from "../components/Icon";
 import { Loaded } from "../components/States";
@@ -36,10 +36,10 @@ export function DocumentPage() {
               <div className="split">
                 <DocumentText text={d.text} quotes={quote} />
                 <aside className="aside" aria-label="Rules from this document">
-                  {d.proposal_id && (
+                  {d.proposal && (
                     <div className="card row-actions" style={{ justifyContent: "space-between" }}>
-                      <PendingBadge />
-                      <Link className="btn" to={`/proposals/${d.proposal_id}`}>Review</Link>
+                      <ProposalBadge {...d.proposal} />
+                      <Link className="btn" to={`/proposals/${d.proposal.id}`}>{d.proposal.status === "pending" ? "Review" : "Proposal"}</Link>
                     </div>
                   )}
                   <h2 className="section-label" style={{ margin: 0 }}>Rules</h2>
