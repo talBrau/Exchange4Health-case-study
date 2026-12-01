@@ -11,9 +11,14 @@ from claimcheck.engine.rule_types.base import Breach, Fix, RuleType, Settings
 
 StrictPositive = Annotated[int, Field(strict=True, gt=0)]
 
+UNITS_PER_DAY = 96
+"""24 hours of 15-minute units: no limit above it makes sense."""
+
 
 class FilingLimitSettings(Settings):
-    days: StrictPositive = Field(description="Calendar days after the date of service. The last day is on time.")
+    days: StrictPositive = Field(
+        le=3650, description="Calendar days after the date of service. The last day is on time."
+    )
 
 
 class FilingLimit(RuleType[FilingLimitSettings]):
@@ -77,7 +82,7 @@ class ModifierRequired(RuleType[ModifierSettings]):
 
 
 class UnitsMultipleOfSettings(Settings):
-    multiple: StrictPositive = Field(description="In 15-minute units: half hours is 2.")
+    multiple: StrictPositive = Field(le=UNITS_PER_DAY, description="In 15-minute units: half hours is 2.")
 
 
 class UnitsMultipleOf(RuleType[UnitsMultipleOfSettings]):

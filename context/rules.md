@@ -67,7 +67,7 @@ One file per version, each a complete rule set: `config/rules/<payer>/v<n>.yaml`
 - Given v1 and the bulletin, it should produce v2: same rules ended, same rules added.
 - Summit v2 is not a test of reading: no document has D10. Its handbook should give v1 and nothing more.
 
-Compared in two ways: by type, settings and dates (not rule ids or wording of quotes), and by running both rule sets on all claims and listing the claims whose findings differ. The AI is given `rule_types.md` and never sees our rules for the same document. `uv run evaluate-reader`, from `backend/`. It also reads three invented documents, see `decisions.md` 40.
+Compared in two ways: by type, settings and dates (not rule ids or wording of quotes), and by running both rule sets on all claims and listing the claims whose findings differ. The AI is given `rule_types.md` and never sees our rules for the same document. `uv run evaluate-reader`, from `backend/`. It also reads six invented documents, see `decisions.md` 40.
 
 ## How a rule changes
 1. A document is added.

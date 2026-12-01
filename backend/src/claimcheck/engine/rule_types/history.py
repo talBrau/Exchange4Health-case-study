@@ -5,11 +5,13 @@ from pydantic import Field
 from claimcheck.domain import Claim, DenialCode, FrequencyCode
 from claimcheck.engine.context import CheckContext
 from claimcheck.engine.rule_types.base import Breach, NoSettings, RuleType, Settings
-from claimcheck.engine.rule_types.billing import StrictPositive
+from claimcheck.engine.rule_types.billing import UNITS_PER_DAY, StrictPositive
 
 
 class DailyMaxSettings(Settings):
-    max_units: StrictPositive = Field(description="Units per patient per day, all services combined.")
+    max_units: StrictPositive = Field(
+        le=UNITS_PER_DAY, description="Units per patient per day, all services combined."
+    )
 
 
 class DailyMaxUnits(RuleType[DailyMaxSettings]):

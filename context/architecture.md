@@ -78,7 +78,7 @@ classDiagram
 1. Request: instructions + rule types, the payer's current rules (no quotes), the document as a separate block.
 2. Model → draft: rules to add, rules to end, requirements no type fits. Each with a quote.
 3. Code builds the `RuleProposal` (ids, denial codes, result). An unreadable answer gives no proposal, and says why.
-4. Checks, reusing `rules` validation on the rule set the proposal would give: `schema_valid`, `quote_found`, `no_conflict`.
+4. Checks, reusing `rules` validation on the rule set the proposal would give: `schema_valid`, `quote_found`, `no_conflict`. Two notes that never block: `no_gap` (days a replaced rule covered and its replacements do not) and `priority_known` (a code new to the payer, put last by `apply`).
 5. Out: a pending proposal with its checks and the raw answer. `apply` computes the new rule set; nothing is saved or activated.
 
 The model is a plain function, so tests pass a fake one. `evaluation/reader.py` compares readings with the handwritten rules.

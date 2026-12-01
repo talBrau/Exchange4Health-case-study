@@ -31,6 +31,8 @@ class ReaderCase:
     expected: RuleSet
     """The answer key: never given to the reader."""
     expected_result: ProposalResult
+    expected_message: bool = False
+    """Part of the document, or all of it, fits no rule type."""
 
 
 @dataclass(frozen=True)
@@ -73,7 +75,19 @@ def invented_cases(path: Path) -> list[ReaderCase]:
             title=entry["title"],
             text=entry["text"],
         )
-        cases.append(ReaderCase(entry["name"], document, current, current, ProposalResult(entry["expected"])))
+        expected = current.model_copy(
+            update={"rules": [Rule.model_validate(r) for r in entry.get("expected_rules", entry["rules"])]}
+        )
+        cases.append(
+            ReaderCase(
+                entry["name"],
+                document,
+                current,
+                expected,
+                ProposalResult(entry["expected"]),
+                entry.get("message", False),
+            )
+        )
     return cases
 
 
@@ -95,7 +109,9 @@ def compare(reading: Reading, case: ReaderCase, claims: list[Claim], data: Inges
         return Verdict(["no proposal", *differences], None)
     if proposal.result != case.expected_result:
         differences.append(f"result: {proposal.result}, expected {case.expected_result}")
-    if proposal.message and case.expected_result != ProposalResult.NEW_TYPE_NEEDED:
+    if case.expected_message and not proposal.message:
+        differences.append("does not say that a rule type is missing")
+    if proposal.message and not case.expected_message:
         differences.append(f"says a rule type is missing: {proposal.message}")
     proposed = apply(proposal, case.current)
     got, expected = ([describe_rule(r) for r in rules] for rules in (proposed.rules, case.expected.rules))
@@ -115,9 +131,6 @@ def changed_claims(
     records = Records(data.visits, data.authorizations)
     found = []
     for rule_set in (proposed, expected):
-        # A code the payer's order lacks is a failed check; it must not stop the comparison.
-        codes = {r.denial_code for r in rule_set.rules} - set(rule_set.priority)
-        rule_set = rule_set.model_copy(update={"priority": [*rule_set.priority, *sorted(codes)]})
         results = Checker(records, [rule_set]).check_all(claims, outcomes)
         found.append({i: {(f.rule.type, f.rule.denial_code) for f in r.findings} for i, r in results.items()})
     return [claim_id for claim_id in found[0] if found[0][claim_id] != found[1][claim_id]]
@@ -137,6 +150,7 @@ def evaluate(cases: list[ReaderCase], model: Model, data: Ingested) -> str:
         same += verdict.same
         lines += ["**SAME** as the answer key." if verdict.same else "**DIFFERENT** from the answer key:"]
         lines += [f"- {d}" for d in verdict.differences]
+        lines += [f"- note, {c.name}: {c.message}" for c in reading.checks if c.ok and c.message]
         if verdict.changed_claims is not None:
             ids = verdict.changed_claims
             shown = f": {', '.join(ids[:10])}{' …' if len(ids) > 10 else ''}" if ids else ""

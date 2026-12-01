@@ -25,5 +25,6 @@ The assessors were not asked; we assume and document. Evidence is from past clai
 | 19 | New units change the billed amount at the same rate | data README: amount is units times a rate per service |
 | 20 | A rule read from a document has the denial code the payer's rules of that type already have, or else the type's usual one | no payer document names a code. A person sees it before approving |
 | 21 | A document that mentions requirements kept elsewhere (Summit 9.5) states no rule itself | the contract is not in the pack; the answer key has no such rule |
+| 22 | A denial code new to a payer comes last in its priority order | **untested**: documents do not say and there are no past claims with it. The approver is told |
 
 Results of the real engine on those 3,038 claims: `backtest.md`. The same 2,983 match as in the draft, and the Harbor D02 claim is now explained.

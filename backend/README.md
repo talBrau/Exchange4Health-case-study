@@ -34,7 +34,7 @@ Options: `--data`, `--payers`, `--db`.
 
 ## AI reader
 
-`evaluate-reader` is the only command that uses the network: 8 calls to Claude, with the key from the environment variable
+`evaluate-reader` is the only command that uses the network: 11 calls to Claude, with the key from the environment variable
 `ANTHROPIC_API_KEY`, e.g. from a `.env` file (gitignored): `uv run --env-file .env evaluate-reader`. Without it, it prints NOT RUN and no score. It prints how each reading differs from the handwritten
 rules, in rules and in claims, with the raw answer. Tests use a fake model and need no key.
 
