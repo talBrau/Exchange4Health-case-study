@@ -170,7 +170,7 @@ export interface RuleSetVersion {
   version: number;
   adds: Rule[];
   ends: Rule[];
-  approval: { proposal_id: string; at: string; edited: boolean } | null;
+  approval: { proposal_id: string; at: string } | null;
 }
 
 export interface PayerDetail {
@@ -219,43 +219,29 @@ export interface AffectedClaim {
   fix_after: string[];
 }
 
-// A value a person changed from what the AI wrote.
-export interface ProposalFieldEdit {
-  field: string;
-  original: string | null;
-  current: string | null;
-}
-
-export interface SettingSchema {
-  type?: string;
-  enum?: string[];
-  maximum?: number;
-  description?: string;
-}
-
-export interface ProposedEnd {
-  id: string;
-  denial_code: string | null;
-  text: string;
-  quote: string;
-  effective_to: string;
-  current_effective_to: string | null;
-  edits: ProposalFieldEdit[];
-  notes: string[];
-}
-
 export interface ProposedRule {
   id: string;
   denial_code: string;
-  text: string;
-  quote: string;
-  type: string;
   settings: Record<string, unknown>;
-  settings_schema: Record<string, SettingSchema>;
   effective_from: string | null;
   effective_to: string | null;
-  edits: ProposalFieldEdit[];
-  notes: string[];
+  quote: string | null;
+}
+
+export interface ChangePart {
+  rule_id: string;
+  kind: "new" | "stays" | "ended";
+  text: string;
+  effective_from: string | null;
+  effective_to: string | null;
+}
+
+// One subject of a proposal, as a person reads it.
+export interface ProposalChange {
+  parts: ChangePart[];
+  one_date: boolean;
+  effective_from: string | null;
+  gaps: string[];
 }
 
 export interface Proposal {
@@ -266,22 +252,18 @@ export interface Proposal {
   result: ProposalResult;
   summary: string;
   message: string | null;
-  unsupported_quotes: string[];
-  ends: ProposedEnd[];
+  quotes: string[];
+  ends: ProposedRule[];
   adds: ProposedRule[];
+  changes: ProposalChange[];
+  existing: string[];
   checks: Check[];
   affected: AffectedClaim[] | null;
   can_approve: boolean;
-  revision: number;
-  decision: { at: string; reason: string | null; edited: boolean; rule_set_version: number | null } | null;
+  decision: { at: string; rule_set_version: number | null } | null;
 }
 
-export interface ProposalEdit {
-  adds?: { id: string; settings: Record<string, unknown>; effective_from: string | null; effective_to: string | null }[];
-  ends?: { id: string; effective_to: string }[];
-}
-
-export type Decision = { action: "approve"; revision: number } | { action: "reject"; reason: string };
+export type Decision = { action: "approve" } | { action: "reject" };
 
 export interface DecisionResult {
   proposal: Proposal;

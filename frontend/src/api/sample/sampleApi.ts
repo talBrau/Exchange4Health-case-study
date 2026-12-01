@@ -15,16 +15,12 @@ const payers = [
   { id: "PY03", name: "Summit Care Partners" },
 ];
 
-const MODIFIER_SCHEMA = {
-  service: { type: "string", enum: ["T1019", "T1005", "S5125"], description: "The service code the modifier applies to." },
-  modifier: { type: "string", description: "Two characters." },
-  when: { type: "string", enum: ["always", "weekday", "weekend"], description: "Which dates of service." },
-};
-
 const HARBOR_BULLETIN = "PY02_harbor_bulletin_2026-08";
 
+const asProposed = ({ id, denial_code, settings, effective_from, effective_to, source }: Rule) =>
+  ({ id, denial_code, settings, effective_from, effective_to, quote: source.kind === "document" ? source.quote : null });
+
 function harborProposal(): Proposal {
-  const rule = baseRules.find((r) => r.id === "PY02-D04-1")!;
   return {
     id: "P1",
     payer: { id: "PY02", name: "Harbor Medicaid Plan" },
@@ -33,25 +29,23 @@ function harborProposal(): Proposal {
     result: "rule_change",
     summary: "Ends: T1019 needs modifier U2. Adds: U2 on weekdays; U3 on weekends.",
     message: null,
-    unsupported_quotes: [],
-    ends: [{
-      id: rule.id, denial_code: rule.denial_code, text: rule.text, quote: quoteOf(harborBulletinAdds[1]!),
-      effective_to: "2026-08-31", current_effective_to: null, edits: [], notes: [],
+    quotes: harborBulletinAdds.map((r) => asProposed(r).quote!),
+    ends: baseRules.filter((r) => r.id === "PY02-D04-1").map((r) => ({ ...asProposed(r), effective_to: "2026-08-31" })),
+    adds: harborBulletinAdds.map(asProposed),
+    changes: [{
+      one_date: true, effective_from: "2026-09-01", gaps: [],
+      parts: [
+        { rule_id: "PY02-D04-3", kind: "new", text: "T1019 on weekends needs U3.", effective_from: "2026-09-01", effective_to: null },
+        { rule_id: "PY02-D04-2", kind: "stays", text: "U2 stays on weekdays.", effective_from: "2026-09-01", effective_to: null },
+      ],
     }],
-    adds: harborBulletinAdds.map((r) => ({
-      id: r.id, denial_code: r.denial_code, text: r.text, quote: quoteOf(r), type: r.type, settings: { ...r.settings },
-      settings_schema: MODIFIER_SCHEMA, effective_from: r.effective_from, effective_to: null, edits: [],
-      notes: ["2026-09-01 is not in the quote"],
-    })),
+    existing: [],
     checks: [],
     affected: null,
     can_approve: false,
-    revision: 0,
     decision: null,
   };
 }
-
-const quoteOf = (r: Rule) => (r.source.kind === "document" ? r.source.quote : "");
 
 // Open claims whose codes change if P1 is approved: before → after.
 const harborAffected: AffectedClaim[] = [
@@ -154,13 +148,9 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
   function recheck(p: Proposal) {
     p.document.text = documentOf(p.document.id).text;
     if (p.result !== "rule_change") return;
-    const bad = p.adds.filter((r) => !/^[A-Z0-9]{2}$/.test(String(r.settings.modifier)));
-    p.checks = [
-      { name: "schema_valid", ok: !bad.length, message: bad.map((r) => `${r.id}: setting modifier`).join("; ") || null },
-      { name: "quote_found", ok: p.adds.every((r) => p.document.text.includes(r.quote)), message: null },
-    ];
-    p.can_approve = p.status === "pending" && p.checks.every((c) => c.ok);
-    p.affected = bad.length ? null : harborAffected.filter((a) => claimById(a.claim_id).state === "open");
+    p.checks = [{ name: "schema_valid", ok: true, message: null }];
+    p.can_approve = p.status === "pending";
+    p.affected = harborAffected.filter((a) => claimById(a.claim_id).state === "open");
   }
 
   function linkOf(documentId: string) {
@@ -281,7 +271,7 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
       docs.push(doc);
       proposals.push({
         ...harborProposal(), id: `P${n}`, payer: payerRef(b.payer_id), document: { id: doc.id, title: b.title, text: b.text },
-        result: "no_change", summary: "No rule change", ends: [], adds: [],
+        result: "no_change", summary: "No rule change", changes: [], quotes: [], ends: [], adds: [],
       });
       return { proposal_id: `P${n}` };
     }, delay * 8),
@@ -295,35 +285,17 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
       return p;
     }),
 
-    editProposal: (id, { adds = [], ends = [] }) => respond(() => {
-      const p = proposalById(id);
-      for (const e of adds) {
-        const rule = p.adds.find((r) => r.id === e.id);
-        const original = harborBulletinAdds.find((r) => r.id === e.id);
-        if (!rule || !original) throw notFound(`Rule ${e.id}`);
-        Object.assign(rule, e);
-        rule.edits = Object.keys(e.settings).filter((k) => e.settings[k] !== original.settings[k])
-          .map((k) => ({ field: k, original: String(original.settings[k]), current: String(e.settings[k]) }));
-      }
-      for (const e of ends) Object.assign(p.ends.find((r) => r.id === e.id)!, e);
-      p.revision += 1;
-      recheck(p);
-      return p;
-    }),
-
     decide: (id, decision) => respond(() => {
       const p = proposalById(id);
       if (decision.action === "reject") {
         if (p.status !== "pending") throw new ApiError(409, "not_pending", "This proposal is already decided.");
         p.status = "rejected";
+        p.decision = { at: "2026-12-01T10:15:00+00:00", rule_set_version: null };
         p.can_approve = false;
         return { proposal: p, rule_set_version: ruleSetVersion[p.payer.id] ?? 1, changed_claims: [] };
       }
       if (!p.can_approve) throw new ApiError(409, "cannot_approve", "This proposal cannot be approved.");
-      for (const ended of p.ends) {
-        const rule = rules.find((r) => r.id === ended.id);
-        if (rule) rule.effective_to = ended.effective_to;
-      }
+      Object.assign(rules.find((r) => r.id === "PY02-D04-1")!, { effective_to: "2026-08-31" });
       rules.push(...structuredClone(harborBulletinAdds));
       ruleSetVersion[p.payer.id] = (ruleSetVersion[p.payer.id] ?? 1) + 1;
       // Fixed after-state: drop findings whose code is gone, and suggestions left with nothing to fix.

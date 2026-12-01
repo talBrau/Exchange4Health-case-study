@@ -34,14 +34,27 @@ function blocks(text: string): Block[] {
 
 const clean = (s: string) => s.replaceAll("**", "").replaceAll("\n", " ");
 
-export function DocumentText({ text, quotes }: { text: string; quotes: string[] }) {
-  const ranges = quotes
-    .map((q) => ({ from: text.indexOf(q), to: text.indexOf(q) + q.length }))
-    .filter((r) => r.from >= 0);
+const rangesOf = (text: string, quotes: string[]) => quotes
+  .map((q) => ({ from: text.indexOf(q), to: text.indexOf(q) + q.length }))
+  .filter((r) => r.from >= 0 && r.to > r.from);
+
+function markedBlocks(text: string, quotes: string[]) {
+  const ranges = rangesOf(text, quotes);
+  return blocks(text).filter((b) => ranges.some((r) => r.from < b.start + b.content.length && b.start < r.to));
+}
+
+// Is there more than what `onlyMarked` shows?
+export function hasMore(text: string, quotes: string[]) {
+  const marked = markedBlocks(text, quotes).length;
+  return marked > 0 && marked < blocks(text).length;
+}
+
+export function DocumentText({ text, quotes, onlyMarked }: { text: string; quotes: string[]; onlyMarked?: boolean }) {
+  const ranges = rangesOf(text, quotes);
 
   return (
     <article className="doc" aria-label="Document text">
-      {blocks(text).map((b) => {
+      {(onlyMarked && hasMore(text, quotes) ? markedBlocks(text, quotes) : blocks(text)).map((b) => {
         const end = b.start + b.content.length;
         // Cut the block where a highlight starts or ends.
         const cuts = [b.start, end, ...ranges.flatMap((r) => [r.from, r.to])]

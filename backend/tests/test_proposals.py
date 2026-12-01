@@ -12,6 +12,7 @@ from typing import Any
 
 import anthropic
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 import claimcheck.api.app as app_module
@@ -65,22 +66,15 @@ def upload(client: TestClient, **fields: str) -> str:
 
 
 def decide(client: TestClient, proposal_id: str, **body: object) -> Json:
-    response = client.post(f"proposals/{proposal_id}/decision", json=body or {"action": "approve", "revision": 0})
+    response = client.post(f"proposals/{proposal_id}/decision", json=body or {"action": "approve"})
     assert response.status_code == 200, response.text
     result: Json = response.json()
     return result
 
 
-def approve_fails(client: TestClient, proposal_id: str, status: int, code: str, revision: int = 0) -> str:
-    body = {"action": "approve", "revision": revision}
+def approve_fails(client: TestClient, proposal_id: str, status: int, code: str) -> str:
+    body = {"action": "approve"}
     return refused(client.post(f"proposals/{proposal_id}/decision", json=body), status, code)
-
-
-def edit(client: TestClient, proposal_id: str, **body: object) -> Json:
-    response = client.put(f"proposals/{proposal_id}", json=body)
-    assert response.status_code == 200, response.text
-    result: Json = response.json()
-    return result
 
 
 def checks(proposal: Json) -> dict[str, bool]:
@@ -146,14 +140,8 @@ def test_a_proposal_shows_all_a_person_needs(client: TestClient) -> None:
         "Ends: T1019 needs modifier U2. "
         "Adds: T1019 needs modifier U2 on weekdays; T1019 needs modifier U3 on weekends."
     )
-    [end] = proposal["ends"]
-    assert (end["id"], end["current_effective_to"], end["effective_to"]) == ("PY02-D04-1", None, "2026-08-31")
-    for rule in [end, *proposal["adds"]]:
-        assert rule["quote"] in proposal["document"]["text"] and rule["edits"] == []
-    weekday, weekend = proposal["adds"]
-    assert weekday["notes"] == ["2026-09-01 is not in the quote"] and weekend["notes"] == []
-    schema = weekend["settings_schema"]
-    assert schema["when"]["enum"] == ["always", "weekday", "weekend"] and "T1019" in schema["service"]["enum"]
+    assert len(proposal["quotes"]) == 3 and all(q in proposal["document"]["text"] for q in proposal["quotes"])
+    assert proposal["ends"][0]["effective_to"] == "2026-08-31"
     assert checks(proposal) == {
         "schema_valid": True, "quote_found": True, "no_conflict": True, "no_gap": True, "priority_known": True,
         "up_to_date": True,
@@ -207,7 +195,7 @@ def test_the_same_text_twice(client: TestClient) -> None:
     assert NEW["title"] in refused(client.post("bulletins", json=same), 409, "duplicate")
     manual = (DATA / "payers" / "PY02_harbor_provider_manual.md").read_text(encoding="utf-8")
     refused(client.post("bulletins", json=NEW | {"text": manual}), 409, "duplicate")
-    decide(client, first, action="reject", reason="Try again")
+    decide(client, first, action="reject")
     second = upload(client)
     decide(client, second)
     refused(client.post("bulletins", json=NEW), 409, "duplicate")
@@ -303,9 +291,23 @@ def test_no_change_and_new_type_can_only_be_closed(db: Path) -> None:
             proposal_id = upload(client)
             proposal = get(client, f"proposals/{proposal_id}")
             assert (proposal["result"], proposal["can_approve"], proposal["affected"]) == (result, False, None)
-            assert proposal["unsupported_quotes"] == ([QUOTE] if result == "new_type_needed" else [])
+            assert proposal["quotes"] == ([QUOTE] if result == "new_type_needed" else [])
             approve_fails(client, proposal_id, 409, "cannot_approve")
-            decide(client, proposal_id, action="reject", reason="Nothing to do")
+            decide(client, proposal_id, action="reject")
+
+
+def test_a_rule_that_already_exists_is_named(db: Path, correct: str) -> None:
+    answers = [answer(), answer(), correct]
+    with start(db, model=lambda _: answers.pop()) as client:
+        decide(client, upload(client))
+        # Pasted: no markup, other line breaks.
+        again = get(client, f"proposals/{upload(client, text=BULLETIN.replace('*', '').replace('. ', '.  '))}")
+        assert (again["result"], again["existing"]) == (
+            "no_change",
+            ["T1019 on weekdays needs U2. From Sep 1, 2026.", "T1019 on weekends needs U3. From Sep 1, 2026."],
+        )
+        other = get(client, f"proposals/{upload(client, text='Our phone number has changed.')}")
+        assert (other["result"], other["existing"]) == ("no_change", [])
 
 
 def test_a_wrong_answer_is_shown_and_cannot_be_approved(db: Path, correct: str) -> None:
@@ -316,8 +318,7 @@ def test_a_wrong_answer_is_shown_and_cannot_be_approved(db: Path, correct: str) 
         proposal_id = upload(client)
         proposal = get(client, f"proposals/{proposal_id}")
         assert not {"schema_valid", "quote_found", "no_conflict"} & {n for n, ok in checks(proposal).items() if ok}
-        assert proposal["affected"] is None and proposal["ends"][1]["denial_code"] is None
-        assert "Very short quote: 1 word" in proposal["ends"][1]["notes"]
+        assert proposal["affected"] is None and [r["id"] for r in proposal["ends"]] == ["PY02-D04-1"]
         assert "PY02-D77-1" in approve_fails(client, proposal_id, 409, "cannot_approve")
 
 
@@ -333,19 +334,23 @@ def test_ok_checks_with_a_message_are_shown_and_do_not_block(db: Path, correct: 
         proposal = get(client, f"proposals/{proposal_id}")
         messages = {c["name"]: c["message"] for c in proposal["checks"] if c["message"]}
         assert set(messages) == {"no_gap", "priority_known"} and proposal["can_approve"]
-        assert "“45” is not in the quote" in proposal["adds"][2]["notes"]
         decide(client, proposal_id)
         rules_dir = db.with_suffix(".rules") / "1" / "rules" / "PY02"
         assert "- D03" in (rules_dir / "payer.yaml").read_text() and (rules_dir / "v2.yaml").exists()
 
 
-def test_a_backdated_end_and_a_wrong_number_are_pointed_out(client: TestClient) -> None:
+def test_a_proposal_decided_before_changes_existed_still_shows_them(client: TestClient, db: Path) -> None:
     proposal_id = upload(client)
-    backdated = edit(client, proposal_id, ends=[{"id": "PY02-D04-1", "effective_to": "2026-01-31"}])
-    assert backdated["ends"][0]["notes"] == ["Neither 2026-01-31 nor the day after is in the quote"]
-    values = {"service": "T1019", "modifier": "U9", "when": "weekend"}
-    add = {"id": "PY02-D04-3", "settings": values, "effective_from": "2026-09-01", "effective_to": None}
-    assert edit(client, proposal_id, adds=[add])["adds"][1]["notes"] == ["“U9” is not in the quote"]
+    decide(client, proposal_id)
+    shown = get(client, f"proposals/{proposal_id}")
+    with sqlite3.connect(db) as other:
+        [[saved]] = other.execute("SELECT shown FROM proposals").fetchall()
+        old = {k: v for k, v in json.loads(saved).items() if k not in ("changes", "quotes", "ends", "adds")}
+        other.execute("UPDATE proposals SET shown = ?", (json.dumps(old),))
+    with start(db) as again:
+        assert get(again, f"proposals/{proposal_id}") == shown
+        assert get(again, "payers/PY02")["history"][0]["approval"]
+        assert shown["changes"][0]["parts"][1]["text"] == "U2 stays on weekdays."
 
 
 # --- affected claims ---
@@ -374,60 +379,21 @@ def test_affected_respects_edits_and_submissions_and_changes_nothing(client: Tes
     assert get(client, f"claims/{edited}")["codes"] == ["D04"]
 
 
-# --- edit ---
+def test_an_outdated_proposal_is_described_by_the_rules_the_ai_read(client: TestClient) -> None:
+    first, second = upload(client), upload(client, text=BULLETIN + "\nOnce more.")
+    described = get(client, f"proposals/{second}")["changes"]
+    decide(client, first)
+    outdated = get(client, f"proposals/{second}")
+    assert outdated["changes"] == described and not checks(outdated)["up_to_date"] and outdated["affected"] is None
 
 
-def test_edit_and_change_back(client: TestClient) -> None:
-    proposal_id = upload(client)
-    first = get(client, f"proposals/{proposal_id}")
-    values = first["adds"][1]["settings"]
-    changed = {"id": "PY02-D04-3", "settings": values | {"modifier": "U9"}, "effective_from": "2026-10-01"}
-    ends = [{"id": "PY02-D04-1", "effective_to": "2026-09-30"}]
-    edited = edit(client, proposal_id, adds=[changed | {"effective_to": "2026-12-31"}], ends=ends)
-    assert edited["adds"][1]["edits"] == [
-        {"field": "modifier", "original": "U3", "current": "U9"},
-        {"field": "effective_from", "original": "2026-09-01", "current": "2026-10-01"},
-        {"field": "effective_to", "original": None, "current": "2026-12-31"},
-    ]
-    assert edited["ends"][0]["edits"] == [{"field": "effective_to", "original": "2026-08-31", "current": "2026-09-30"}]
-    # The weekday rule still starts in September, so for a month it would meet the old one.
-    assert not checks(edited)["no_conflict"] and edited["affected"] is None
-    back = {"id": "PY02-D04-3", "settings": values, "effective_from": "2026-09-01", "effective_to": None}
-    last = edit(client, proposal_id, adds=[back], ends=[{"id": "PY02-D04-1", "effective_to": "2026-08-31"}])
-    assert last == first | {"revision": 2}
-
-
-@pytest.mark.parametrize(
-    "settings", [{}, {"modifier": "u"}, {"modifier": None}, {"modifier": [1, {"a": None}]}, {"extra": 1}, {"when": 10**30}]
-)
-def test_unreadable_settings_are_a_failed_check(client: TestClient, settings: Json) -> None:
-    proposal_id = upload(client)
-    base = {"service": "T1019", "modifier": "U3", "when": "weekend"}
-    values = base | settings if settings else {}
-    add = {"id": "PY02-D04-3", "settings": values, "effective_from": None, "effective_to": None}
-    edited = edit(client, proposal_id, adds=[add])
-    assert not checks(edited)["schema_valid"] and not edited["can_approve"]
-    assert edited["adds"][1]["text"] == "Wrong or missing modifier"
-    assert get(client, f"proposals/{proposal_id}") == edited and get(client, "proposals")
-    approve_fails(client, proposal_id, 409, "cannot_approve", edited["revision"])
-
-
-@pytest.mark.parametrize(
-    "body",
-    [
-        {"adds": [{"id": "PY02-D01-1", "settings": {}, "effective_from": None, "effective_to": None}]},
-        {"adds": [{"id": "PY02-D04-3", "settings": {}, "effective_from": "soon", "effective_to": None}]},
-        {"adds": [{"id": "PY02-D04-3", "settings": {}}]},
-        {"ends": [{"id": "PY02-D01-1", "effective_to": "2026-08-31"}]},
-        {"ends": [{"id": "PY02-D04-1", "effective_to": None}]},
-        {"approve": True},
-    ],
-)
-def test_edits_of_what_is_not_there_are_refused(client: TestClient, body: Json) -> None:
-    proposal_id = upload(client)
-    before = get(client, f"proposals/{proposal_id}")
-    refused(client.put(f"proposals/{proposal_id}", json=body), 422, "invalid_request")
-    assert get(client, f"proposals/{proposal_id}") == before
+def test_a_missing_weekday_half_is_said_and_does_not_block(db: Path, correct: str) -> None:
+    half = json.loads(correct)
+    half["adds"] = [a for a in half["adds"] if a["settings"]["when"] == "weekend"]
+    with start(db, model=lambda _: json.dumps(half)) as client:
+        proposal = get(client, f"proposals/{upload(client)}")
+        assert proposal["changes"][0]["gaps"] == ["Weekdays: no modifier rule for T1019 from Sep 1, 2026."]
+        assert proposal["can_approve"] and next(c for c in proposal["checks"] if c["name"] == "no_gap")["message"] is None
 
 
 # --- approve and reject ---
@@ -435,23 +401,21 @@ def test_edits_of_what_is_not_there_are_refused(client: TestClient, body: Json) 
 
 def test_approve_is_recorded_and_survives_restart_and_ingest(client: TestClient, db: Path) -> None:
     proposal_id = upload(client)
-    edit(client, proposal_id, ends=[{"id": "PY02-D04-1", "effective_to": "2026-08-30"}])
-    approve_fails(client, proposal_id, 409, "changed", revision=0)
     committed = disk(db)
-    result = decide(client, proposal_id, action="approve", revision=1)
+    result = decide(client, proposal_id, action="approve")
     assert {p: b for p, b in disk(db).items() if p in committed} == committed
     proposal = result["proposal"]
     assert (proposal["status"], proposal["can_approve"], result["rule_set_version"]) == ("approved", False, 2)
     decision = proposal["decision"]
-    assert decision["edited"] and decision["rule_set_version"] == 2 and decision["at"].endswith("+00:00")
+    assert decision["rule_set_version"] == 2 and decision["at"].endswith("+00:00")
     assert [a["claim_id"] for a in proposal["affected"]] == result["changed_claims"]
 
     harbor = get(client, "payers/PY02")
     assert [r["id"] for r in harbor["rules"] if r["proposed_by_ai"]] == ["PY02-D04-2", "PY02-D04-3"]
     newest, oldest = harbor["history"]
-    assert newest["approval"] == {"proposal_id": proposal_id, "at": decision["at"], "edited": True}
+    assert newest["approval"] == {"proposal_id": proposal_id, "at": decision["at"]}
     assert [r["id"] for r in newest["adds"]] == ["PY02-D04-2", "PY02-D04-3"]
-    assert [(r["id"], r["effective_to"]) for r in newest["ends"]] == [("PY02-D04-1", "2026-08-30")]
+    assert [(r["id"], r["effective_to"]) for r in newest["ends"]] == [("PY02-D04-1", "2026-08-31")]
     assert oldest["approval"] is None and len(oldest["adds"]) == 8
     assert get(client, "payers")[1]["pending_count"] == 0
 
@@ -464,41 +428,64 @@ def test_approve_is_recorded_and_survives_restart_and_ingest(client: TestClient,
 
 def test_a_pending_proposal_survives_restart_and_ingest(client: TestClient, db: Path) -> None:
     proposal_id = upload(client)
-    edit(client, proposal_id, ends=[{"id": "PY02-D04-1", "effective_to": "2026-08-30"}])
     before = get(client, f"proposals/{proposal_id}")
     run_ingest(db)
     assert get(start(db), f"proposals/{proposal_id}") == before
 
 
-def test_reject_needs_a_reason_and_changes_no_rule(client: TestClient, db: Path) -> None:
+def test_deny_changes_no_rule_and_the_bulletin_can_be_added_again(client: TestClient, db: Path) -> None:
     proposal_id = upload(client)
     before, files = everything(client), disk(db)
-    for body in ({}, {"reason": " "}, {"reason": "x" * 501}):
-        response = client.post(f"proposals/{proposal_id}/decision", json={"action": "reject"} | body)
-        refused(response, 422, "invalid_request")
-    refused(client.post(f"proposals/{proposal_id}/decision", json={"action": "approve"}), 422, "invalid_request")
-    assert (everything(client), disk(db)) == (before, files)
-    result = decide(client, proposal_id, action="reject", reason=" Wrong payer ")
+    result = decide(client, proposal_id, action="reject")
     assert (result["changed_claims"], result["rule_set_version"]) == ([], 1)
-    assert result["proposal"]["decision"]["reason"] == "Wrong payer"
     assert disk(db) == files and everything(client)[:546] == before[:546]
     assert get(start(db), f"proposals/{proposal_id}") == result["proposal"]
+    assert decide(client, upload(client))["rule_set_version"] == 2
 
 
-@pytest.mark.parametrize("first", [{"action": "approve", "revision": 0}, {"action": "reject", "reason": "No"}])
+def test_the_rule_shown_is_the_rule_written(client: TestClient, db: Path) -> None:
+    shown = get(client, f"proposals/{upload(client)}")
+    decide(client, shown["id"])
+    written = yaml.safe_load((db.with_suffix(".rules") / "1" / "rules" / "PY02" / "v2.yaml").read_text())["rules"]
+    by_id = {r["rule_id"]: r for r in written}
+    for rule in [*shown["ends"], *shown["adds"]]:
+        saved = by_id[rule["id"]]
+        assert all(saved.get(k) == rule[k] for k in ("settings", "denial_code", "effective_from", "effective_to"))
+        assert saved["source"]["quote"] == rule["quote"]
+
+
+def test_a_database_made_when_proposals_could_be_edited_still_works(
+    client: TestClient, db: Path, correct: str
+) -> None:
+    first = upload(client)
+    second = upload(client, text=BULLETIN + "\nOnce more.")
+    with sqlite3.connect(db) as other:
+        other.execute("ALTER TABLE proposals ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
+    again = start(db, model=lambda _: correct)
+    assert get(again, f"proposals/{first}")["can_approve"]
+    decide(again, second, action="reject")
+    with sqlite3.connect(db) as other:
+        [[saved]] = other.execute("SELECT shown FROM proposals WHERE new_version IS NULL AND shown NOT NULL").fetchall()
+        old = json.loads(saved) | {"revision": 1, "adds": [{"id": "x"}], "ends": []}
+        old["decision"] |= {"reason": "No", "edited": True}
+        del old["quotes"]
+        other.execute("UPDATE proposals SET shown = ? WHERE shown NOT NULL", (json.dumps(old),))
+    assert get(start(db), f"proposals/{second}")["ends"]
+    decide(again, upload(again, text=BULLETIN + "\nOnce more."))
+
+
+@pytest.mark.parametrize("first", [{"action": "approve"}, {"action": "reject"}])
 def test_decisions_are_final(client: TestClient, first: Json) -> None:
     proposal_id = upload(client)
     decide(client, proposal_id, **first)
     approve_fails(client, proposal_id, 409, "decided")
-    again = {"action": "reject", "reason": "x"}
+    again = {"action": "reject"}
     refused(client.post(f"proposals/{proposal_id}/decision", json=again), 409, "decided")
-    refused(client.put(f"proposals/{proposal_id}", json={}), 409, "decided")
 
 
 def test_an_outdated_proposal_cannot_overwrite_newer_rules(client: TestClient, db: Path) -> None:
     first, second = upload(client), upload(client, text=BULLETIN + "\nA second notice.")
     # Both would add rules with the same ids.
-    assert [r["id"] for r in get(client, f"proposals/{second}")["adds"]] == ["PY02-D04-2", "PY02-D04-3"]
     decide(client, first)
     state, files = everything(client), disk(db)
     outdated = get(client, f"proposals/{second}")
@@ -517,7 +504,7 @@ def test_outdated_even_when_nothing_collides(db: Path, correct: str) -> None:
         failed = [n for n, ok in checks(get(client, f"proposals/{second}")).items() if not ok]
         assert failed == ["up_to_date"]
         approve_fails(client, second, 409, "cannot_approve")
-        decide(client, second, action="reject", reason="Outdated")
+        decide(client, second, action="reject")
         answers.append(cap)
         third = upload(client, text=BULLETIN + "\nA second notice.")
         assert decide(client, third)["rule_set_version"] == 3
@@ -606,7 +593,6 @@ def test_a_pinned_older_version_is_not_mistaken_for_the_latest(imported_db: Path
 
 def test_unknown_proposals(client: TestClient) -> None:
     refused(client.get("proposals/x"), 404, "not_found")
-    refused(client.put("proposals/x", json={}), 404, "not_found")
     approve_fails(client, "x", 404, "not_found")
     refused(client.get("proposals?status=lost"), 422, "invalid_request")
 
@@ -630,17 +616,20 @@ def test_demo_start_restart_and_reset(tmp_path: Path, monkeypatch: pytest.Monkey
     def version(client: TestClient) -> Any:
         return get(client, "payers/PY02")["rule_set_version"]
 
-    first = run("--demo", "PY02", "1")
+    first = run("--demo")
     assert version(first) == 1
+    assert [get(first, f"payers/{p}")["rule_set_version"] for p in ("PY01", "PY02", "PY03")] == [1, 1, 2]
+    ids = [d["id"] for p in ("PY01", "PY02") for d in get(first, f"payers/{p}")["documents"]]
+    assert ids == ["PY01_northwind_provider_manual", "PY02_harbor_provider_manual"]
     proposal_id = upload(first)
     decide(first, proposal_id)
     change(first, "C020537", modifier="U2")
-    again = run("--demo", "PY02", "1")
+    again = run("--demo")
     assert version(again) == 2 and get(again, "claims/C020537")["edits"]
-    reset = run("--demo", "PY02", "1", "--reset")
+    reset = run("--demo", "--reset")
     assert version(reset) == 1 and get(reset, "proposals") == [] and not get(reset, "claims/C020537")["edits"]
     assert not Path("claims.db").exists() and disk(Path("claims.db")) == before
-    for args in (["--demo", "PY99", "1"], ["--demo", "../rules/PY02", "1"], ["--demo", "PY02", "9"], ["--reset"]):
+    for args in (["--demo", "PY02"], ["--reset"]):
         with pytest.raises(SystemExit):
             run(*args)
 

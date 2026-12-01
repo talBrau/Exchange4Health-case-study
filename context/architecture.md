@@ -86,7 +86,7 @@ The model is a plain function, so tests pass a fake one. `evaluation/reader.py` 
 
 ## From bulletin to rule
 1. `POST /bulletins`: the model reads in a thread, `ProposalStore` saves document, answer and proposal together.
-2. `ProposalService` shows it: the same checks again on every look, notes (`hints.py`), and `ClaimService.preview`, which checks all claims with the new rules and changes nothing.
+2. `ProposalService` shows it: the same checks again on every look, the changes in sentences (`changes.py`), and `ClaimService.preview`, which checks all claims with the new rules and changes nothing.
 3. Approve: new folder with the new version → normal loader → preview → decision in SQLite (the switch) → memory. See `decisions.md` 53.
 
 ## Ingestion

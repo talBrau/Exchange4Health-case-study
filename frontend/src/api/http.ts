@@ -38,6 +38,5 @@ export const httpApi: Api = {
   addBulletin: (bulletin) => call("POST", "/bulletins", bulletin),
   listPendingProposals: () => call("GET", "/proposals?status=pending"),
   getProposal: (id) => call("GET", `/proposals/${enc(id)}`),
-  editProposal: (id, changes) => call("PUT", `/proposals/${enc(id)}`, changes),
   decide: (id, decision) => call("POST", `/proposals/${enc(id)}/decision`, decision),
 };
