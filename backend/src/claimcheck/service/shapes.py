@@ -309,6 +309,38 @@ class AffectedClaim(BaseModel):
     fix_after: list[str]
 
 
+class Note(BaseModel):
+    text: str
+    quote: str
+
+
+class ChangePart(BaseModel):
+    rule_id: str
+    kind: Literal["new", "stays", "ended"]
+    text: str
+    label: str
+    effective_from: date | None
+    effective_to: date | None
+
+
+class ChangeEdit(BaseModel):
+    label: str
+    original: str | None
+    current: str | None
+
+
+class Change(BaseModel):
+    adds: list[str]
+    ends: list[str]
+    parts: list[ChangePart]
+    one_date: bool
+    effective_from: date | None
+    gaps: list[str]
+    notes: list[Note]
+    edits: list[ChangeEdit]
+    fields: list[str]
+
+
 class ProposedEnd(BaseModel):
     id: str
     denial_code: str | None
@@ -317,7 +349,6 @@ class ProposedEnd(BaseModel):
     effective_to: date
     current_effective_to: date | None
     edits: list[Edit]
-    notes: list[str]
 
 
 class ProposedRule(BaseModel):
@@ -331,7 +362,6 @@ class ProposedRule(BaseModel):
     effective_from: date | None
     effective_to: date | None
     edits: list[Edit]
-    notes: list[str]
 
 
 class Check(BaseModel):
@@ -372,6 +402,8 @@ class Proposal(BaseModel):
     summary: str
     message: str | None
     unsupported_quotes: list[str]
+    changes: list[Change]
+    effect: str | None
     ends: list[ProposedEnd]
     adds: list[ProposedRule]
     checks: list[Check]

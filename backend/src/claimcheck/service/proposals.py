@@ -3,6 +3,7 @@
 Nothing goes live except in `approve`.
 """
 
+import json
 import logging
 import secrets
 import shutil
@@ -10,6 +11,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 from claimcheck.authoring import Check, ModelError, Reading, apply, check_proposal
 from claimcheck.authoring.draft import Draft
@@ -19,9 +21,9 @@ from claimcheck.rules import PayerRules, RuleError, RuleFiles, settings_problems
 from claimcheck.rules.describe import settings_schema
 from claimcheck.rules.wording import finding_title, rule_text
 from claimcheck.service import shapes
+from claimcheck.service.changes import changes, effect
 from claimcheck.service.claims import ClaimService, RuleChange
 from claimcheck.service.errors import ServiceError, not_found
-from claimcheck.service.hints import add_notes, end_notes
 from claimcheck.service.payers import PayerService
 from claimcheck.storage import ProposalStore, StoredProposal
 
@@ -225,13 +227,14 @@ class ProposalService:
 
     def _show(self, stored: StoredProposal) -> shapes.Proposal:
         if stored.shown is not None:
-            return shapes.Proposal.model_validate_json(stored.shown)
+            return self._decided_before(stored, json.loads(stored.shown))
         proposal, by_ai = stored.proposal, stored.by_ai
         current = self._payers.rules_of(proposal.payer_id).active
         checks = self._checks(stored, current)
         failed = {c.name for c in checks if not c.ok}
         is_change = proposal.result == ProposalResult.RULE_CHANGE
         computable = is_change and not failed & {"schema_valid", "no_conflict", "up_to_date"}
+        affected = self._preview(proposal).affected if computable else None
         return shapes.Proposal(
             id=proposal.proposal_id,
             payer=self._payers.ref(proposal.payer_id),
@@ -243,14 +246,26 @@ class ProposalService:
             summary=self._summary(stored),
             message=proposal.message,
             unsupported_quotes=_unsupported(stored),
+            changes=changes(proposal, by_ai, current),
+            effect=None if affected is None else effect(affected),
             ends=_ends(proposal, by_ai, current),
             adds=[_add(r, o) for r, o in zip(proposal.adds, by_ai.adds, strict=True)],
             checks=[shapes.Check(name=c.name, ok=c.ok, message=c.message) for c in checks],
-            affected=self._preview(proposal).affected if computable else None,
+            affected=affected,
             can_approve=is_change and not failed,
             revision=stored.revision,
             decision=None,
         )
+
+    def _decided_before(self, stored: StoredProposal, shown: dict[str, Any]) -> shapes.Proposal:
+        """Decided before `changes` existed: written from the rules the AI was given, and the claims shown then."""
+        if "changes" not in shown:
+            base = self._payers.rules_of(stored.proposal.payer_id).versions[stored.base_version]
+            shown["changes"] = changes(stored.proposal, stored.by_ai, base)
+            affected = shown["affected"]
+            claims = None if affected is None else [shapes.AffectedClaim.model_validate(a) for a in affected]
+            shown["effect"] = None if claims is None else effect(claims)
+        return shapes.Proposal.model_validate(shown)
 
 
 def model_error(e: ModelError) -> ServiceError:
@@ -295,7 +310,6 @@ def _add(rule: Rule, by_ai: Rule) -> shapes.ProposedRule:
         effective_from=rule.effective_from,
         effective_to=rule.effective_to,
         edits=_edits(_values(by_ai), _values(rule)),
-        notes=add_notes(rule),
     )
 
 
@@ -314,7 +328,6 @@ def _ends(proposal: RuleProposal, by_ai: RuleProposal, current: RuleSet) -> list
                 effective_to=end.effective_to,
                 current_effective_to=rule and rule.effective_to,
                 edits=_edits({"effective_to": original.effective_to}, {"effective_to": end.effective_to}),
-                notes=end_notes(end),
             )
         )
     return shown

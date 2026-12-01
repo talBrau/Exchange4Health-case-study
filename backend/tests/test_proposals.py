@@ -150,8 +150,7 @@ def test_a_proposal_shows_all_a_person_needs(client: TestClient) -> None:
     assert (end["id"], end["current_effective_to"], end["effective_to"]) == ("PY02-D04-1", None, "2026-08-31")
     for rule in [end, *proposal["adds"]]:
         assert rule["quote"] in proposal["document"]["text"] and rule["edits"] == []
-    weekday, weekend = proposal["adds"]
-    assert weekday["notes"] == ["2026-09-01 is not in the quote"] and weekend["notes"] == []
+    weekend = proposal["adds"][1]
     schema = weekend["settings_schema"]
     assert schema["when"]["enum"] == ["always", "weekday", "weekend"] and "T1019" in schema["service"]["enum"]
     assert checks(proposal) == {
@@ -317,7 +316,8 @@ def test_a_wrong_answer_is_shown_and_cannot_be_approved(db: Path, correct: str) 
         proposal = get(client, f"proposals/{proposal_id}")
         assert not {"schema_valid", "quote_found", "no_conflict"} & {n for n, ok in checks(proposal).items() if ok}
         assert proposal["affected"] is None and proposal["ends"][1]["denial_code"] is None
-        assert "Very short quote: 1 word" in proposal["ends"][1]["notes"]
+        notes = [n["text"] for c in proposal["changes"] for n in c["notes"]]
+        assert "The source is only 1 word long. Does the bulletin really say this?" in notes
         assert "PY02-D77-1" in approve_fails(client, proposal_id, 409, "cannot_approve")
 
 
@@ -333,7 +333,8 @@ def test_ok_checks_with_a_message_are_shown_and_do_not_block(db: Path, correct: 
         proposal = get(client, f"proposals/{proposal_id}")
         messages = {c["name"]: c["message"] for c in proposal["checks"] if c["message"]}
         assert set(messages) == {"no_gap", "priority_known"} and proposal["can_approve"]
-        assert "“45” is not in the quote" in proposal["adds"][2]["notes"]
+        notes = [n["text"] for n in proposal["changes"][1]["notes"]]
+        assert "The AI used 45, which is not in this sentence. Is that right?" in notes
         decide(client, proposal_id)
         rules_dir = db.with_suffix(".rules") / "1" / "rules" / "PY02"
         assert "- D03" in (rules_dir / "payer.yaml").read_text() and (rules_dir / "v2.yaml").exists()
@@ -342,10 +343,25 @@ def test_ok_checks_with_a_message_are_shown_and_do_not_block(db: Path, correct: 
 def test_a_backdated_end_and_a_wrong_number_are_pointed_out(client: TestClient) -> None:
     proposal_id = upload(client)
     backdated = edit(client, proposal_id, ends=[{"id": "PY02-D04-1", "effective_to": "2026-01-31"}])
-    assert backdated["ends"][0]["notes"] == ["Neither 2026-01-31 nor the day after is in the quote"]
+    said = "This sentence gives no start date. A person used Feb 1, 2026 as the start date."
+    assert said + " Is that right?" in [n["text"] for n in backdated["changes"][0]["notes"]]
     values = {"service": "T1019", "modifier": "U9", "when": "weekend"}
     add = {"id": "PY02-D04-3", "settings": values, "effective_from": "2026-09-01", "effective_to": None}
-    assert edit(client, proposal_id, adds=[add])["adds"][1]["notes"] == ["“U9” is not in the quote"]
+    notes = [n["text"] for n in edit(client, proposal_id, adds=[add])["changes"][0]["notes"]]
+    assert "A person used U9, which is not in this sentence. Is that right?" in notes
+
+
+def test_a_proposal_decided_before_changes_existed_still_shows_them(client: TestClient, db: Path) -> None:
+    proposal_id = upload(client)
+    decide(client, proposal_id)
+    shown = get(client, f"proposals/{proposal_id}")
+    with sqlite3.connect(db) as other:
+        [[saved]] = other.execute("SELECT shown FROM proposals").fetchall()
+        old = {k: v for k, v in json.loads(saved).items() if k not in ("changes", "effect")}
+        other.execute("UPDATE proposals SET shown = ?", (json.dumps(old),))
+    with start(db) as again:
+        assert get(again, f"proposals/{proposal_id}") == shown
+        assert shown["changes"][0]["parts"][1]["text"] == "U2 stays on weekdays."
 
 
 # --- affected claims ---
@@ -395,6 +411,30 @@ def test_edit_and_change_back(client: TestClient) -> None:
     back = {"id": "PY02-D04-3", "settings": values, "effective_from": "2026-09-01", "effective_to": None}
     last = edit(client, proposal_id, adds=[back], ends=[{"id": "PY02-D04-1", "effective_to": "2026-08-31"}])
     assert last == first | {"revision": 2}
+
+
+def test_one_save_moves_the_date_of_all_parts(client: TestClient) -> None:
+    proposal_id = upload(client)
+    adds = get(client, f"proposals/{proposal_id}")["adds"]
+    moved = [{k: a[k] for k in ("id", "settings", "effective_to")} | {"effective_from": "2026-10-01"} for a in adds]
+    edited = edit(client, proposal_id, adds=moved, ends=[{"id": "PY02-D04-1", "effective_to": "2026-09-30"}])
+    [changed] = edited["changes"]
+    assert edited["can_approve"] and changed["gaps"] == [] and changed["effective_from"] == "2026-10-01"
+    assert [p["kind"] for p in changed["parts"]] == ["new", "stays"]
+    assert changed["edits"] == [{"label": "Start date", "original": "Sep 1, 2026", "current": "Oct 1, 2026"}]
+    # The ended rule's quote has no date, the weekend rule's another one. The weekday rule's date follows.
+    assert [n["text"].split(".")[0] for n in changed["notes"]] == [
+        "This sentence gives no start date", "This sentence gives another date than Oct 1, 2026",
+    ]  # fmt: skip
+
+
+def test_a_missing_weekday_half_is_said_and_does_not_block(db: Path, correct: str) -> None:
+    half = json.loads(correct)
+    half["adds"] = [a for a in half["adds"] if a["settings"]["when"] == "weekend"]
+    with start(db, model=lambda _: json.dumps(half)) as client:
+        proposal = get(client, f"proposals/{upload(client)}")
+        assert proposal["changes"][0]["gaps"] == ["Weekdays: no modifier rule for T1019 from Sep 1, 2026."]
+        assert proposal["can_approve"] and next(c for c in proposal["checks"] if c["name"] == "no_gap")["message"] is None
 
 
 @pytest.mark.parametrize(

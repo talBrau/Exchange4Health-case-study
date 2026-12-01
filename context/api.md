@@ -148,22 +148,36 @@ To highlight a source, find `source.quote` in `text` (exact match).
 {"id": "PY02_5f0c21ab-proposal", "payer": {"id": "PY02", "name": "Harbor Medicaid Plan"}, "status": "pending",
  "document": {"id": "PY02_5f0c21ab", "title": "Provider Notice 2026-08", "text": "<markdown>"},
  "result": "rule_change", "summary": "...", "message": null, "unsupported_quotes": [],
+ "changes": [{"adds": ["PY02-D04-2", "PY02-D04-3"], "ends": ["PY02-D04-1"],
+              "parts": [{"rule_id": "PY02-D04-3", "kind": "new", "text": "T1019 on weekends needs U3.", "label": "Weekends",
+                         "effective_from": "2026-09-01", "effective_to": null},
+                        {"rule_id": "PY02-D04-2", "kind": "stays", "text": "U2 stays on weekdays.", "label": "Weekdays",
+                         "effective_from": "2026-09-01", "effective_to": null}],
+              "one_date": true, "effective_from": "2026-09-01", "gaps": [], "notes": [], "edits": [],
+              "fields": ["modifier", "when"]}],
+ "effect": "16 open claims. 11 become ready, 5 have another problem.",
  "ends": [{"id": "PY02-D04-1", "denial_code": "D04", "text": "T1019 needs modifier U2", "quote": "...",
-           "effective_to": "2026-08-31", "current_effective_to": null, "edits": [], "notes": []}],
+           "effective_to": "2026-08-31", "current_effective_to": null, "edits": []}],
  "adds": [{"id": "PY02-D04-2", "denial_code": "D04", "text": "...", "quote": "...", "type": "modifier_required",
            "settings": {"service": "T1019", "modifier": "U2", "when": "weekday"},
            "settings_schema": {"service": {"enum": ["T1019", "T1005", "S5125"], "type": "string", "description": "..."}},
            "effective_from": "2026-09-01", "effective_to": null,
-           "edits": [{"field": "modifier", "original": "U2", "current": "U9"}],
-           "notes": ["“U9” is not in the quote"]}],
+           "edits": [{"field": "modifier", "original": "U2", "current": "U9"}]}],
  "checks": [{"name": "schema_valid", "ok": true, "message": null}],
  "affected": [{"claim_id": "C021287", "before": ["D02", "D04"], "after": ["D02"], "fix_before": ["modifier U2"], "fix_after": []}],
  "can_approve": true, "revision": 0, "decision": null}
 ```
 - `result`: `rule_change`; `no_change` (nothing to approve); `new_type_needed` (goes to a developer). `message`: what fits no rule type. Also possible on a `rule_change`: show it before approval. `unsupported_quotes`: the text it is about.
 - `edits`: values a person changed, with what the AI wrote as `original`. `settings_schema`: JSON schema per setting (`enum`, or `integer` with `maximum`, or text), to build the form.
-- `notes`: what checks cannot decide, for the approver: a very short quote, a number, modifier or date that is not in the quote. Never block.
-- `checks`: `schema_valid`, `quote_found`, `no_conflict`, `up_to_date` (the rules are still the ones the AI was given), and `no_gap` and `priority_known`, which never fail but may have a message that must be shown.
+- `changes`: the proposal as a person reads it, written by code. One per subject: ended rules with the added rules of the same type and overlapping settings. Every `adds` and `ends` id is in exactly one.
+  - `parts`: one sentence each. `kind`: `new`; `stays` (code can show that nothing changes for these claims: same requirement and code as one ended rule, no wider, starts the day after its new last day, same end as it had); `ended` (withdrawn, or a replaced rule whose dates do not line up; `effective_to` is its last day). `label`: the rule's scope in words, `""` if it has none.
+  - `one_date`: the ended rules stop the day before all added rules start, so `effective_from` is the one date (`null`: always). If not, use each part's dates.
+  - `gaps`: claims or days an ended rule covered and no rule covers any more, as sentences. Must be shown. Never block: it can be meant. Nothing here for a rule ended without a replacement, which its sentence says.
+  - `notes`: `{"text", "quote"}`, what checks cannot decide: a very short quote, a number, modifier or date that is not in the quote. No date note for a `stays` part. Never block.
+  - `edits`: `{"label", "original", "current"}`, in words. One date moved for the whole change is one edit.
+  - `fields`: the settings to offer for editing: those that differ between the rules of the change (what the AI wrote included). All, for a rule that replaces none.
+- `effect`: counts from the re-check, as a sentence; `null` when `affected` is.
+- `checks`: `schema_valid`, `quote_found`, `no_conflict`, `up_to_date` (the rules are still the ones the AI was given), and `no_gap` and `priority_known`, which never fail but may have a message that must be shown (`gaps` says all `no_gap` does, and more).
 - `affected`: open claims whose codes or suggested fixes would change, biller edits included. Submitted claims never change. `null` when it cannot be computed (`schema_valid`, `no_conflict` or `up_to_date` failed). Computing it changes nothing.
 - `can_approve`: a pending `rule_change` with every check ok.
 - `decision`: `{"at": "...", "reason": null, "edited": false, "rule_set_version": 2}`. A decided proposal keeps what was shown when it was decided.
