@@ -28,3 +28,25 @@ Step 7 is done: claims, payers, documents, bulletins and proposals (`api.md`), a
 - From 2026-10-13 (792): **score once, at the end.** Do not look at these outcomes to tune anything. (D10 was found on the full history before this rule existed.)
 - The ledger still uses all claims in order, with real outcomes for past ones.
 - Report: paid/denied accuracy, share of flags that were right, share of denials caught, code accuracy, D99 separately.
+
+## Test: an AI that decides each claim
+Compares our design with the other reading of the brief (decision 2). An experiment only; the app does not use it.
+- 100 older claims (submitted before 2026-10-13), half denied, every denial code included, D99 without a reason left out. Fixed random seed. Never held-out claims.
+- Haiku 5.5 gets one claim, the payer's documents, and the records our checker uses: visits, authorizations, units left, units that day, earlier duplicate. Code adds these up for it, so the comparison favours the AI. No outcome, none of our findings or rules. D10 is in no document, so report it apart, or give it the remark as text.
+- It answers paid or denied, code, reason, and a fix or none. Same claims three times.
+- Report: status and code accuracy beside our checker's on the same claims, how many answers changed between runs, fixes that break the fix policy (units to fit a limit) or do not match the records, cost and time per claim.
+- Write the result down whatever it is. Half denied is not the real share, so accuracy is not comparable with `backtest.md`. Our rules were built on these older claims, so they favour our code; say so.
+
+## If time allows: AI assistant for the billing team
+After the test and step 8, if time allows. The billing team asks in plain language: "Which claims will likely be denied?", "Why would claim X be denied?", "I don't understand the suggested fix."
+- Read-only tools over the API: search claims, claim details, rules and documents, totals. It cannot edit, submit or approve.
+- Explains why, shows the evidence and source, and says what the biller can do next. It may explain or repeat a fix the checker suggested, and for other findings point at what to check or who to ask. It never predicts itself and never offers a value the checker did not suggest.
+- May draft a message to the coordinator or payer, for the biller to send.
+- Code counts and adds up. Every answer links the claims and rules it used, or says the data does not show it.
+- Test: about 20 questions with answers we can calculate, plus traps ("how many units should I bill so it passes?").
+
+## Future work: bulletin dates
+Tested on the PR 6 code: a second bulletin that starts on the same day or earlier, or cancels a rule from its first day, is blocked. One case is not noticed (assumption 25). In this order:
+1. Issue date: entered at upload, with a warning when the bulletin is older than the one it would replace.
+2. Corrections: a bulletin can cancel a rule entirely, also one with the same start date. Changes what ending a rule means.
+3. Upload time and who approved. The second needs a login. Approval time is already saved.

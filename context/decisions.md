@@ -1,7 +1,15 @@
 # Decisions
 
 1. **Check before submission.** Preventing a denial beats fixing one, and the data supports it.
-2. **Code decides claims, AI reads documents.** Exact, testable, no per-claim cost.
+2. **Code decides claims, AI reads documents.** The brief's "AI assistant" could mean an AI that gets each claim and the rules. We use AI where the input is text (new rule documents) and code where it is numbers and lookups (claims):
+   - Minutes, units left, dates and modifiers are arithmetic and lookups. Code caught all 747 older denials that had a reason.
+   - Same claim, same answer. Our AI reader gave different answers on one sentence between runs (Summit 9.5).
+   - Every finding traces to a rule, its source and a record.
+   - Claims depend on earlier ones (units left, daily total, duplicates): code has to keep the running totals anyway.
+   - An AI mistake in a rule is caught once, at approval. A mistake per claim would spread over thousands of claims.
+   - No per-claim cost. Not the main reason: a small model per claim is cheap.
+
+   Not proven yet that an AI per claim does worse: see the test in `plan.md`. Where AI helps per claim is explaining and answering questions (the assistant, `plan.md`).
 3. **Rule types in code, settings in YAML.** A free-form condition language would need joins, sums and running balances, so it would become a programming language. A bulletin usually changes only YAML; settings schemas stop YAML and code drifting apart.
 4. **No payer classes.** Payers differ by rules, not by code.
 5. **AI proposals are checked by code first** (schema, exact quote), then approved by a person who sees which claims change.

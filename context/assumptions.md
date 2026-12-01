@@ -28,5 +28,7 @@ The assessors were not asked; we assume and document. Evidence is from past clai
 | 22 | A denial code new to a payer comes last in its priority order | **untested**: documents do not say and there are no past claims with it. The approver is told |
 | 23 | A submitted claim keeps the submission date it was imported with, and counts for later claims with the prediction shown when it was submitted | data README: there is no "today"; the payer's answer is not known |
 | 24 | A bulletin changes what an open claim needs, also one the biller already edited | a rule applies by date of service. Submitted claims keep what was shown |
+| 25 | Bulletins are uploaded in the order the payer issued them; the approver checks this | **untested**: the app does not save the issue date. An older bulletin uploaded late, whose rule starts later than the current one, is not noticed |
+| 26 | A newer bulletin replaces a rule from its own start date and does not rewrite dates already covered | both bulletins in the pack do this. Others (same or earlier start, cancelling a rule from its first day) cannot be approved |
 
 Results of the real engine on those 3,038 claims: `backtest.md`. The same 2,983 match as in the draft, and the Harbor D02 claim is now explained.
