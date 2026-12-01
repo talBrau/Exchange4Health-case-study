@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import "@fontsource-variable/inter";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/demo.css";
 import { api } from "./api";
 import { App } from "./App";
 import { ApiProvider } from "./lib/api";
