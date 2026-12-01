@@ -156,7 +156,13 @@ def test_rules_and_documents(reads: Reads) -> None:
     assert "Saturday or Sunday" in bulletin["text"]
     [proposal] = look_up(reads, "get_proposals", status="pending")
     assert proposal["status"] == "pending" and proposal["open_claims_that_would_change"] == 13
+    assert sum(c["claims"] for c in proposal["by_change"]) == 13
     assert look_up(reads, "get_proposals", status="approved") == []
+
+
+def test_a_rule_from_the_list_is_a_source_only_if_the_answer_names_it(reads: Reads) -> None:
+    result = ask(reads, Fake(calls(("get_rules", {"payer_id": "PY01"})), says("45 days (PY01-D03-2), PY02-D04-2.")))
+    assert [(s.kind, s.id) for s in result.sources] == [("rule", "PY01-D03-2")]
 
 
 # --- read-only ---

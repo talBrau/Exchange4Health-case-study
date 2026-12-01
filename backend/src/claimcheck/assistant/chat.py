@@ -104,4 +104,4 @@ def _final(reply: Reply, lookups: Lookups, reads: Reads) -> Answer:
     if reply.stop_reason != "end_turn" or not text:
         code = "refused" if reply.stop_reason == "refusal" else "cut_off"
         raise ModelError(f"the model stopped early: {reply.stop_reason}", code)
-    return Answer(text=text, sources=lookups.sources, links=links(text, reads))
+    return Answer(text=text, sources=lookups.sources(text), links=links(text, reads))

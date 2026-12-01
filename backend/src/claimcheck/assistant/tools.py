@@ -16,7 +16,6 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from claimcheck.service import ServiceError, shapes
 
 MAX_ROWS = 20
-MAX_AFFECTED = 50
 MAX_TEXT = 150_000
 """Characters looked up for one answer."""
 
@@ -123,10 +122,12 @@ class Lookups:
         self._reads = reads
         self._read_so_far = 0
         self._sources: dict[tuple[str, str], Ref] = {}
+        self._rules_of: set[str] = set()
 
-    @property
-    def sources(self) -> list[Ref]:
-        return list(self._sources.values())
+    def sources(self, text: str) -> list[Ref]:
+        """What was looked at. Of a payer's whole rule list, only the rules the answer names."""
+        named = {(r.kind, r.id): r for r in links(text, self._reads) if r.kind == "rule" and r.payer_id in self._rules_of}
+        return list((self._sources | named).values())
 
     def run(self, name: str, arguments: object) -> tuple[str, bool]:
         """The result for the model, and whether it worked."""
@@ -197,7 +198,9 @@ class Lookups:
         return result
 
     def _payer(self, payer_id: str) -> object:
-        return self._reads.payer(payer_id).model_dump(mode="json", exclude={"history"})
+        payer = self._reads.payer(payer_id)
+        self._rules_of.add(payer_id)
+        return payer.model_dump(mode="json", exclude={"history"})
 
     def _document(self, document_id: str) -> object:
         document = self._reads.document(document_id)
@@ -225,7 +228,7 @@ class Lookups:
         )
         affected = proposal.affected
         shown["open_claims_that_would_change"] = None if affected is None else len(affected)
-        shown["those_claims"] = [a.model_dump(mode="json") for a in (affected or [])[:MAX_AFFECTED]]
+        shown["by_change"] = _changes(affected or [])
         return shown
 
 
@@ -273,6 +276,17 @@ def _groups(rows: list[shapes.ClaimRow], keys: Callable[[shapes.ClaimRow], list[
     return {key: {"claims": len(group), "amount": _amount(group)} for key, group in ordered}
 
 
+def _changes(affected: list[shapes.AffectedClaim]) -> list[dict[str, object]]:
+    """Counted here, with the claims that change in the same way together."""
+    groups: dict[tuple[tuple[str, ...], ...], list[str]] = {}
+    for a in affected:
+        groups.setdefault((tuple(a.before), tuple(a.after)), []).append(a.claim_id)
+    return [
+        {"codes_before": before, "codes_after": after, "claims": len(ids), "examples": ids[:MAX_ROWS]}
+        for (before, after), ids in groups.items()
+    ]
+
+
 def _amount(rows: list[shapes.ClaimRow]) -> str:
     return f"{sum((Decimal(r.amount) for r in rows), Decimal()):.2f}"
 
@@ -295,4 +309,4 @@ def _document_ref(d: shapes.PayerDocument) -> Ref:
 
 
 def _proposal_ref(p: shapes.Proposal) -> Ref:
-    return Ref(kind="proposal", id=p.id, label=p.document.title, payer_id=p.payer.id, document_id=p.document.id)
+    return Ref(kind="proposal", id=p.id, label=f"Proposal: {p.document.title}", payer_id=p.payer.id, document_id=p.document.id)
