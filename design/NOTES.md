@@ -13,7 +13,7 @@ A reference, not a spec. Take the layout, flow and tokens. Change details freely
 - Claim drawer: suggested fix on top, problems as an accordion (claim says / record says / source), submit at the bottom with a confirmation.
 - Payers: pending approval on top, then a payer switch with Rules / Manuals and bulletins.
 - A rule opens its document with the source sentence highlighted.
-- ~~Bulletin review: document left, current vs. new right, affected claims below.~~ Replaced: one column with the change in plain sentences (`context/decisions.md` 61).
+- ~~Bulletin review: document left, current vs. new right, affected claims below.~~ Replaced: before and after rules on top, bulletin and claim counts side by side below (`context/decisions.md` 61).
 - Colors, spacing, radii from `ds/airtable/tokens.css`. Use Inter (the listed Haas fonts are not included). No Airtable name or branding.
 
 ## Less text

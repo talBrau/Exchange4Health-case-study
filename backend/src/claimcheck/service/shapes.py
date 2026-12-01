@@ -353,7 +353,6 @@ class Proposal(BaseModel):
     adds: list[ProposedRule]
     changes: list[Change]
     existing: list[str]
-    effect: str | None
     checks: list[Check]
     affected: list[AffectedClaim] | None
     can_approve: bool

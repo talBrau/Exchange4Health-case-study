@@ -8,7 +8,8 @@ import { ErrorState, Loaded } from "../components/States";
 import { useApi } from "../lib/api";
 import { fmtDate, plural } from "../lib/format";
 import { useLoad } from "../lib/useLoad";
-import { ChangeBlock, Checks, RuleCards } from "./ProposalParts";
+import { tally } from "../lib/tally";
+import { Checks, Policy } from "./ProposalParts";
 
 export function ProposalPage() {
   const { id = "" } = useParams();
@@ -27,6 +28,7 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [changed, setChanged] = useState<string[]>([]);
+  const [showClaims, setShowClaims] = useState(false);
   const pending = p.status === "pending";
   const isChange = p.result === "rule_change";
 
@@ -51,48 +53,49 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
   return (
     <>
       <header className="review-head">
-        <h1>{p.payer.name}, {p.document.title}</h1>
-        {!(pending && isChange) && <ProposalBadge status={p.status} result={p.result} />}
+        <div>
+          <span className="muted">{p.payer.name}</span>
+          <h1>{p.document.title}</h1>
+        </div>
+        {pending ? (
+          <div className="review-actions">
+            <button className="btn" disabled={busy} onClick={() => run(() => api.decide(p.id, { action: "reject" }), decided)}>
+              {isChange ? "Deny" : "Close"}
+            </button>
+            {isChange && (
+              <button className="btn btn-primary" disabled={busy || !p.can_approve}
+                onClick={() => run(() => api.decide(p.id, { action: "approve" }), decided)}>
+                Approve
+              </button>
+            )}
+          </div>
+        ) : <ProposalBadge status={p.status} result={p.result} />}
       </header>
 
-      {p.decision && <DecisionBanner proposal={p} changed={changed} />}
-
-      {p.changes.map((c, i) => <ChangeBlock key={i} change={c} />)}
-
-      {p.result === "no_change" && (p.existing.length > 0 ? (
-        <section className="change">
-          <span className="change-kind">{p.existing.length === 1 ? "This rule already exists" : "These rules already exist"}</span>
-          <h2>{p.existing.map((text) => <span key={text} className="part">{text}</span>)}</h2>
-        </section>
-      ) : <p className="review-none">No rule change found in this bulletin.</p>)}
-      {p.message && (
-        <div className="card warn review-section">
-          <strong>{isChange ? "Not covered by these rules" : "Needs a new rule type"}</strong>
-          <span style={{ whiteSpace: "pre-line" }}>{p.message}</span>
-          <span className="muted">Goes to a developer</span>
-        </div>
-      )}
-
-      {isChange && <Checks checks={p.checks} />}
-      <Bulletin proposal={p} />
-      {isChange && <Effect proposal={p} />}
-      {isChange && <RuleCards ends={p.ends} adds={p.adds} />}
-
       {error && <ErrorState error={error} onRetry={() => { setError(null); onReload(); }} />}
-      {pending && (
-        <div className="review-actions">
-          {isChange && (
-            <button className="btn btn-primary" disabled={busy || !p.can_approve}
-              onClick={() => run(() => api.decide(p.id, { action: "approve" }), decided)}>
-              Approve
-            </button>
-          )}
-          <button className="btn" disabled={busy} onClick={() => run(() => api.decide(p.id, { action: "reject" }), decided)}>
-            {isChange ? "Deny" : "Close"}
-          </button>
-        </div>
+      {p.decision && <DecisionBanner proposal={p} changed={changed} />}
+      {isChange && <Checks checks={p.checks} />}
+
+      {isChange && <Policy proposal={p} />}
+      {p.result === "no_change" && (
+        <section className="panel">
+          <h2 className="panel-title">{!p.existing.length ? "Result" : p.existing.length === 1 ? "This rule already exists" : "These rules already exist"}</h2>
+          {p.existing.length ? p.existing.map((text) => <p key={text} className="policy-text">{text}</p>) : <p className="policy-text">No rule change found in this bulletin.</p>}
+        </section>
+      )}
+      {p.message && (
+        <section className="panel warn">
+          <h2 className="panel-title">{isChange ? "Not covered by these rules" : "Needs a new rule type"}</h2>
+          <p style={{ whiteSpace: "pre-line" }}>{p.message}</p>
+          <p className="muted">Goes to a developer</p>
+        </section>
       )}
 
+      <div className={isChange ? "review-grid" : undefined}>
+        <Bulletin proposal={p} />
+        {isChange && <Impact proposal={p} open={showClaims} onOpen={setShowClaims} />}
+      </div>
+      {showClaims && <AffectedClaims proposal={p} />}
     </>
   );
 }
@@ -101,8 +104,8 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
 function Bulletin({ proposal: p }: { proposal: Proposal }) {
   const [whole, setWhole] = useState(false);
   return (
-    <section className="review-section">
-      <h2>What the bulletin says</h2>
+    <section className="panel">
+      <h2 className="panel-title">What the bulletin says</h2>
       <DocumentText text={p.document.text} quotes={p.quotes} onlyMarked={!whole} />
       {hasMore(p.document.text, p.quotes) && (
         <button className="link-btn" aria-expanded={whole} onClick={() => setWhole(!whole)}>{whole ? "Show less" : "Show the whole bulletin"}</button>
@@ -111,34 +114,43 @@ function Bulletin({ proposal: p }: { proposal: Proposal }) {
   );
 }
 
-function Effect({ proposal: p }: { proposal: Proposal }) {
-  const [open, setOpen] = useState(false);
+function Impact({ proposal: p, open, onOpen }: { proposal: Proposal; open: boolean; onOpen: (open: boolean) => void }) {
   return (
-    <section className="review-section">
-      <h2>What it changes</h2>
-      <p>
-        {p.effect ?? "Not known."}{" "}
-        {!!p.affected?.length && (
-          <button className="link-btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the claims" : "See the claims"}</button>
-        )}
-      </p>
-      {open && p.affected && (
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th scope="col">Claim</th><th scope="col">Now</th><th scope="col">With this rule</th></tr></thead>
-            <tbody>
-              {p.affected.map((a) => (
-                <tr key={a.claim_id}>
-                  <td><Link className="num" to={`/claims?claim=${a.claim_id}`}>{a.claim_id}</Link></td>
-                  <td><Outcome codes={a.before} fixes={a.fix_before} /></td>
-                  <td><Outcome codes={a.after} fixes={a.fix_after} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <section className="panel">
+      <h2 className="panel-title">Open claims affected</h2>
+      {!p.affected ? <p className="muted">Not known while it cannot be approved</p> : (
+        <>
+          <p className="impact-total num">{p.affected.length}</p>
+          <ul className="impact">
+            {tally(p.affected).map(({ n, label, tone }) => (
+              <li key={label}><span className={`impact-n num ${tone}`}>{n}</span> {label}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!!p.affected?.length && (
+        <button className="link-btn" aria-expanded={open} onClick={() => onOpen(!open)}>{open ? "Hide the claims" : "See the claims"}</button>
       )}
     </section>
+  );
+}
+
+function AffectedClaims({ proposal: p }: { proposal: Proposal }) {
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead><tr><th scope="col">Claim</th><th scope="col">Now</th><th scope="col">With this rule</th></tr></thead>
+        <tbody>
+          {p.affected?.map((a) => (
+            <tr key={a.claim_id}>
+              <td><Link className="num" to={`/claims?claim=${a.claim_id}`}>{a.claim_id}</Link></td>
+              <td><Outcome codes={a.before} fixes={a.fix_before} /></td>
+              <td><Outcome codes={a.after} fixes={a.fix_after} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -153,7 +165,7 @@ function DecisionBanner({ proposal: p, changed }: { proposal: Proposal; changed:
   const { at, rule_set_version } = p.decision!;
   const what = p.status === "approved" ? `Approved. Rule set v${rule_set_version}` : p.result === "rule_change" ? "Denied. Nothing changed" : "Closed";
   return (
-    <div className="banner" role="status" ref={showIt}>
+    <div className="banner" role="status">
       <Icon name="check" />
       <span className="grow">
         {what} · {fmtDate(at.slice(0, 10))}
@@ -162,6 +174,3 @@ function DecisionBanner({ proposal: p, changed }: { proposal: Proposal; changed:
     </div>
   );
 }
-
-// The buttons are at the bottom, the answer is at the top.
-const showIt = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center" });

@@ -1,27 +1,46 @@
-import type { ChangePart, Check, ProposalChange, ProposedRule } from "../api/types";
+import type { ChangePart, Check, Proposal, ProposalChange, ProposedRule } from "../api/types";
 import { Icon } from "../components/Icon";
 import { fmtDate, SERVICES } from "../lib/format";
 
-// One subject of the bulletin: what changes and from when.
-export function ChangeBlock({ change: c }: { change: ProposalChange }) {
-  const ends = c.parts.every((part) => part.kind === "ended");
+// The change in a sentence, then the rules before and after.
+export function Policy({ proposal: p }: { proposal: Proposal }) {
+  const stays = new Set(p.changes.flatMap((c) => c.parts.filter((x) => x.kind === "stays").map((x) => x.rule_id)));
   return (
-    <section className="change">
-      <span className="change-kind">{ends ? "Rule ends" : "New rule"}, proposed by AI</span>
-      <h2>
-        {c.parts.map((part) => (
-          <span key={part.kind + part.rule_id} className={part.kind === "stays" ? "part stays" : "part"}>
-            {part.text}<PartDates part={part} oneDate={c.one_date} />
-          </span>
-        ))}
-      </h2>
-      {c.one_date && (
-        <p className="change-date">
-          {c.effective_from ? <>Effective from <strong>{fmtDate(c.effective_from)}</strong></> : "Applies to all dates of service"}
-        </p>
-      )}
-      {c.gaps.map((g) => <p key={g} className="look"><Icon name="alert" /> <strong>{g}</strong></p>)}
+    <section className="panel">
+      <h2 className="panel-title">{p.adds.length ? "New policy" : "Rule ends"}, proposed by AI</h2>
+      {p.changes.map((c, i) => <Change key={i} change={c} />)}
+      <div className="compare">
+        <div>
+          <h3 className="compare-head">Before</h3>
+          {p.ends.map((r) => <RuleTile key={r.id} rule={r} tone="ends" />)}
+          {!p.ends.length && <p className="rule-tile empty">No rule</p>}
+        </div>
+        <span className="compare-arrow"><Icon name="right" /></span>
+        <div>
+          <h3 className="compare-head">After</h3>
+          {p.adds.map((r) => <RuleTile key={r.id} rule={r} tone={stays.has(r.id) ? "stays" : "adds"} />)}
+          {!p.adds.length && <p className="rule-tile empty">No rule</p>}
+        </div>
+      </div>
     </section>
+  );
+}
+
+function Change({ change: c }: { change: ProposalChange }) {
+  return (
+    <div className="policy">
+      <div className="policy-row">
+        <p className="policy-text">
+          {c.parts.map((part) => (
+            <span key={part.kind + part.rule_id} className={part.kind === "stays" ? "part stays" : "part"}>
+              {part.text}<PartDates part={part} oneDate={c.one_date} />
+            </span>
+          ))}
+        </p>
+        {c.one_date && <span className="date-pill">{c.effective_from ? `From ${fmtDate(c.effective_from)}` : "All dates of service"}</span>}
+      </div>
+      {c.gaps.map((g) => <p key={g} className="look"><Icon name="alert" /> <strong>{g}</strong></p>)}
+    </div>
   );
 }
 
@@ -51,36 +70,37 @@ export function Checks({ checks }: { checks: Check[] }) {
   return newCode && <div className="look"><Icon name="alert" /> A denial code is new for this payer. On a claim with several problems it counts last.</div>;
 }
 
-// The rules themselves, read-only: red ends, green is added.
-export function RuleCards({ ends, adds }: { ends: ProposedRule[]; adds: ProposedRule[] }) {
+// Read-only: red ends, green is new, grey stays. What the rule asks for is the big value.
+function RuleTile({ rule: r, tone }: { rule: ProposedRule; tone: "ends" | "adds" | "stays" }) {
+  const word = { ends: "Ends", adds: "New", stays: "Stays" }[tone];
+  const { service, when, ...asks } = r.settings;
+  const value = Object.entries(asks).map(([k, v]) => VALUE_OF[k]?.(settingText(v)) ?? settingText(v)).join(", ");
+  const scope = [service, when].filter((v) => v !== undefined).map(settingText).join(" · ");
   return (
-    <details className="rule-text">
-      <summary>See the rule</summary>
-      <div className="rule-cards">
-        {ends.map((r) => <RuleCard key={r.id} rule={r} what="Ends" />)}
-        {adds.map((r) => <RuleCard key={r.id} rule={r} what="New" />)}
-      </div>
-    </details>
-  );
-}
-
-function RuleCard({ rule: r, what }: { rule: ProposedRule; what: "Ends" | "New" }) {
-  const fields: [string, string][] = [
-    ...Object.entries(r.settings).map(([k, v]): [string, string] => [LABELS[k] ?? k.replaceAll("_", " "), settingText(v)]),
-    ...(r.effective_from ? [["First day", fmtDate(r.effective_from)] as [string, string]] : []),
-    ...(r.effective_to ? [["Last day", fmtDate(r.effective_to)] as [string, string]] : []),
-    ["Denial code", r.denial_code],
-  ];
-  return (
-    <section className={what === "Ends" ? "rule-card ends" : "rule-card adds"} aria-label={`${what}: ${r.id}`}>
-      <h3><Icon name={what === "Ends" ? "x" : "check"} /> {what}</h3>
-      <dl>{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      {r.quote && <blockquote>“{r.quote.replaceAll("**", "")}”</blockquote>}
+    <section className={`rule-tile ${tone}`} aria-label={`${word}: ${r.id}`}>
+      <span className="rule-word"><Icon name={tone === "ends" ? "x" : "check"} small /> {word}</span>
+      <strong className="rule-value">{value || TITLES[r.denial_code] || r.denial_code}</strong>
+      {scope && <span>{scope}</span>}
+      <span className="rule-dates">
+        {r.effective_from && <span>From {fmtDate(r.effective_from)}</span>}
+        {r.effective_to && <span>Last day {fmtDate(r.effective_to)}</span>}
+        <span className="code">{r.denial_code}</span>
+      </span>
     </section>
   );
 }
 
-const LABELS: Record<string, string> = { when: "Days", days: "Days to submit", max_units: "Units a day", multiple: "Units multiple of" };
+const VALUE_OF: Record<string, (v: string) => string> = {
+  days: (v) => `${v} days to submit`,
+  max_units: (v) => `${v} units a day`,
+  multiple: (v) => `Multiple of ${v} units`,
+  modifier: (v) => `Modifier ${v}`,
+};
+
+// Rule types without settings.
+const TITLES: Record<string, string> = {
+  D01: "Verified visit", D02: "Authorized units", D05: "No duplicates", D07: "Authorization number", D08: "Authorization matches",
+};
 const VALUES: Record<string, string> = {
   always: "Every day", weekday: "Weekdays", weekend: "Weekends", "8_minute": "8-minute rule", whole_units: "Whole units only",
 };

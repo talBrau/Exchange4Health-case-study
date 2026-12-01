@@ -8,7 +8,7 @@ from claimcheck.authoring.checks import apply, overlap, uncovered
 from claimcheck.domain import Rule, RuleEnd, RuleProposal, RuleSet, SourceDocument
 from claimcheck.rules import settings_problems
 from claimcheck.rules import wording as w
-from claimcheck.service.shapes import AffectedClaim, Change, ChangePart
+from claimcheck.service.shapes import Change, ChangePart
 
 
 @dataclass(frozen=True)
@@ -70,33 +70,6 @@ def existing(document: SourceDocument, current: RuleSet) -> list[str]:
 
 def _plain(text: str) -> str:
     return " ".join(text.replace("*", "").split())
-
-
-def effect(affected: list[AffectedClaim]) -> str:
-    """Every claim is counted once. Worse comes before better: a new problem is said, also if another one is gone."""
-    ready = stopped = new = left = fix = 0
-    for a in affected:
-        before, after = set(a.before), set(a.after)
-        ready += bool(before and not after)
-        stopped += bool(after and not before)
-        new += bool(before and after - before)
-        left += bool(after and after < before)
-        fix += before == after
-    counts = [
-        _count(ready, "becomes ready", "become ready"),
-        _count(stopped, "was ready and now has a problem", "were ready and now have a problem"),
-        _count(new, "gets a new problem", "get new problems"),
-        _count(left, "has another problem", "have another problem"),
-        _count(fix, "gets a different suggested fix", "get a different suggested fix"),
-    ]
-    if not affected:
-        return "No open claims change."
-    total = _count(len(affected), "open claim", "open claims")
-    return f"{total}. {', '.join(c for c in counts if c)}."
-
-
-def _count(n: int, one: str, many: str) -> str:
-    return f"{n} {one if n == 1 else many}" if n else ""
 
 
 def _groups(proposal: RuleProposal, old: Mapping[str, Rule]) -> list[_Group]:

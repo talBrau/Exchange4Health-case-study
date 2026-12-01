@@ -40,7 +40,6 @@ function harborProposal(): Proposal {
       ],
     }],
     existing: [],
-    effect: null,
     checks: [],
     affected: null,
     can_approve: false,
@@ -152,7 +151,6 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
     p.checks = [{ name: "schema_valid", ok: true, message: null }];
     p.can_approve = p.status === "pending";
     p.affected = harborAffected.filter((a) => claimById(a.claim_id).state === "open");
-    p.effect = "5 open claims. 3 become ready, 2 have another problem.";
   }
 
   function linkOf(documentId: string) {

@@ -345,7 +345,7 @@ def test_a_proposal_decided_before_changes_existed_still_shows_them(client: Test
     shown = get(client, f"proposals/{proposal_id}")
     with sqlite3.connect(db) as other:
         [[saved]] = other.execute("SELECT shown FROM proposals").fetchall()
-        old = {k: v for k, v in json.loads(saved).items() if k not in ("changes", "effect", "quotes", "ends", "adds")}
+        old = {k: v for k, v in json.loads(saved).items() if k not in ("changes", "quotes", "ends", "adds")}
         other.execute("UPDATE proposals SET shown = ?", (json.dumps(old),))
     with start(db) as again:
         assert get(again, f"proposals/{proposal_id}") == shown
@@ -384,7 +384,7 @@ def test_an_outdated_proposal_is_described_by_the_rules_the_ai_read(client: Test
     described = get(client, f"proposals/{second}")["changes"]
     decide(client, first)
     outdated = get(client, f"proposals/{second}")
-    assert outdated["changes"] == described and not checks(outdated)["up_to_date"] and outdated["effect"] is None
+    assert outdated["changes"] == described and not checks(outdated)["up_to_date"] and outdated["affected"] is None
 
 
 def test_a_missing_weekday_half_is_said_and_does_not_block(db: Path, correct: str) -> None:

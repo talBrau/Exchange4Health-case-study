@@ -11,8 +11,8 @@ from claimcheck.domain import DocumentKind, Rule, RuleEnd, RuleProposal, RuleSet
 from claimcheck.engine.rule_types import RULE_TYPES
 from claimcheck.rules import wording as w
 from claimcheck.rules.describe import settings_schema
-from claimcheck.service.changes import changes, effect
-from claimcheck.service.shapes import AffectedClaim, Change
+from claimcheck.service.changes import changes
+from claimcheck.service.shapes import Change
 from tests.conftest import Pack
 
 LAST = date(2026, 8, 31)
@@ -222,31 +222,6 @@ def test_unreadable_values_and_unknown_rules_do_not_hide_anything() -> None:
     assert texts(unknown) == ["made-up is not a rule of this payer."]
     [last] = show([], [end("old", date.max)], [U2])
     assert not last.one_date
-
-
-# --- effect ---
-
-
-def claim(before: str, after: str) -> AffectedClaim:
-    return AffectedClaim(claim_id="C", before=before.split(), after=after.split(), fix_before=[], fix_after=[])
-
-
-@pytest.mark.parametrize(
-    ("affected", "text"),
-    [
-        ([], "No open claims change."),
-        ([claim("D04", "")] * 11 + [claim("D02 D04", "D02")] * 5,
-         "16 open claims. 11 become ready, 5 have another problem."),
-        ([claim("", "D04")], "1 open claim. 1 was ready and now has a problem."),
-        ([claim("D04", ""), claim("", "D04"), claim("", "D04")],
-         "3 open claims. 1 becomes ready, 2 were ready and now have a problem."),
-        # One problem gone and another one new is worse, not better.
-        ([claim("D04", "D03"), claim("D02 D04", "D02"), claim("D04", "D04")],
-         "3 open claims. 1 gets a new problem, 1 has another problem, 1 gets a different suggested fix."),
-    ],
-)  # fmt: skip
-def test_effect(affected: list[AffectedClaim], text: str) -> None:
-    assert effect(affected) == text
 
 
 # --- wording agrees with the rule types ---

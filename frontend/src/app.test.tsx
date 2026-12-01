@@ -9,6 +9,7 @@ import { rules } from "./api/sample/rules";
 import { createSampleApi } from "./api/sample/sampleApi";
 import type { Proposal } from "./api/types";
 import { App } from "./App";
+import { tally } from "./lib/tally";
 import { ApiProvider } from "./lib/api";
 
 afterEach(cleanup);
@@ -144,7 +145,7 @@ describe("proposal review, what the approver must see", () => {
     const base = await sample.getProposal("P1");
     const proposal = { ...base, ...change(base) };
     renderApp("/proposals/P1", { ...sample, getProposal: async () => proposal, ...over });
-    await screen.findByRole("heading", { name: `${proposal.payer.name}, ${proposal.document.title}` });
+    await screen.findByRole("heading", { level: 1, name: proposal.document.title });
     return proposal;
   }
 
@@ -155,8 +156,9 @@ describe("proposal review, what the approver must see", () => {
       checks: [{ name: "priority_known", ok: true, message: "D03 is new" }],
       changes: [{ ...p.changes[0]!, gaps: ["Weekdays: no modifier rule."] }],
     }));
-    expect(screen.getByRole("heading", { name: /T1019 on weekends needs U3.*U2 stays on weekdays/ })).toBeTruthy();
-    expect(screen.getAllByText("Sep 1, 2026").length).toBeGreaterThan(0);
+    expect(screen.getByText("T1019 on weekends needs U3.")).toBeTruthy();
+    expect(screen.getByText("U2 stays on weekdays.")).toBeTruthy();
+    expect(document.querySelector(".date-pill")?.textContent).toBe("From Sep 1, 2026");
     for (const text of ["Weekdays: no modifier rule.", "Not covered by these rules", /A denial code is new/]) {
       expect(screen.getByText(text), String(text)).toBeTruthy();
     }
@@ -168,9 +170,10 @@ describe("proposal review, what the approver must see", () => {
     expect(screen.getByText("C021287")).toBeTruthy();
     expect(screen.getAllByText(/Fix: modifier U2/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-    await user.click(screen.getByText("See the rule"));
-    expect(screen.getByLabelText("Ends: PY02-D04-1").textContent).toMatch(/modifierU2.*Last dayAug 31, 2026/);
-    expect(screen.getByLabelText("New: PY02-D04-3").textContent).toMatch(/modifierU3DaysWeekendsFirst daySep 1, 2026/);
+    expect(screen.getByLabelText("Ends: PY02-D04-1").textContent).toMatch(/Modifier U2.*Every day.*Last day Aug 31, 2026/);
+    expect(screen.getByLabelText("New: PY02-D04-3").textContent).toMatch(/Modifier U3.*Weekends.*From Sep 1, 2026/);
+    expect(screen.getByLabelText("Stays: PY02-D04-2").textContent).toMatch(/Modifier U2.*Weekdays/);
+    expect(document.querySelector(".impact-total")?.textContent).toBe("5");
   });
 
   it("dates that do not line up are shown per sentence", async () => {
@@ -180,13 +183,12 @@ describe("proposal review, what the approver must see", () => {
         { ...p.changes[0]!.parts[0]!, effective_from: "2026-10-01" },
       ] }],
     }));
-    expect(screen.getByText(/Last day Aug 31, 2026/)).toBeTruthy();
-    expect(screen.getByText(/From Oct 1, 2026/)).toBeTruthy();
+    expect([...document.querySelectorAll(".part-dates")].map((d) => d.textContent?.trim())).toEqual(["Last day Aug 31, 2026", "From Oct 1, 2026"]);
   });
 
   it("a failed check is one sentence and disables Approve", async () => {
     await withProposal(() => ({
-      can_approve: false, affected: null, effect: null,
+      can_approve: false, affected: null,
       checks: [{ name: "up_to_date", ok: false, message: "old" }, { name: "no_conflict", ok: false, message: "x" }],
     }));
     expect(screen.getByRole("alert").textContent).toMatch(/Cannot be approved. The payer's rules changed/);
@@ -212,17 +214,31 @@ describe("proposal review, what the approver must see", () => {
   });
 
   it("no rule change can only be closed", async () => {
-    await withProposal(() => ({ result: "no_change", changes: [], affected: null, effect: null, can_approve: false }));
+    await withProposal(() => ({ result: "no_change", changes: [], affected: null, can_approve: false }));
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
     expect(screen.getByText(/No rule change found/)).toBeTruthy();
   });
 
   it("says which rule already exists", async () => {
-    await withProposal(() => ({ result: "no_change", changes: [], affected: null, effect: null, can_approve: false, existing: ["T1019 needs U2."] }));
+    await withProposal(() => ({ result: "no_change", changes: [], affected: null, can_approve: false, existing: ["T1019 needs U2."] }));
     expect(screen.getByText("This rule already exists")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "T1019 needs U2." })).toBeTruthy();
+    expect(screen.getByText("T1019 needs U2.")).toBeTruthy();
     expect(screen.queryByText(/No rule change found/)).toBeNull();
+  });
+});
+
+describe("claim impact", () => {
+  it("counts every claim once, the worse part first", () => {
+    const claim = (before: string[], after: string[]) => ({ claim_id: "C", before, after, fix_before: [], fix_after: [] });
+    const counted = tally([
+      claim(["D04"], []), claim([], ["D04"]), claim(["D04"], ["D03"]), claim(["D02", "D04"], ["D02"]), claim(["D04"], ["D04"]),
+      claim(["D02", "D04"], ["D02", "D09"]),
+    ]);
+    expect(counted.map((g) => [g.label, g.n])).toEqual([
+      ["become ready", 1], ["were ready, now have a problem", 1], ["get a new problem", 2], ["keep another problem", 1],
+      ["get a different suggested fix", 1],
+    ]);
   });
 });
 

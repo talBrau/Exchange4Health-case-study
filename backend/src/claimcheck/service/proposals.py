@@ -18,7 +18,7 @@ from claimcheck.domain import DocumentKind, ProposalResult, ProposalStatus, Rule
 from claimcheck.rules import PayerRules, RuleError, RuleFiles, settings_problems
 from claimcheck.rules.wording import finding_title, rule_text
 from claimcheck.service import shapes
-from claimcheck.service.changes import changes, effect, existing
+from claimcheck.service.changes import changes, existing
 from claimcheck.service.claims import ClaimService, RuleChange
 from claimcheck.service.errors import ServiceError, not_found
 from claimcheck.service.payers import PayerService
@@ -222,7 +222,7 @@ class ProposalService:
             result=proposal.result,
             summary=self._summary(stored),
             message=proposal.message,
-            **self._described(stored, affected),
+            **self._described(stored),
             checks=[shapes.Check(name=c.name, ok=c.ok, message=c.message) for c in checks],
             affected=affected,
             can_approve=is_change and not failed,
@@ -231,11 +231,11 @@ class ProposalService:
 
     def _decided_before(self, stored: StoredProposal, shown: dict[str, Any]) -> shapes.Proposal:
         """As it was shown. What that did not have yet is written from the rules the AI was given."""
-        described = self._described(stored, shown["affected"])
+        described = self._described(stored)
         # Older versions of the app saved `ends` and `adds` with other fields.
         return shapes.Proposal.model_validate(described | shown | {k: described[k] for k in ("ends", "adds")})
 
-    def _described(self, stored: StoredProposal, affected: list[Any] | None) -> dict[str, Any]:
+    def _described(self, stored: StoredProposal) -> dict[str, Any]:
         """The proposal in words. Of the rules the AI was given: those in use are newer if it is outdated."""
         proposal = stored.proposal
         base = self._payers.rules_of(proposal.payer_id).versions[stored.base_version]
@@ -246,7 +246,6 @@ class ProposalService:
             "existing": existing(stored.document, base) if proposal.result == ProposalResult.NO_CHANGE else [],
             "ends": [_rule(r) for r in apply(proposal, base).rules if r.rule_id in ended],
             "adds": [_rule(r) for r in proposal.adds],
-            "effect": None if affected is None else effect([shapes.AffectedClaim.model_validate(a) for a in affected]),
         }
 
 
