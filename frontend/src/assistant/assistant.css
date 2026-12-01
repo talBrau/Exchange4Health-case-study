@@ -1,20 +1,42 @@
+/* The round button that opens it, on every page. Inside an open claim the button is in its header. */
+.assistant-fab { position: fixed; right: 24px; bottom: 24px; z-index: 9; padding: 0; border: 0; border-radius: 50%; background: var(--canvas); box-shadow: 0 2px 12px rgba(24, 29, 38, 0.18); cursor: pointer; }
+.assistant-fab .assistant-avatar { width: 48px; height: 48px; }
+.assistant-fab:hover .assistant-avatar { background: var(--surface-soft); }
+.assistant-fab:focus-visible { box-shadow: var(--shadow-focus); }
+.assistant-fab[hidden], body:has(.drawer) .assistant-fab { display: none; }
+body:has(.assistant-fab) .page { padding-bottom: 96px; }
+.assistant-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border: 1px solid var(--hairline); border-radius: 50%; color: var(--ink); }
+
 .assistant { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100%; z-index: 12; background: var(--canvas); border-left: 1px solid var(--hairline); display: flex; flex-direction: column; }
-.assistant-head { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg); border-bottom: 1px solid var(--hairline); }
-.assistant-head h2 { flex: 1; font-size: 16px; font-weight: 500; color: var(--ink); }
-.assistant-log { flex: 1; overflow-y: auto; padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); overflow-wrap: anywhere; }
-.assistant-examples { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
-.assistant-examples .btn { white-space: normal; text-align: left; font-weight: 400; }
-.assistant-question { align-self: flex-end; max-width: 85%; padding: var(--space-xs) var(--space-sm); background: var(--surface-soft); border: 1px solid var(--hairline); border-radius: var(--rounded-md); color: var(--ink); white-space: pre-wrap; }
-.assistant-answer { display: flex; flex-direction: column; gap: var(--space-xs); line-height: 1.5; }
+.assistant-head { display: flex; align-items: center; gap: var(--space-xxs); padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md); }
+.assistant-head h2 { flex: 1; min-width: 0; margin-left: var(--space-xs); font-size: 14px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assistant-head .icon-btn { width: 32px; height: 32px; flex-basis: 32px; border-radius: var(--rounded-sm); color: var(--muted); }
+.assistant-head .icon-btn:disabled { visibility: hidden; }
+
+.assistant-log { flex: 1; overflow-y: auto; padding: var(--space-md) var(--space-lg); display: flex; flex-direction: column; gap: var(--space-lg); overflow-wrap: anywhere; }
+.assistant-examples { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+.assistant-example { padding: var(--space-xs) var(--space-sm); margin: 0 calc(-1 * var(--space-sm)); border: 0; border-radius: var(--rounded-sm); background: transparent; color: var(--body); text-align: left; cursor: pointer; }
+.assistant-example:hover { background: var(--surface-soft); color: var(--ink); }
+.assistant-question { align-self: flex-end; max-width: 85%; padding: 10px 16px; background: color-mix(in srgb, var(--surface-strong) 45%, var(--canvas)); border-radius: 20px; color: var(--ink); white-space: pre-wrap; }
+.assistant-answer { display: flex; flex-direction: column; gap: var(--space-sm); line-height: 1.55; color: var(--ink); }
 .assistant-answer ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: var(--space-xxs); }
-.assistant-sources { display: flex; flex-wrap: wrap; gap: 2px var(--space-sm); margin-top: var(--space-xxs); font-size: 12px; color: var(--muted); }
-.assistant-sources > :first-child { font-weight: 500; }
-.assistant-busy, .assistant-error { display: flex; align-items: center; gap: var(--space-xs); color: var(--muted); }
-.assistant-error { color: var(--coral); }
-.assistant-form { padding: var(--space-md) var(--space-lg); border-top: 1px solid var(--hairline); display: flex; flex-direction: column; gap: var(--space-xs); font-size: 14px; }
-.assistant-form .input { flex: 1; min-width: 0; min-height: 40px; max-height: 120px; padding: 9px 12px; resize: none; field-sizing: content; }
-.assistant-form .btn { padding: 8px 12px; }
-.side .side-item.ask { border: 0; background: transparent; cursor: pointer; text-align: left; }
+.assistant-answer strong { font-weight: 600; }
+.assistant-sources { display: flex; flex-wrap: wrap; gap: 2px var(--space-sm); font-size: 12px; color: var(--muted); }
+.assistant-busy { color: var(--muted); animation: assistant-pulse 1.6s ease-in-out infinite; }
+@keyframes assistant-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .assistant-busy { animation: none; } }
+.assistant-error { display: flex; align-items: center; gap: var(--space-xs); color: var(--coral); }
+
+.assistant-form { margin: 0 var(--space-md) var(--space-md); padding: 14px var(--space-sm) var(--space-xs) var(--space-md); border: 1px solid var(--hairline); border-radius: 20px; box-shadow: 0 1px 4px rgba(24, 29, 38, 0.06); }
+.assistant-form:focus-within { border-color: var(--border-strong); }
+.assistant-form textarea { display: block; width: 100%; min-height: 24px; max-height: 140px; padding: 0; border: 0; resize: none; background: transparent; color: var(--ink); line-height: 1.5; field-sizing: content; }
+.assistant-form textarea:focus { outline: none; box-shadow: none; }
+.assistant-form textarea::placeholder { color: var(--border-strong); }
+.assistant-form-foot { display: flex; align-items: center; min-height: 40px; }
+.assistant-context { padding: 2px 10px; border: 1px solid var(--hairline); border-radius: 999px; font-size: 12px; color: var(--muted); }
+.assistant-send { margin-left: auto; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); cursor: pointer; }
+.assistant-send:disabled { background: var(--surface-strong); color: var(--muted); cursor: default; }
+.assistant-stop { width: 10px; height: 10px; border-radius: var(--rounded-xs); background: currentColor; }
 
 /* Wide: beside the page and the claim drawer. Narrow: over them. */
 @media (min-width: 1100px) {

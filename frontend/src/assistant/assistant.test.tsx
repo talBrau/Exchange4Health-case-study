@@ -46,7 +46,7 @@ async function openAt(url: string) {
       <MemoryRouter initialEntries={[url]}><App /><Spy /></MemoryRouter>
     </ApiProvider>,
   );
-  await user.click(within(screen.getByLabelText("Sidebar")).getByRole("button", { name: "Ask AI" }));
+  await user.click(screen.getByRole("button", { name: "Ask a question" }));
   return user;
 }
 
@@ -79,7 +79,7 @@ describe("assistant", () => {
   it("knows the open claim and sends the conversation", async () => {
     server(says("Wrong modifier."), says("Accept U2."));
     const user = await openAt("/claims?claim=C020441");
-    expect(within(panel()).getByText("About C020441")).toBeTruthy();
+    expect(within(panel()).getByText("C020441")).toBeTruthy();
     await user.keyboard("Why this claim?{Enter}");
     await screen.findByText("Wrong modifier.");
     await user.keyboard("How do I fix it?{Enter}");
@@ -120,18 +120,30 @@ describe("assistant", () => {
     expect((within(panel()).getByLabelText("Question") as HTMLTextAreaElement).value).toBe("Hello");
   });
 
-  it("clear drops an answer that is still on its way", async () => {
+  it("a new chat drops an answer that is still on its way", async () => {
     let arrive: (answer: Answer) => void = () => {};
     server(new Promise<Answer>((resolve) => { arrive = resolve; }));
     const user = await openAt("/claims");
     await user.keyboard("Hello{Enter}");
     expect(await within(panel()).findByText("Looking up…")).toBeTruthy();
-    await user.click(within(panel()).getByRole("button", { name: "Clear" }));
+    await user.click(within(panel()).getByRole("button", { name: "New chat" }));
     arrive(says("Too late"));
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByText("Too late")).toBeNull();
     expect(screen.queryByText("Looking up…")).toBeNull();
     expect(within(panel()).getAllByRole("button", { name: /\?$/ })).toHaveLength(3);
+  });
+
+  it("stop drops the answer and gives the question back", async () => {
+    let arrive: (answer: Answer) => void = () => {};
+    server(new Promise<Answer>((resolve) => { arrive = resolve; }));
+    const user = await openAt("/claims");
+    await user.keyboard("Hello{Enter}");
+    await user.click(await within(panel()).findByRole("button", { name: "Stop" }));
+    arrive(says("Too late"));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(screen.queryByText("Too late")).toBeNull();
+    expect((within(panel()).getByLabelText("Question") as HTMLTextAreaElement).value).toBe("Hello");
   });
 
   it("Escape closes it, gives focus back, and the conversation is still there", async () => {
@@ -141,7 +153,7 @@ describe("assistant", () => {
     await user.keyboard("Hello{Enter}");
     await screen.findByText("An answer.");
     await user.keyboard("{Escape}");
-    const button = within(screen.getByLabelText("Sidebar")).getByRole("button", { name: "Ask AI" });
+    const button = screen.getByRole("button", { name: "Ask a question" });
     expect(document.activeElement).toBe(button);
     await user.keyboard("{Enter}");
     expect(screen.getByText("An answer.")).toBeTruthy();
@@ -152,7 +164,7 @@ describe("assistant", () => {
     const user = await openAt("/claims?claim=C020441");
     await user.keyboard("{Escape}");
     const drawer = await screen.findByRole("dialog", { name: "Claim C020441" });
-    within(drawer).getByRole("button", { name: "Ask AI" }).focus();
+    within(drawer).getByRole("button", { name: "Ask about this claim" }).focus();
     await user.keyboard("{Enter}");
     expect(document.activeElement).toBe(within(panel()).getByLabelText("Question"));
     await user.keyboard("{Escape}");
