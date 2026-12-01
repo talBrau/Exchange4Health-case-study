@@ -97,6 +97,10 @@ class ClaimService:
             counts=counts,
         )
 
+    def rows(self) -> list[shapes.ClaimRow]:
+        """Every claim, past ones too, in submission order."""
+        return [self._row(c) for c in sorted(self._now.claims.values(), key=lambda c: (c.submitted_date, c.claim_id))]
+
     def detail(self, claim_id: str) -> shapes.ClaimDetail:
         claim = self._find(claim_id)
         result, outcome = self._now.results.get(claim_id), self._outcomes.get(claim_id)

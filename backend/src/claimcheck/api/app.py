@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
+from claimcheck.api.assistant import assistant_routes
 from claimcheck.api.demo import start_demo
 from claimcheck.authoring import ModelError, read_document
 from claimcheck.authoring.claude import ask_claude
@@ -46,6 +47,7 @@ def create_app(conn: sqlite3.Connection, committed: RuleFiles, work_dir: Path, m
     proposals = ProposalService(claims, payers, store, files, work_dir, load)
     app = FastAPI(title="Claims check")
     app.include_router(routes(claims, payers, proposals, model), prefix="/api")
+    app.include_router(assistant_routes(claims, payers, proposals), prefix="/api")
     _errors_as_in_contract(app)
     return app
 
