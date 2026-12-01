@@ -19,6 +19,7 @@
 /* Wide: beside the page and the claim drawer. Narrow: over them. */
 @media (min-width: 1100px) {
   body:has(.assistant) .app { padding-right: 400px; }
+  body:has(.assistant) .sub-bar, body:has(.assistant) .filters { flex-wrap: wrap; }
   body:has(.assistant) .scrim, body:has(.assistant) .drawer { right: 400px; }
   body:has(.assistant) .drawer { width: min(680px, calc(100% - 400px)); }
 }

@@ -84,7 +84,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
             </p>
           )}
         </div>
-        <AssistantButton className="btn btn-plain" />
+        <AssistantButton label={false} className="icon-btn" />
         <button className="icon-btn" aria-label="Close claim" onClick={onClose}><Icon name="close" /></button>
       </header>
 

@@ -70,3 +70,11 @@
 58. **The same text is refused while it is a document or a proposal that was not rejected.** Rejecting is how one asks for a new reading.
 59. **`proposed_by_ai` is not written to YAML**: a rule is AI-proposed if its document was uploaded. Who changed what is in the proposal. Uploaded documents are always bulletins.
 60. **The demo is `--demo PAYER VERSION`**: own database, own copy of the rules without the later versions and the documents only they cite. `--reset` makes it again.
+
+80. **The assistant gets functions, not services** (`Reads`): five lookups over seven functions that only read. There is no tool that changes anything, so no instruction in a document or message can make it. No SQL.
+81. **Code counts, adds up and groups.** A search gives totals over all matching claims and lists 20. Where the model still added numbers up, the fix was to count more in code, not only to forbid it (`assistant_eval.md`).
+82. **Sources and links are made by code**: sources from the lookups that ran, links only for ids that exist. The screen shows the answer as text, with list lines, bold and these links. No HTML or link of the model is rendered.
+83. **The conversation lives in the browser and is sent each time**, text only. Earlier lookups are not kept, so each question looks things up again and sees the claims as they are now.
+84. **Only the model call waits** (decision 57). Lookups run between calls where the changes run too, so each round reads one whole state. An edit between two rounds can show in the second; the answer may then mix both. Accepted for one biller.
+85. **Same model as the reader, medium effort, no streaming, no fallback model.** The screen shows "Looking up…" meanwhile. Written by hand instead of the SDK's tool runner (beta), so that limits and the fake model stay simple. A hosted agent (Managed Agents) would keep the conversation and claims outside the app.
+86. **That it offers no value the checker did not suggest is asked in the instructions, not enforced by code.** Checked by the evaluation, with traps. The checker's evidence contains numbers ("visits support 32") that a filter could not tell from advice.

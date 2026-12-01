@@ -6,7 +6,7 @@ import { AnswerText, RefLink } from "./AnswerText";
 import { ask, onOpenAssistant, openAssistant, type Message } from "./ask";
 import "./assistant.css";
 
-const EXAMPLES = ["Which claims will likely be denied?", "Why would C020691 be denied?", "How do I fix it?"];
+const EXAMPLES = ["Which claims will likely be denied?", "Why would C020691 be denied?", "Which claims have a suggested fix?"];
 const EXAMPLES_FOR_CLAIM = ["Why would this claim be denied?", "How do I fix it?", "Write a message to the coordinator"];
 
 export function AssistantButton({ label = true, className = "btn" }: { label?: boolean; className?: string }) {

@@ -37,8 +37,8 @@ Compares our design with the other reading of the brief (decision 2). An experim
 - Report: status and code accuracy beside our checker's on the same claims, how many answers changed between runs, fixes that break the fix policy (units to fit a limit) or do not match the records, cost and time per claim.
 - Write the result down whatever it is. Half denied is not the real share, so accuracy is not comparable with `backtest.md`. Our rules were built on these older claims, so they favour our code; say so.
 
-## If time allows: AI assistant for the billing team
-After the test and step 8, if time allows. The billing team asks in plain language: "Which claims will likely be denied?", "Why would claim X be denied?", "I don't understand the suggested fix."
+## AI assistant for the billing team
+Built. Results and known problems: `assistant_eval.md`. The billing team asks in plain language: "Which claims will likely be denied?", "Why would claim X be denied?", "I don't understand the suggested fix."
 - Read-only tools over the API: search claims, claim details, rules and documents, totals. It cannot edit, submit or approve.
 - Explains why, shows the evidence and source, and says what the biller can do next. It may explain or repeat a fix the checker suggested, and for other findings point at what to check or who to ask. It never predicts itself and never offers a value the checker did not suggest.
 - May draft a message to the coordinator or payer, for the biller to send.

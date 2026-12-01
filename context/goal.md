@@ -14,7 +14,7 @@
 
 | Build | Only if time allows | Not building |
 |---|---|---|
-| Data ingestion | AI assistant for the billing team, read-only, grounded in findings and sources (`plan.md`) | Real submission to payers |
+| Data ingestion | AI assistant for the billing team, read-only, grounded in findings and sources (`plan.md`; built) | Real submission to payers |
 | Rules engine, YAML per payer | Proposing rules from new denials | Fixing claims after a real denial |
 | Checker and suggested fixes | Agent that writes a new rule type and opens a PR | Claims decided by an LLM |
 | Backtest and `predictions.csv` | | Free-form rule language |
