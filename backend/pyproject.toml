@@ -5,8 +5,10 @@ description = "Checks home care claims before submission"
 requires-python = ">=3.13"
 dependencies = [
     "anthropic>=2.14.0",
+    "fastapi>=0.165.0",
     "pydantic>=2.9",
     "pyyaml>=6.0",
+    "uvicorn>=0.55.0",
 ]
 
 [project.scripts]
@@ -14,9 +16,11 @@ ingest = "claimcheck.cli:main"
 rule-types = "claimcheck.rules.describe:main"
 backtest = "claimcheck.evaluation.cli:main"
 evaluate-reader = "claimcheck.evaluation.reader:main"
+api = "claimcheck.api.app:main"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "mypy>=1.13",
     "pytest>=8.3",
     "types-pyyaml>=6.0",

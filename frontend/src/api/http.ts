@@ -24,7 +24,9 @@ export const httpApi: Api = {
     }
     return call("GET", `/claims?${params}`);
   },
+  listAgencies: () => call("GET", "/agencies"),
   getClaim: (id) => call("GET", `/claims/${enc(id)}`),
+  editClaim: (id, changes) => call("PATCH", `/claims/${enc(id)}`, changes),
   actOnSuggestion: (claimId, suggestionId, action) =>
     call("POST", `/claims/${enc(claimId)}/suggestions/${enc(suggestionId)}`, { action }),
   submitClaim: (id, confirm) => call("POST", `/claims/${enc(id)}/submit`, { confirm_with_findings: confirm }),

@@ -1,6 +1,6 @@
 import { ApiError, type Api } from "../client";
 import type {
-  AffectedClaim, Check, ClaimDetail, ClaimRow, ClaimState, ClaimStatus, Proposal, ProposalResult, Rule,
+  AffectedClaim, Check, ClaimDetail, ClaimEdit, ClaimRow, ClaimState, ClaimStatus, Edit, EditField, Proposal, ProposalResult, Rule,
 } from "../types";
 import { alsoChanges, authorizations, loadClaims, type SampleClaim } from "./claims";
 import { documents as baseDocuments, type SampleDocument } from "./documents";
@@ -60,6 +60,7 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
   const proposals: Proposal[] = [harborProposal()];
   const ruleSetVersion: Record<string, number> = { PY01: 1, PY02: 1, PY03: 1 };
   const originalAuth = new Map<string, SampleClaim["authorization"]>();
+  const originals = new Map(claims.map((c) => [c.id, { ...c }]));
   recheck(proposals[0]!);
 
   // --- helpers ---------------------------------------------------------------
@@ -99,9 +100,18 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
     };
   }
 
+  // Every field that differs from what was imported.
+  function editsOf(c: SampleClaim): Edit[] {
+    const text = (claim: SampleClaim, field: EditField) => (claim[field] === null ? null : String(claim[field]));
+    const fields: EditField[] = ["units", "modifier", "auth_id", "frequency_code", "original_claim_id"];
+    return fields
+      .map((field) => ({ field, original: text(originals.get(c.id)!, field), current: text(c, field) }))
+      .filter((e) => e.original !== e.current);
+  }
+
   function toDetail(c: SampleClaim): ClaimDetail {
     const { auth_id, modifier, frequency_code, original_claim_id, findings, suggestions, visits, authorization, outcome } = c;
-    return { ...toRow(c), auth_id, modifier, frequency_code, original_claim_id, findings, suggestions, visits, authorization, outcome };
+    return { ...toRow(c), auth_id, modifier, frequency_code, original_claim_id, edits: editsOf(c), findings, suggestions, visits, authorization, outcome };
   }
 
   function setField(c: SampleClaim, field: string, value: string | null) {
@@ -189,6 +199,20 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
     }),
 
     getClaim: (id) => respond(() => toDetail(claimById(id))),
+
+    listAgencies: () => respond(() => [...new Set(claims.map((c) => c.agency_id))].sort()),
+
+    // Keeps the values, but checks nothing: sample findings are fixed.
+    editClaim: (id, changes: ClaimEdit) => respond(() => {
+      const c = claimById(id);
+      if (c.state !== "open") throw new ApiError(409, "not_open", "This claim is no longer open.");
+      for (const [field, value] of Object.entries(changes)) {
+        if (field === "frequency_code") c.frequency_code = Number(value);
+        else if (field === "original_claim_id") c.original_claim_id = value as string | null;
+        else setField(c, field, value === null ? null : String(value));
+      }
+      return { claim: toDetail(c), also_changed: [] };
+    }),
 
     actOnSuggestion: (claimId, suggestionId, action) => respond(() => {
       const c = claimById(claimId);

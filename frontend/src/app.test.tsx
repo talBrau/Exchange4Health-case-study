@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type Api } from "./api/client";
 import { documents } from "./api/sample/documents";
 import { rules } from "./api/sample/rules";
@@ -68,6 +68,52 @@ describe("claim drawer", () => {
 
     await user.click(within(confirm).getByRole("button", { name: "Submit anyway" }));
     await waitFor(async () => expect((await api.getClaim("C019937")).state).toBe("submitted"));
+  });
+
+  it("an edit is saved, shown with its original value, and undone", async () => {
+    const user = userEvent.setup();
+    const api = renderApp("/claims?claim=C019937");
+
+    await user.click(await within(drawer()).findByRole("button", { name: "Edit" }));
+    expect((within(drawer()).getByRole("button", { name: /Submit to/ }) as HTMLButtonElement).disabled).toBe(true);
+    const modifier = within(drawer()).getByLabelText("Modifier");
+    await user.clear(modifier);
+    await user.type(modifier, "U9");
+    await user.click(within(drawer()).getByRole("button", { name: "Save and check" }));
+    await within(drawer()).findByText("Edited", { exact: false });
+    expect((await api.getClaim("C019937")).edits).toMatchObject([{ field: "modifier", current: "U9" }]);
+
+    await user.click(within(drawer()).getByRole("button", { name: "Undo" }));
+    await waitFor(async () => expect((await api.getClaim("C019937")).edits).toEqual([]));
+  });
+
+  it("sends only the changed fields, and keeps the form open when the edit is refused", async () => {
+    const user = userEvent.setup();
+    const sample = createSampleApi({ delay: 0 });
+    const editClaim = vi.fn<Api["editClaim"]>().mockRejectedValue(new ApiError(422, "invalid_edit", "C1 is not a submitted claim."));
+    renderApp("/claims?claim=C019937", { ...sample, editClaim });
+
+    await user.click(await within(drawer()).findByRole("button", { name: "Edit" }));
+    await user.selectOptions(within(drawer()).getByLabelText("Type"), "7");
+    await user.type(within(drawer()).getByLabelText("Corrects claim"), "C1");
+    await user.click(within(drawer()).getByRole("button", { name: "Save and check" }));
+    await within(drawer()).findByText("C1 is not a submitted claim.");
+    expect(editClaim).toHaveBeenCalledWith("C019937", { frequency_code: 7, original_claim_id: "C1" });
+    expect(within(drawer()).getByLabelText("Corrects claim")).toBeTruthy();
+
+    await user.click(within(drawer()).getByRole("button", { name: "Cancel" }));
+    expect(within(drawer()).queryByRole("alert")).toBeNull();
+  });
+
+  it("shows every finding, with why, next step and an example remark", async () => {
+    const user = userEvent.setup();
+    renderApp("/claims?claim=C020537");
+    for (const code of ["D09", "D07", "D10"]) await within(drawer()).findByRole("button", { name: new RegExp(`^${code}`) });
+    expect(within(drawer()).getByText("Claim has 9 units. Verified visits support 8.")).toBeTruthy();
+    await user.click(within(drawer()).getByRole("button", { name: /^D10/ }));
+    expect(within(drawer()).getByText(/fixed increments/)).toBeTruthy();
+    expect(within(drawer()).getByText(/whole hours/)).toBeTruthy();
+    expect(within(drawer()).getByText(/41 claims/)).toBeTruthy();
   });
 
   it("the API refuses a submit with findings unless confirmed", async () => {

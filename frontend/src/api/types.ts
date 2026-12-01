@@ -26,13 +26,14 @@ export interface ClaimRow {
 
 export type Source =
   | { kind: "document"; document_id: string; label: string; quote: string }
-  | { kind: "history"; label: string; claim_count: number };
+  | { kind: "history"; label: string; claim_count: number; remark: string | null };
 
 export interface Finding {
   id: string;
   code: string;
   title: string;
   message: string;
+  next_step: string;
   resolved: boolean;
   evidence: { claim: string; record_label: string; record: string };
   rule_id: string;
@@ -47,8 +48,27 @@ export interface Suggestion {
   field: SuggestionField;
   current: string | null;
   proposed: string;
+  reason: string;
   resolves: string[];
   state: SuggestionState;
+}
+
+export type EditField = SuggestionField | "frequency_code" | "original_claim_id";
+
+// One field that differs from what was imported.
+export interface Edit {
+  field: EditField;
+  original: string | null;
+  current: string | null;
+}
+
+// What the biller may change. Only the fields given change.
+export interface ClaimEdit {
+  units?: number;
+  modifier?: string | null;
+  auth_id?: string | null;
+  frequency_code?: number;
+  original_claim_id?: string | null;
 }
 
 export interface Visit {
@@ -68,7 +88,7 @@ export interface Authorization {
 
 export interface Outcome {
   status: "paid" | "denied";
-  paid_amount: string;
+  paid_amount: string | null;
   code: string | null;
   remark: string | null;
 }
@@ -78,6 +98,8 @@ export interface ClaimDetail extends ClaimRow {
   modifier: string | null;
   frequency_code: number;
   original_claim_id: string | null;
+  edits: Edit[];
+  note?: string | null;
   findings: Finding[];
   suggestions: Suggestion[];
   visits: Visit[];
@@ -106,7 +128,7 @@ export interface ClaimPage {
 
 export type SuggestionAction = "accept" | "dismiss" | "undo";
 
-export interface SuggestionResult {
+export interface ClaimChange {
   claim: ClaimDetail;
   also_changed: string[];
 }

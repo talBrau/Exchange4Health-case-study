@@ -3,7 +3,7 @@ import type { ClaimFilters, ClaimState, ClaimStatus } from "../api/types";
 import { ClaimBadge } from "../components/Badges";
 import { Empty, ErrorState, Loading } from "../components/States";
 import { useApi } from "../lib/api";
-import { AGENCIES, DENIAL_CODES, fmtDate, fmtMoney } from "../lib/format";
+import { DENIAL_CODES, fmtDate, fmtMoney } from "../lib/format";
 import { useLoad } from "../lib/useLoad";
 import { ClaimDrawer } from "./ClaimDrawer";
 
@@ -47,6 +47,7 @@ export function ClaimsPage() {
 
   const list = useLoad(() => api.listClaims(filters), JSON.stringify(filters) + version);
   const payers = useLoad(() => api.listPayers(), "payers");
+  const agencies = useLoad(() => api.listAgencies(), "agencies");
 
   // Change one or more URL params. Any filter change goes back to page 1.
   function set(changes: Record<string, string>, keepPage = false) {
@@ -99,7 +100,7 @@ export function ClaimsPage() {
           <Select label="Payer" value={filters.payer} onChange={(v) => set({ payer: v })}
             options={[["", "All payers"], ...(payers.data ?? []).map((p): [string, string] => [p.id, p.name])]} />
           <Select label="Agency" value={filters.agency} onChange={(v) => set({ agency: v })}
-            options={[["", "All agencies"], ...AGENCIES.map((a): [string, string] => [a, a])]} />
+            options={[["", "All agencies"], ...(agencies.data ?? []).map((a): [string, string] => [a, a])]} />
           <Select label="Code" value={filters.code} onChange={(v) => set({ code: v })}
             options={[["", "All codes"], ...DENIAL_CODES.map((c): [string, string] => [c, c])]} />
         </div>
@@ -165,7 +166,7 @@ export function ClaimsPage() {
         </nav>
       )}
 
-      {openId && <ClaimDrawer id={openId} onOpen={(id) => set({ claim: id }, true)} onClose={() => set({ claim: "" }, true)} />}
+      {openId && <ClaimDrawer key={openId} id={openId} onOpen={(id) => set({ claim: id }, true)} onClose={() => set({ claim: "" }, true)} />}
     </div>
   );
 }

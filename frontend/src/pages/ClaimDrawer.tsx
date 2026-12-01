@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import type { ClaimDetail, Finding, Suggestion, SuggestionAction } from "../api/types";
+import type { ClaimChange, ClaimDetail, ClaimEdit, Edit, Finding, Suggestion, SuggestionAction } from "../api/types";
 import { ClaimBadge, ResolvedBadge, VisitBadge } from "../components/Badges";
 import { Icon } from "../components/Icon";
 import { Dialog, Drawer } from "../components/Overlay";
@@ -22,6 +22,12 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  function startOrStopEditing(on: boolean) {
+    setActionError(null);
+    setEditing(on);
+  }
 
   async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
     setBusy(true);
@@ -35,13 +41,18 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
     }
   }
 
-  async function act(s: Suggestion, action: SuggestionAction) {
-    const result = await run(() => api.actOnSuggestion(id, s.id, action));
-    if (!result) return;
+  // True when it worked, so the edit form knows it may close.
+  async function change(action: () => Promise<ClaimChange>): Promise<boolean> {
+    const result = await run(action);
+    if (!result) return false;
     claim.setData(result.claim);
     setAlsoChanged(result.also_changed);
     refresh();
+    return true;
   }
+
+  const act = (s: Suggestion, action: SuggestionAction) => change(() => api.actOnSuggestion(id, s.id, action));
+  const edit = (changes: ClaimEdit) => change(() => api.editClaim(id, changes));
 
   async function submit(withFindings: boolean) {
     setConfirming(false);
@@ -82,7 +93,6 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
           <Loading />
         ) : (
           <>
-            {actionError && <ErrorState error={actionError} />}
             {alsoChanged.length > 0 && (
               <div className="banner banner-info" role="status">
                 <Icon name="alert" />
@@ -98,20 +108,22 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
             {c.outcome && <OutcomeBlock claim={c} />}
             <Suggestions claim={c} busy={busy} onAct={act} />
             <Findings claim={c} />
-            <ClaimFacts claim={c} />
+            <ClaimFacts claim={c} busy={busy} editing={editing} setEditing={startOrStopEditing} onEdit={edit} />
             <Visits claim={c} />
             <AuthorizationBlock claim={c} />
           </>
         )}
       </div>
 
+      {actionError && <div className="drawer-error"><ErrorState error={actionError} /></div>}
+
       {c && c.state === "open" && (
         <footer className="drawer-foot">
-          <span className="muted">{unresolved(c).length ? plural(unresolved(c).length, "open finding") : "No open findings"}</span>
+          <span className="muted">{unresolved(c).length ? `${plural(unresolved(c).length, "open finding")} · Predicted ${c.predicted_code}` : "No open findings"}</span>
           <button
             className={c.suggestions.some((s) => s.state === "pending") ? "btn" : "btn btn-primary"}
-            disabled={busy}
-            onClick={() => setConfirming(true)}
+            disabled={busy || editing}
+            onClick={() => { setActionError(null); setConfirming(true); }}
           >
             <Icon name="send" /> Submit to {c.payer.name}
           </button>
@@ -164,7 +176,7 @@ function SubmitDialog({ claim, busy, onCancel, onConfirm }: {
   );
 }
 
-function Suggestions({ claim, busy, onAct }: { claim: ClaimDetail; busy: boolean; onAct: (s: Suggestion, a: SuggestionAction) => void }) {
+function Suggestions({ claim, busy, onAct }: { claim: ClaimDetail; busy: boolean; onAct: (s: Suggestion, a: SuggestionAction) => unknown }) {
   if (claim.suggestions.length === 0) return null;
   const editable = claim.state === "open";
   const firstPending = claim.suggestions.find((s) => s.state === "pending");
@@ -184,6 +196,7 @@ function Suggestions({ claim, busy, onAct }: { claim: ClaimDetail; busy: boolean
               <div className="fix-text">
                 <span className="section-label" style={{ margin: 0, color: "var(--info)" }}>Suggested fix</span>
                 {change}
+                <span>{s.reason}</span>
                 <span className="muted">Clears {codesOf(s)}</span>
               </div>
               {editable && (
@@ -244,10 +257,14 @@ function FindingItem({ finding: f, open, onToggle }: { finding: Finding; open: b
       {open && (
         <div className="acc-body" id={bodyId}>
           <dl className="evidence">
-            <dt>Claim says</dt>
+            <dt>Why</dt>
+            <dd>{f.message}</dd>
+            <dt>Claim</dt>
             <dd>{f.evidence.claim}</dd>
-            <dt>{f.evidence.record_label} says</dt>
+            <dt>{f.evidence.record_label}</dt>
             <dd>{f.evidence.record}</dd>
+            <dt>Next step</dt>
+            <dd>{f.next_step}</dd>
             <dt>Source</dt>
             <dd>
               {f.source.kind === "document" ? (
@@ -257,7 +274,10 @@ function FindingItem({ finding: f, open, onToggle }: { finding: Finding; open: b
                   <Link to={`/documents/${f.source.document_id}?rule=${f.rule_id}`}>{f.source.label}</Link>
                 </>
               ) : (
-                <span>{f.source.label} · {plural(f.source.claim_count, "claim")}</span>
+                <>
+                  {f.source.remark && <>e.g. <span className="quote">“{f.source.remark}”</span><br /></>}
+                  {f.source.label} · {plural(f.source.claim_count, "claim")}
+                </>
               )}
             </dd>
           </dl>
@@ -275,24 +295,114 @@ function OutcomeBlock({ claim }: { claim: ClaimDetail }) {
       <div className="card row-actions" style={{ gap: 12 }}>
         {o.code && <span className="code">{o.code}</span>}
         <span style={{ flex: 1, color: "var(--ink)" }}>{o.remark ?? (o.status === "paid" ? "Paid" : "Denied")}</span>
-        <span className="muted nowrap">Paid {fmtMoney(o.paid_amount)}</span>
+        {o.paid_amount && <span className="muted nowrap">Paid {fmtMoney(o.paid_amount)}</span>}
       </div>
     </section>
   );
 }
 
-function ClaimFacts({ claim: c }: { claim: ClaimDetail }) {
+function ClaimFacts({ claim: c, busy, editing, setEditing, onEdit }: {
+  claim: ClaimDetail;
+  busy: boolean;
+  editing: boolean;
+  setEditing: (editing: boolean) => void;
+  onEdit: (changes: ClaimEdit) => Promise<boolean>;
+}) {
+  const editable = c.state === "open";
+  // An accepted suggestion already shows its change, with its own undo.
+  const shown = c.edits.filter((e) => !c.suggestions.some((s) => s.state === "accepted" && s.field === e.field));
+
   return (
     <section>
-      <h3 className="section-label">Claim</h3>
-      <dl className="facts">
-        <Fact label="Patient" value={c.patient_id} />
-        <Fact label="Agency" value={c.agency_id} />
-        <Fact label="Modifier" value={c.modifier ?? "None"} />
-        <Fact label="Submitted" value={fmtDate(c.submitted_date)} />
-        {c.frequency_code === 7 && <Fact label="Corrects" value={c.original_claim_id ?? "–"} />}
-      </dl>
+      <div className="section-head">
+        <h3 className="section-label">Claim</h3>
+        {editable && !editing && <button className="link-btn" onClick={() => setEditing(true)}>Edit</button>}
+      </div>
+      {editable && editing ? (
+        <EditForm claim={c} busy={busy} onCancel={() => setEditing(false)}
+          onSave={async (changes) => { if (await onEdit(changes)) setEditing(false); }} />
+      ) : (
+        <dl className="facts">
+          <Fact label="Patient" value={c.patient_id} />
+          <Fact label="Agency" value={c.agency_id} />
+          <Fact label="Modifier" value={c.modifier ?? "None"} />
+          <Fact label="Submission date" value={fmtDate(c.submitted_date)} />
+          {c.frequency_code === 7 && <Fact label="Corrects" value={c.original_claim_id ?? "–"} />}
+        </dl>
+      )}
+      {c.note && <p className="row-actions" style={{ marginTop: 12 }}><Icon name="alert" /> {c.note}</p>}
+      {!editing && shown.map((e) => (
+        <div key={e.field} className="fix-done">
+          <Icon name="fix" />
+          <span style={{ flex: 1 }}>
+            <span className="fix-change">{FIELD_LABELS[e.field]} <del>{editText(e, e.original)}</del> → <strong style={{ fontWeight: 500 }}>{editText(e, e.current)}</strong></span>
+            <span className="muted"> · Edited</span>
+          </span>
+          {editable && <button className="btn btn-plain" disabled={busy} onClick={() => onEdit(undo(e, c.edits))}>Undo</button>}
+        </div>
+      ))}
     </section>
+  );
+}
+
+const TYPES: Record<string, string> = { "1": "New", "7": "Correction" };
+const editText = (e: Edit, value: string | null) => (e.field === "frequency_code" ? TYPES[value ?? ""] : value) ?? "none";
+
+// A claim's type and the claim it corrects only make sense together, so they go back together.
+function undo(edit: Edit, all: Edit[]): ClaimEdit {
+  const pair = ["frequency_code", "original_claim_id"];
+  const edits = pair.includes(edit.field) ? all.filter((e) => pair.includes(e.field)) : [edit];
+  const numeric = ["units", "frequency_code"];
+  return Object.fromEntries(edits.map((e) => [e.field, numeric.includes(e.field) ? Number(e.original) : e.original]));
+}
+
+function EditForm({ claim: c, busy, onCancel, onSave }: {
+  claim: ClaimDetail;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (changes: ClaimEdit) => void;
+}) {
+  const [units, setUnits] = useState(String(c.units));
+  const [modifier, setModifier] = useState(c.modifier ?? "");
+  const [authId, setAuthId] = useState(c.auth_id ?? "");
+  const [type, setType] = useState(c.frequency_code);
+  const [corrects, setCorrects] = useState(c.original_claim_id ?? "");
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    const next = {
+      units: Number(units),
+      modifier: modifier.trim() || null,
+      auth_id: authId.trim() || null,
+      frequency_code: type,
+      original_claim_id: type === 7 ? corrects.trim() || null : null,
+    };
+    // Send only what the biller changed.
+    const changes = Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== c[k as keyof typeof next]));
+    if (Object.keys(changes).length) onSave(changes);
+    else onCancel();
+  }
+
+  return (
+    <form onSubmit={save} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="edit-grid">
+        <label className="field"><span>Units</span><input className="input" type="number" min={1} step={1} required value={units} onChange={(e) => setUnits(e.target.value)} /></label>
+        <label className="field"><span>Modifier</span><input className="input" maxLength={2} value={modifier} onChange={(e) => setModifier(e.target.value)} /></label>
+        <label className="field"><span>Authorization</span><input className="input" value={authId} onChange={(e) => setAuthId(e.target.value)} /></label>
+        <label className="field">
+          <span>Type</span>
+          <select className="input" value={type} onChange={(e) => setType(Number(e.target.value))}>
+            <option value={1}>New</option>
+            <option value={7}>Correction</option>
+          </select>
+        </label>
+        {type === 7 && <label className="field"><span>Corrects claim</span><input className="input" required value={corrects} onChange={(e) => setCorrects(e.target.value)} /></label>}
+      </div>
+      <div className="row-actions">
+        <button type="submit" className="btn" disabled={busy}>Save and check</button>
+        <button type="button" className="btn btn-plain" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
   );
 }
 

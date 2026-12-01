@@ -11,6 +11,8 @@ Python package `claimcheck`, one subpackage per component (see `../context/archi
 | `fixes` | Tries the corrections rule types propose and keeps those that only help |
 | `rules` | Loads and validates `config/rules/`, and generates `context/rule_types.md` |
 | `authoring` | The AI reader: payer document → checked, pending `RuleProposal`. The only AI part |
+| `service` | What the screens can do: claims, edits, suggestions, submit, payers, documents |
+| `api` | FastAPI routes over `service`. Contract: `../context/api.md` |
 | `evaluation` | Backtest on past claims. Refuses held-out ones without a flag. Compares the AI reader with the handwritten rules |
 
 Payer ids, names and the aliases claim files use live in `config/payers.yaml`, not in code.
@@ -22,6 +24,7 @@ From this folder, with [uv](https://docs.astral.sh/uv/):
 ```bash
 uv sync
 uv run ingest          # reads ../data into claims.db (gitignored) and prints the import report
+uv run api             # http://localhost:8000/api, needs claims.db
 uv run backtest        # scores past claims submitted before 2026-10-13
 uv run rule-types      # regenerates ../context/rule_types.md
 uv run evaluate-reader # reads the payer documents with the real model (needs ANTHROPIC_API_KEY)
@@ -31,6 +34,10 @@ uv run mypy
 
 `ingest` rebuilds the database each time, so running it twice gives the same content.
 Options: `--data`, `--payers`, `--db`.
+
+**Whole app:** `uv run ingest` and `uv run api` here, then in a second terminal `npm install` and `npm run dev` in `../frontend`, and open http://localhost:5173.
+
+Edits, dismissed suggestions and submissions are in `claims.db` too and survive a new `ingest`. To start over, delete `claims.db` and ingest again.
 
 ## AI reader
 

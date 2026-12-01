@@ -12,7 +12,8 @@ Stack: Python, Pydantic, SQLite, FastAPI, React.
 | `fixes` | Suggest a correction | findings + context → `Suggestion` |
 | `authoring` | **The only AI part** | document → `RuleProposal` |
 | `evaluation` | Backtest, metrics | results → report, `predictions.csv` |
-| `api` | HTTP endpoints for the screens | |
+| `service` | What the screens can do: list, edit, suggestions, submit, payers | entities + biller's work → JSON shapes |
+| `api` | HTTP endpoints for the screens, routes only | |
 | `frontend` | Claims and Rules screens | |
 
 Folders: `backend/` holds every Python component above, `frontend/` the React app, `design/` the Claude Design prototype (reference only, see `design/NOTES.md`).
