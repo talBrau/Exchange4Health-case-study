@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { ClaimFilters, ClaimState, ClaimStatus } from "../api/types";
 import { ClaimBadge } from "../components/Badges";
 import { Empty, ErrorState, Loading } from "../components/States";
 import { useApi } from "../lib/api";
+import { setValidated, useValidated } from "../lib/demo";
 import { DENIAL_CODES, fmtDate, fmtMoney } from "../lib/format";
 import { useLoad } from "../lib/useLoad";
+import { BulkSubmit, collect } from "./BulkSubmit";
 import { ClaimDrawer } from "./ClaimDrawer";
+import { ValidatePanel } from "./ValidatePanel";
 
 export const PAGE_SIZE = 20;
 
@@ -24,14 +28,17 @@ const STATUSES: { value: ClaimStatus | ""; label: string }[] = [
 ];
 
 // Every filter lives in the URL, so a reload or a shared link keeps it.
-function readFilters(params: URLSearchParams): ClaimFilters {
-  const state = (params.get("tab") ?? "open") as ClaimState;
+// Before Validate (demo), open claims show no results, so their status and code filters are ignored.
+function readFilters(params: URLSearchParams, validated: boolean): ClaimFilters {
+  const raw = (params.get("tab") ?? "open") as ClaimState;
+  const state = TABS.some((t) => t.state === raw) ? raw : "open";
+  const hidden = state === "open" && !validated;
   return {
-    state: TABS.some((t) => t.state === state) ? state : "open",
-    status: (params.get("status") ?? "") as ClaimStatus | "",
+    state,
+    status: hidden ? "" : (params.get("status") ?? "") as ClaimStatus | "",
     payer: params.get("payer") ?? "",
     agency: params.get("agency") ?? "",
-    code: params.get("code") ?? "",
+    code: hidden ? "" : params.get("code") ?? "",
     q: params.get("q") ?? "",
     page: Math.max(1, Number(params.get("page")) || 1),
     page_size: PAGE_SIZE,
@@ -41,9 +48,40 @@ function readFilters(params: URLSearchParams): ClaimFilters {
 export function ClaimsPage() {
   const { api, version } = useApi();
   const [params, setParams] = useSearchParams();
-  const filters = readFilters(params);
+  const validated = useValidated();
+  const filters = readFilters(params, validated);
   const openId = params.get("claim");
-  const hasStatus = filters.state === "open" || filters.state === "submitted";
+  const hidden = filters.state === "open" && !validated;
+  const hasStatus = (filters.state === "open" && validated) || filters.state === "submitted";
+  const selectable = filters.state === "open" && validated;
+
+  // Selection belongs to one set of filters: when they change, it is dropped.
+  const filterKey = JSON.stringify({ ...filters, page: 1 });
+  const [selection, setSelection] = useState({ key: "", ids: new Set<string>() });
+  const selected = selectable && selection.key === filterKey ? selection.ids : new Set<string>();
+  const [selectingAll, setSelectingAll] = useState(false);
+  const [selectError, setSelectError] = useState<Error | null>(null);
+  const select = (ids: Set<string>) => setSelection({ key: filterKey, ids });
+  const clear = () => select(new Set());
+
+  function toggle(id: string) {
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    select(next);
+  }
+
+  async function selectAll() {
+    setSelectingAll(true);
+    setSelectError(null);
+    try {
+      select(new Set((await collect(api, filters)).keys()));
+    } catch (e) {
+      setSelectError(e as Error);
+    } finally {
+      setSelectingAll(false);
+    }
+  }
 
   const list = useLoad(() => api.listClaims(filters), JSON.stringify(filters) + version);
   const payers = useLoad(() => api.listPayers(), "payers");
@@ -97,14 +135,23 @@ export function ClaimsPage() {
           </div>
         ) : <span />}
         <div className="filters">
+          {selectable && (
+            <button className="btn btn-plain demo-reset" onClick={() => { clear(); setValidated(false); }}>Reset demo</button>
+          )}
           <Select label="Payer" value={filters.payer} onChange={(v) => set({ payer: v })}
             options={[["", "All payers"], ...(payers.data ?? []).map((p): [string, string] => [p.id, p.name])]} />
           <Select label="Agency" value={filters.agency} onChange={(v) => set({ agency: v })}
             options={[["", "All agencies"], ...(agencies.data ?? []).map((a): [string, string] => [a, a])]} />
-          <Select label="Code" value={filters.code} onChange={(v) => set({ code: v })}
-            options={[["", "All codes"], ...DENIAL_CODES.map((c): [string, string] => [c, c])]} />
+          {!hidden && (
+            <Select label="Code" value={filters.code} onChange={(v) => set({ code: v })}
+              options={[["", "All codes"], ...DENIAL_CODES.map((c): [string, string] => [c, c])]} />
+          )}
         </div>
       </div>
+
+      {hidden && <ValidatePanel />}
+      {selectable && <BulkSubmit filters={filters} selected={selected} onClear={clear} />}
+      {selectError && <ErrorState error={selectError} onRetry={selectAll} />}
 
       {list.error ? (
         <ErrorState error={list.error} onRetry={list.reload} />
@@ -117,6 +164,14 @@ export function ClaimsPage() {
           <table className="table">
             <thead>
               <tr>
+                {selectable && (
+                  <th scope="col" className="check-col">
+                    <input type="checkbox" aria-label={`Select all ${page.total} claims`} disabled={selectingAll}
+                      checked={selected.size > 0 && selected.size >= page.total}
+                      ref={(el) => { if (el) el.indeterminate = selected.size > 0 && selected.size < page.total; }}
+                      onChange={() => (selected.size > 0 ? clear() : selectAll())} />
+                  </th>
+                )}
                 <th scope="col">Claim</th>
                 <th scope="col">Payer</th>
                 <th scope="col">Agency</th>
@@ -124,12 +179,17 @@ export function ClaimsPage() {
                 <th scope="col">Service date</th>
                 <th scope="col" className="right">Units</th>
                 <th scope="col" className="right">Amount</th>
-                <th scope="col">{hasStatus ? "Status" : "Outcome"}</th>
+                {!hidden && <th scope="col">{hasStatus ? "Status" : "Outcome"}</th>}
               </tr>
             </thead>
             <tbody>
               {page.items.map((c) => (
                 <tr key={c.id} className={c.id === openId ? "selected" : undefined}>
+                  {selectable && (
+                    <td className="check-col">
+                      <input type="checkbox" aria-label={`Select ${c.id}`} checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
+                    </td>
+                  )}
                   <td>
                     <button className="link-btn num" onClick={() => set({ claim: c.id }, true)} aria-label={`Open claim ${c.id}`}>{c.id}</button>
                   </td>
@@ -139,12 +199,14 @@ export function ClaimsPage() {
                   <td>{fmtDate(c.service_date)}</td>
                   <td className="right num">{c.units}</td>
                   <td className="right num">{fmtMoney(c.amount)}</td>
-                  <td>
-                    <span className="row-actions">
-                      <ClaimBadge claim={c} />
-                      <span className="codes">{c.codes.join(" ")}</span>
-                    </span>
-                  </td>
+                  {!hidden && (
+                    <td>
+                      <span className="row-actions">
+                        <ClaimBadge claim={c} />
+                        <span className="codes">{c.codes.join(" ")}</span>
+                      </span>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -166,7 +228,7 @@ export function ClaimsPage() {
         </nav>
       )}
 
-      {openId && <ClaimDrawer key={openId} id={openId} onOpen={(id) => set({ claim: id }, true)} onClose={() => set({ claim: "" }, true)} />}
+      {openId && <ClaimDrawer key={openId} id={openId} hideResults={!validated} onOpen={(id) => set({ claim: id }, true)} onClose={() => set({ claim: "" }, true)} />}
     </div>
   );
 }
