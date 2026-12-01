@@ -180,3 +180,24 @@ To highlight a source, find `source.quote` in `text` (exact match).
 - 409 `cannot_approve`, with the reasons; 409 `changed`: edited since `revision`, look again; 409 `decided`: decisions are final.
 - `up_to_date` failed: another proposal for the payer was approved since. Reject and upload the document again.
 - Reject needs a reason of 1 to 500 characters. It also closes a `no_change` or `new_type_needed`.
+
+## Assistant
+
+`POST /assistant` with
+```json
+{"messages": [{"role": "user", "text": "Why would C020691 be denied?"}], "claim_id": "C020691"}
+```
+→
+```json
+{"text": "C020691 is predicted denied (D04): ...",
+ "sources": [{"kind": "claim", "id": "C020691", "label": "C020691", "payer_id": "PY02", "document_id": null},
+             {"kind": "rule", "id": "PY02-D04-2", "label": "PY02-D04-2", "payer_id": "PY02", "document_id": "PY02_harbor_bulletin_2026-08"},
+             {"kind": "search", "id": "state=open, code=D04", "label": "2 claims: state=open, code=D04", "payer_id": null, "document_id": null}],
+ "links": ["<same shape: the claims, rules, documents and proposals the text names>"]}
+```
+- Read-only: it can look things up and nothing else. Nothing is stored; the browser sends the conversation each time.
+- `messages`: user and assistant in turn, from user to user, at most 20, each at most 8,000 characters. `claim_id`: the claim open on the screen, or `null`.
+- `sources`: what it looked at for this answer. `links`: only ids that exist. Both are made by code, not by the model. `kind`: `claim`, `rule`, `document`, `proposal`, `search`. `document_id`: the document a rule or proposal comes from.
+- `text` is plain text. Show it as text: "- " starts a list item, nothing else is markup.
+- Other calls work while it answers. One answer takes at most about 2 minutes.
+- 503 `no_key`, 502 `refused` / `cut_off` / `unavailable`, 504 `timeout`. 422 `invalid_request`.
