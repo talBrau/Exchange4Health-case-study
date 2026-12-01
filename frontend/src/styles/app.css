@@ -178,7 +178,7 @@ mark { background: var(--cream); color: var(--ink); border-bottom: 2px solid var
 .review .doc { border: 0; padding: 0; font-size: 16px; line-height: 1.7; color: var(--ink); }
 .review .doc mark { border: 0; }
 .review-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 24px; border-top: 1px solid var(--hairline); }
-.review-actions .btn, .change-form .btn { min-height: 48px; padding: 0 24px; font-size: 16px; }
+.review-actions .btn { min-height: 48px; padding: 0 24px; font-size: 16px; }
 .change { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .change + .change { padding-top: 32px; border-top: 1px solid var(--hairline); }
 .change-kind { color: var(--info); }
@@ -187,18 +187,12 @@ mark { background: var(--cream); color: var(--ink); border-bottom: 2px solid var
 .change .stays { color: var(--muted); }
 .part-dates { display: block; margin-bottom: 8px; font-size: 20px; font-weight: 400; }
 .change-date { font-size: 20px; color: var(--ink); }
-.change strong, .review-check strong { font-weight: 600; color: var(--ink); }
+.change strong, .look strong { font-weight: 600; color: var(--ink); }
 .look { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
 .look > .ico { color: var(--coral); margin-top: 3px; }
-.look q { color: var(--muted); font-style: italic; }
-.look summary { color: var(--link); cursor: pointer; }
-.look details { white-space: pre-line; color: var(--muted); font-size: 14px; }
-.edited { color: var(--info); }
-.change-form { align-self: stretch; display: flex; flex-direction: column; gap: 20px; border: 1px solid var(--hairline); border-radius: var(--rounded-md); padding: 20px; }
-.change-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 12px; }
-.change-form legend { padding: 0 0 8px; font-weight: 500; color: var(--ink); }
-.change-form .field { flex: 1 1 160px; max-width: 240px; }
-.change-form .input { min-height: 44px; }
+.rule-text summary { color: var(--link); cursor: pointer; }
+.rule-text h2 { margin: 12px 0 4px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.rule-text pre { margin: 0; padding: 16px; background: var(--surface-soft); border-radius: var(--rounded-md); font: 13px/1.5 var(--mono); white-space: pre-wrap; }
 .card.warn { border-color: var(--coral); }
 .card.warn strong { font-weight: 500; color: var(--ink); }
 

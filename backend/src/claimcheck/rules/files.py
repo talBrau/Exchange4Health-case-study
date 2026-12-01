@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from claimcheck.domain import RuleSet, SourceDocument
+from claimcheck.domain import Rule, RuleSet, SourceDocument
 
 
 @dataclass(frozen=True)
@@ -35,8 +35,7 @@ class RuleFiles:
     def add_version(self, rule_set: RuleSet, document: SourceDocument) -> None:
         """The new rule set becomes the active one: the latest, with no older version pinned."""
         folder = self.rules / rule_set.payer_id
-        rules = [r.model_dump(mode="json", exclude_none=True) for r in rule_set.rules]
-        _write(folder / f"v{rule_set.version}.yaml", {"rules": rules})
+        (folder / f"v{rule_set.version}.yaml").write_text(rules_yaml(rule_set.rules), encoding="utf-8")
         payer = _read(folder / "payer.yaml")
         payer["documents"].append({"id": document.document_id, "kind": str(document.kind), "title": document.title})
         payer["priority"] = [str(code) for code in rule_set.priority]
@@ -69,5 +68,13 @@ def _read(path: Path) -> dict[str, Any]:
     return content
 
 
+def rules_yaml(rules: list[Rule]) -> str:
+    return _yaml({"rules": [r.model_dump(mode="json", exclude_none=True) for r in rules]})
+
+
 def _write(path: Path, content: dict[str, Any]) -> None:
-    path.write_text(yaml.safe_dump(content, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    path.write_text(_yaml(content), encoding="utf-8")
+
+
+def _yaml(content: dict[str, Any]) -> str:
+    return yaml.safe_dump(content, sort_keys=False, allow_unicode=True)

@@ -4,7 +4,7 @@ import unicodedata
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 ClaimState = Literal["open", "submitted", "paid", "denied"]
 Status = Literal["suggested_fix", "needs_review", "ready"]
@@ -83,31 +83,12 @@ class ProposalFilters(Request):
     status: Literal["pending", "approved", "rejected", ""] = ""
 
 
-class AddEdit(Request):
-    id: str
-    settings: dict[str, JsonValue]
-    effective_from: date | None
-    effective_to: date | None
-
-
-class EndEdit(Request):
-    id: str
-    effective_to: date
-
-
-class ProposalEdit(Request):
-    adds: list[AddEdit] = []
-    ends: list[EndEdit] = []
-
-
 class Approve(Request):
     action: Literal["approve"]
-    revision: int
 
 
 class Reject(Request):
     action: Literal["reject"]
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 Decide = Annotated[Approve | Reject, Field(discriminator="action")]
@@ -272,7 +253,6 @@ class DocumentSummary(BaseModel):
 class Approval(BaseModel):
     proposal_id: str
     at: str
-    edited: bool
 
 
 class RuleSetVersion(BaseModel):
@@ -309,59 +289,24 @@ class AffectedClaim(BaseModel):
     fix_after: list[str]
 
 
-class Note(BaseModel):
-    text: str
-    quote: str
-
-
 class ChangePart(BaseModel):
     rule_id: str
     kind: Literal["new", "stays", "ended"]
     text: str
-    label: str
     effective_from: date | None
     effective_to: date | None
 
 
-class ChangeEdit(BaseModel):
-    label: str
-    original: str | None
-    current: str | None
-
-
 class Change(BaseModel):
-    adds: list[str]
-    ends: list[str]
     parts: list[ChangePart]
     one_date: bool
     effective_from: date | None
     gaps: list[str]
-    notes: list[Note]
-    edits: list[ChangeEdit]
-    fields: list[str]
 
 
-class ProposedEnd(BaseModel):
-    id: str
-    denial_code: str | None
-    text: str
-    quote: str
-    effective_to: date
-    current_effective_to: date | None
-    edits: list[Edit]
-
-
-class ProposedRule(BaseModel):
-    id: str
-    denial_code: str
-    text: str
-    quote: str
-    type: str
-    settings: dict[str, Any]
-    settings_schema: dict[str, dict[str, Any]]
-    effective_from: date | None
-    effective_to: date | None
-    edits: list[Edit]
+class RuleYaml(BaseModel):
+    ends: str
+    adds: str
 
 
 class Check(BaseModel):
@@ -372,8 +317,6 @@ class Check(BaseModel):
 
 class Decision(BaseModel):
     at: str
-    reason: str | None
-    edited: bool
     rule_set_version: int | None
 
 
@@ -401,15 +344,13 @@ class Proposal(BaseModel):
     result: str
     summary: str
     message: str | None
-    unsupported_quotes: list[str]
+    quotes: list[str]
+    rule_yaml: RuleYaml
     changes: list[Change]
     effect: str | None
-    ends: list[ProposedEnd]
-    adds: list[ProposedRule]
     checks: list[Check]
     affected: list[AffectedClaim] | None
     can_approve: bool
-    revision: int
     decision: Decision | None
 
 

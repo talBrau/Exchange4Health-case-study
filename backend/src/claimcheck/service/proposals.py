@@ -1,4 +1,4 @@
-"""Bulletins: the AI reads one, code checks what it proposes, a person edits, approves or rejects.
+"""Bulletins: the AI reads one, code checks what it proposes, a person approves or denies.
 
 Nothing goes live except in `approve`.
 """
@@ -7,18 +7,16 @@ import json
 import logging
 import secrets
 import shutil
-from collections.abc import Callable, Sequence
-from dataclasses import replace
-from datetime import UTC, date, datetime
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from claimcheck.authoring import Check, ModelError, Reading, apply, check_proposal
 from claimcheck.authoring.draft import Draft
 from claimcheck.domain import DocumentKind, ProposalResult, ProposalStatus, Rule, RuleProposal, RuleSet, SourceDocument
-from claimcheck.engine.rule_types import RULE_TYPES
 from claimcheck.rules import PayerRules, RuleError, RuleFiles, settings_problems
-from claimcheck.rules.describe import settings_schema
+from claimcheck.rules.files import rules_yaml
 from claimcheck.rules.wording import finding_title, rule_text
 from claimcheck.service import shapes
 from claimcheck.service.changes import changes, effect
@@ -67,7 +65,7 @@ class ProposalService:
         uploaded = [p.document for p in self._store.all() if p.status != ProposalStatus.REJECTED]
         for known in [*rules.documents.values(), *uploaded]:
             if (known.payer_id, known.text.strip()) == key:
-                message = f"“{known.title}” has the same text. Open it, or reject its proposal to have it read again."
+                message = f"“{known.title}” has the same text. Open it, or deny its proposal to have it read again."
                 raise ServiceError(409, "duplicate", message)
         document = SourceDocument(
             document_id=f"{new.payer_id}_{secrets.token_hex(4)}",
@@ -88,7 +86,7 @@ class ProposalService:
             problems = "; ".join(c.message or c.name for c in reading.checks)
             message = f"The AI's answer could not be read ({problems}). Nothing was saved. Try again."
             raise ServiceError(502, "unreadable_answer", message)
-        self._store.add(StoredProposal(document, reading.answer, given.version, reading.proposal, reading.proposal))
+        self._store.add(StoredProposal(document, reading.answer, given.version, reading.proposal))
         return shapes.NewProposal(proposal_id=reading.proposal.proposal_id)
 
     # --- looking ---
@@ -114,35 +112,16 @@ class ProposalService:
 
     # --- deciding ---
 
-    def edit(self, proposal_id: str, body: shapes.ProposalEdit) -> shapes.Proposal:
-        proposal = self._pending(proposal_id).proposal
-        adds = {r.rule_id: r for r in proposal.adds}
-        for add in body.adds:
-            if add.id not in adds:
-                raise ServiceError(422, "invalid_request", f"This proposal does not add {add.id}.")
-            changes = add.model_dump(exclude={"id"})
-            adds[add.id] = adds[add.id].model_copy(update=changes)
-        last_days = {e.id: e.effective_to for e in body.ends}
-        if unknown := last_days.keys() - {e.rule_id for e in proposal.ends}:
-            raise ServiceError(422, "invalid_request", f"This proposal does not end {', '.join(sorted(unknown))}.")
-        ends = [
-            e.model_copy(update={"effective_to": last_days.get(e.rule_id, e.effective_to)}) for e in proposal.ends
-        ]
-        self._store.edit(proposal.model_copy(update={"adds": list(adds.values()), "ends": ends}))
-        return self.detail(proposal_id)
-
-    def reject(self, proposal_id: str, reason: str) -> shapes.DecisionResult:
+    def reject(self, proposal_id: str) -> shapes.DecisionResult:
         stored = self._pending(proposal_id)
-        shown = self._decided(stored, ProposalStatus.REJECTED, reason, None, self._show(stored))
+        shown = self._decided(stored, ProposalStatus.REJECTED, None, self._show(stored))
         version = self._payers.rules_of(stored.proposal.payer_id).active.version
         return shapes.DecisionResult(proposal=shown, rule_set_version=version, changed_claims=[])
 
-    def approve(self, proposal_id: str, revision: int) -> shapes.DecisionResult:
+    def approve(self, proposal_id: str) -> shapes.DecisionResult:
         """Files first, in a new folder nothing reads yet. Then the decision in SQLite, which is what makes that
         folder the one in use. Then memory, which cannot fail. An error anywhere before leaves all as it was."""
         stored = self._pending(proposal_id)
-        if stored.revision != revision:
-            raise ServiceError(409, "changed", "The proposal was edited since you opened it. Look at it again.")
         shown = self._show(stored)
         if not shown.can_approve:
             reasons = [c.message or c.name for c in shown.checks if not c.ok] or ["there is no rule change"]
@@ -156,7 +135,7 @@ class ProposalService:
             if rules[rule_set.payer_id].active != rule_set:
                 raise RuleError("the rules written are not the rules approved")
             change = self._claims.preview([r.active for r in rules.values()])
-            shown = self._decided(stored, ProposalStatus.APPROVED, None, rule_set.version, shown)
+            shown = self._decided(stored, ProposalStatus.APPROVED, rule_set.version, shown)
         except Exception as e:
             shutil.rmtree(folder, ignore_errors=True)
             logging.getLogger(__name__).exception("approve failed")
@@ -185,12 +164,11 @@ class ProposalService:
         self,
         stored: StoredProposal,
         status: ProposalStatus,
-        reason: str | None,
         version: int | None,
         shown: shapes.Proposal,
     ) -> shapes.Proposal:
         at = datetime.now(UTC).isoformat(timespec="seconds")
-        decision = shapes.Decision(at=at, reason=reason, edited=stored.edited, rule_set_version=version)
+        decision = shapes.Decision(at=at, rule_set_version=version)
         shown = shown.model_copy(update={"status": status, "can_approve": False, "decision": decision})
         self._store.decide(stored.proposal.model_copy(update={"status": status}), version, shown.model_dump_json())
         return shown
@@ -210,7 +188,7 @@ class ProposalService:
         checks = check_proposal(stored.proposal, current, stored.document, _unsupported(stored))
         outdated = [
             f"The payer's rules changed since the AI read this (version {stored.base_version}, now {current.version}). "
-            "Reject it and add the bulletin again."
+            "Deny it and add the bulletin again."
         ]
         return [Check.of("up_to_date", [] if current.version == stored.base_version else outdated), *checks]
 
@@ -228,7 +206,7 @@ class ProposalService:
     def _show(self, stored: StoredProposal) -> shapes.Proposal:
         if stored.shown is not None:
             return self._decided_before(stored, json.loads(stored.shown))
-        proposal, by_ai = stored.proposal, stored.by_ai
+        proposal = stored.proposal
         current = self._payers.rules_of(proposal.payer_id).active
         checks = self._checks(stored, current)
         failed = {c.name for c in checks if not c.ok}
@@ -245,30 +223,31 @@ class ProposalService:
             result=proposal.result,
             summary=self._summary(stored),
             message=proposal.message,
-            unsupported_quotes=_unsupported(stored),
-            changes=changes(proposal, by_ai, self._base(stored)),
-            effect=None if affected is None else effect(affected),
-            ends=_ends(proposal, by_ai, current),
-            adds=[_add(r, o) for r, o in zip(proposal.adds, by_ai.adds, strict=True)],
+            **self._described(stored, affected),
             checks=[shapes.Check(name=c.name, ok=c.ok, message=c.message) for c in checks],
             affected=affected,
             can_approve=is_change and not failed,
-            revision=stored.revision,
             decision=None,
         )
 
-    def _base(self, stored: StoredProposal) -> RuleSet:
-        """The rules the AI was given. Older than those in use if the proposal is outdated."""
-        return self._payers.rules_of(stored.proposal.payer_id).versions[stored.base_version]
-
     def _decided_before(self, stored: StoredProposal, shown: dict[str, Any]) -> shapes.Proposal:
-        """Decided before `changes` existed: written from the rules the AI was given, and the claims shown then."""
-        if "changes" not in shown:
-            shown["changes"] = changes(stored.proposal, stored.by_ai, self._base(stored))
-            affected = shown["affected"]
-            claims = None if affected is None else [shapes.AffectedClaim.model_validate(a) for a in affected]
-            shown["effect"] = None if claims is None else effect(claims)
+        """As it was shown. What that did not have yet is written from the rules the AI was given."""
+        shown = self._described(stored, shown["affected"]) | shown
         return shapes.Proposal.model_validate(shown)
+
+    def _described(self, stored: StoredProposal, affected: list[Any] | None) -> dict[str, Any]:
+        """The proposal in words. Of the rules the AI was given: those in use are newer if it is outdated."""
+        proposal = stored.proposal
+        base = self._payers.rules_of(proposal.payer_id).versions[stored.base_version]
+        ended = {e.rule_id for e in proposal.ends}
+        return {
+            "quotes": [r.source.quote for r in proposal.adds] + [e.quote for e in proposal.ends] + _unsupported(stored),
+            "changes": changes(proposal, base),
+            "rule_yaml": shapes.RuleYaml(
+                ends=_yaml([r for r in apply(proposal, base).rules if r.rule_id in ended]), adds=_yaml(proposal.adds)
+            ),
+            "effect": None if affected is None else effect([shapes.AffectedClaim.model_validate(a) for a in affected]),
+        }
 
 
 def model_error(e: ModelError) -> ServiceError:
@@ -286,51 +265,5 @@ def _text(rule: Rule) -> str:
     return rule_text(rule) if not settings_problems(rule) else finding_title(rule)
 
 
-def _edits(before: dict[str, object], now: dict[str, object]) -> list[shapes.Edit]:
-    def text(value: object) -> str | None:
-        return None if value is None else str(value)
-
-    return [
-        shapes.Edit(field=field, original=text(before.get(field)), current=text(now.get(field)))
-        for field in dict.fromkeys([*before, *now])
-        if before.get(field) != now.get(field)
-    ]
-
-
-def _values(rule: Rule) -> dict[str, object]:
-    return {**rule.settings, "effective_from": rule.effective_from, "effective_to": rule.effective_to}
-
-
-def _add(rule: Rule, by_ai: Rule) -> shapes.ProposedRule:
-    return shapes.ProposedRule(
-        id=rule.rule_id,
-        denial_code=rule.denial_code,
-        text=_text(rule),
-        quote=rule.source.quote or "",
-        type=rule.type,
-        settings=rule.settings,
-        settings_schema=settings_schema(RULE_TYPES[rule.type]),
-        effective_from=rule.effective_from,
-        effective_to=rule.effective_to,
-        edits=_edits(_values(by_ai), _values(rule)),
-    )
-
-
-def _ends(proposal: RuleProposal, by_ai: RuleProposal, current: RuleSet) -> list[shapes.ProposedEnd]:
-    """A rule the AI made up has no text or code; `schema_valid` fails for it."""
-    rules = {r.rule_id: r for r in current.rules}
-    shown = []
-    for end, original in zip(proposal.ends, by_ai.ends, strict=True):
-        rule = rules.get(end.rule_id)
-        shown.append(
-            shapes.ProposedEnd(
-                id=end.rule_id,
-                denial_code=rule and rule.denial_code,
-                text=_text(rule) if rule else end.rule_id,
-                quote=end.quote,
-                effective_to=end.effective_to,
-                current_effective_to=rule and rule.effective_to,
-                edits=_edits({"effective_to": original.effective_to}, {"effective_to": end.effective_to}),
-            )
-        )
-    return shown
+def _yaml(rules: list[Rule]) -> str:
+    return rules_yaml(rules) if rules else ""

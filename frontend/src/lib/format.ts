@@ -33,19 +33,3 @@ export const FIELD_LABELS: Record<EditField, string> = {
 export const DENIAL_CODES = ["D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08", "D09", "D10", "D99"];
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-// "2026-09-01" → "2026-08-31"
-export function dayBefore(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
-
-// Names of a rule's settings and their fixed values.
-const WORDS: Record<string, string> = {
-  when: "Days", always: "Every day", weekday: "Weekdays", weekend: "Weekends",
-  "8_minute": "8-minute rule", whole_units: "Whole units",
-};
-
-export const settingLabel = (name: string) => WORDS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
-export const settingValue = (value: string) => WORDS[value] ?? value;

@@ -1,6 +1,6 @@
 """A proposal as a person reads it: one change per subject, in sentences. Decides nothing and changes nothing."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -8,8 +8,7 @@ from claimcheck.authoring.checks import apply, overlap, uncovered
 from claimcheck.domain import Rule, RuleEnd, RuleProposal, RuleSet
 from claimcheck.rules import settings_problems
 from claimcheck.rules import wording as w
-from claimcheck.service.hints import add_notes, end_notes
-from claimcheck.service.shapes import AffectedClaim, Change, ChangeEdit, ChangePart, Note
+from claimcheck.service.shapes import AffectedClaim, Change, ChangePart
 
 
 @dataclass(frozen=True)
@@ -43,30 +42,19 @@ class _Group:
         return {a.effective_from for a in self.adds} | {_next_day(e.effective_to) for e in self.ends}
 
 
-def changes(proposal: RuleProposal, by_ai: RuleProposal, current: RuleSet) -> list[Change]:
+def changes(proposal: RuleProposal, current: RuleSet) -> list[Change]:
     old = {r.rule_id: r for r in current.rules}
     result = apply(proposal, current)
-    ai_adds = {r.rule_id: r for r in by_ai.adds}
-    ai_ends = {e.rule_id: e for e in by_ai.ends}
     shown = []
     for group in _groups(proposal, old):
-        ai = _Group([ai_ends[e.rule_id] for e in group.ends], [ai_adds[r.rule_id] for r in group.adds], old)
         days = group.first_days()
         one_date = len(days) == 1 and all(_next_day(e.effective_to) for e in group.ends)
-        notes = [n for end, o in zip(group.ends, ai.ends, strict=True) for n in end_notes(end, o)]
-        for add, o in zip(group.adds, ai.adds, strict=True):
-            notes += add_notes(add, o, start_follows=group.stays(add))
         shown.append(
             Change(
-                adds=[r.rule_id for r in group.adds],
-                ends=[e.rule_id for e in group.ends],
                 parts=_parts(group, one_date),
                 one_date=one_date,
                 effective_from=days.pop() if one_date else None,
                 gaps=_gaps(group, result),
-                notes=_once(notes),
-                edits=_edits(group, ai),
-                fields=_fields(group, ai),
             )
         )
     return shown
@@ -117,7 +105,7 @@ def _ids(group: _Group) -> list[str]:
 
 
 def _related(rule: Rule, add: Rule) -> bool:
-    """Settings that cannot be read (being edited) are taken to overlap: the checks say what is wrong."""
+    """Settings that cannot be read are taken to overlap: the checks say what is wrong."""
     return rule.type == add.type and (not _valid(rule) or not _valid(add) or overlap(rule, add))
 
 
@@ -150,7 +138,6 @@ def _parts(group: _Group, one_date: bool) -> list[ChangePart]:
             rule_id=add.rule_id,
             kind="stays" if stays else "new",
             text=text,
-            label=w.scope_label(add) if _valid(add) else "",
             effective_from=add.effective_from,
             effective_to=add.effective_to,
         )
@@ -170,7 +157,6 @@ def _parts(group: _Group, one_date: bool) -> list[ChangePart]:
                 rule_id=end.rule_id,
                 kind="ended",
                 text=text,
-                label=w.scope_label(rule) if rule and _valid(rule) else "",
                 effective_from=None,
                 effective_to=end.effective_to,
             )
@@ -195,49 +181,3 @@ def _gaps(group: _Group, result: RuleSet) -> list[str]:
                 periods.setdefault(period, set()).add(slot)
         found += [w.gap(rule, frozenset(missing), *period) for period, missing in periods.items()]
     return found
-
-
-def _fields(group: _Group, ai: _Group) -> list[str]:
-    """Settings that differ between the rules of the change. What the AI wrote counts, to be able to change back."""
-    replaced = [group.old[e.rule_id] for e in group.ends if e.rule_id in group.old]
-    names = list(dict.fromkeys(k for r in [*group.adds, *ai.adds] for k in r.settings))
-    if not replaced:
-        return names
-    rules = [*replaced, *group.adds, *ai.adds]
-    return [n for n in names if any(r.settings.get(n) != rules[0].settings.get(n) for r in rules)]
-
-
-def _edits(group: _Group, ai: _Group) -> list[ChangeEdit]:
-    found: list[ChangeEdit] = []
-
-    def compare(label: str, before: object, now: object) -> None:
-        if before != now:
-            found.append(ChangeEdit(label=label, original=_said(before), current=_said(now)))
-
-    now_days, ai_days = group.first_days(), ai.first_days()
-    together = len(now_days) == len(ai_days) == 1
-    if together:
-        compare("Start date", ai_days.pop(), now_days.pop())
-    for add, o in zip(group.adds, ai.adds, strict=True):
-        of = f" ({w.scope_label(add)})" if len(group.adds) > 1 and _valid(add) else ""
-        for name in dict.fromkeys([*o.settings, *add.settings]):
-            compare(_setting_label(name) + of, o.settings.get(name), add.settings.get(name))
-        if not together:
-            compare(f"Start date{of}", o.effective_from, add.effective_from)
-        compare(f"Last day{of}", o.effective_to, add.effective_to)
-    if not together:
-        for end, original in zip(group.ends, ai.ends, strict=True):
-            compare("Last day of the old rule", original.effective_to, end.effective_to)
-    return found
-
-
-def _setting_label(name: str) -> str:
-    return "Days" if name == "when" else name.replace("_", " ").capitalize()
-
-
-def _said(value: object) -> str | None:
-    return w.day(value) if isinstance(value, date) else None if value is None else str(value)
-
-
-def _once(notes: Iterable[Note]) -> list[Note]:
-    return list({(n.text, n.quote): n for n in notes}.values())

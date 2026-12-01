@@ -120,15 +120,11 @@ def routes(claims: ClaimService, payers: PayerService, proposals: ProposalServic
     async def proposal(proposal_id: str) -> shapes.Proposal:
         return proposals.detail(proposal_id)
 
-    @router.put("/proposals/{proposal_id}")
-    async def edit_proposal(proposal_id: str, body: shapes.ProposalEdit) -> shapes.Proposal:
-        return proposals.edit(proposal_id, body)
-
     @router.post("/proposals/{proposal_id}/decision")
     async def decide(proposal_id: str, body: shapes.Decide) -> shapes.DecisionResult:
         if isinstance(body, shapes.Approve):
-            return proposals.approve(proposal_id, body.revision)
-        return proposals.reject(proposal_id, body.reason)
+            return proposals.approve(proposal_id)
+        return proposals.reject(proposal_id)
 
     return router
 

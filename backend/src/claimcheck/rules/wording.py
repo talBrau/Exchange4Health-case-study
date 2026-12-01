@@ -170,10 +170,6 @@ def value(rule: Rule) -> str:
     return _SENTENCES[rule.type].value(rule.settings)
 
 
-def scope_label(rule: Rule) -> str:
-    return "" if rule.type not in _SCOPE else _label(slots(rule))
-
-
 def gap(rule: Rule, missing: frozenset[Slot], first: date, last: date) -> str:
     """Of what the rule covered, these claims have no such rule on these days."""
     days = f"from {day(first)}" if last == date.max else f"from {day(first)} to {day(last)}"

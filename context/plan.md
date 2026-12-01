@@ -12,7 +12,7 @@ No rule and no claim finding differed in any run. The instructions were the same
 
 Step 5 is run once, when the user decides. Next: step 5, then step 8.
 
-Step 7 is done: claims, payers, documents, bulletins and proposals (`api.md`), all on real data. Tested with a fake model, also in the browser: start at version 1, upload, edit, approve, restart, reset. **Not run: the demo with the real model** (no key in that environment). Start it with `uv run --env-file .env api --demo PY02 1` (`backend/README.md`).
+Step 7 is done: claims, payers, documents, bulletins and proposals (`api.md`), all on real data. Tested with a fake model, also in the browser: start at version 1, upload, approve or deny, restart, reset. **Not run: the demo with the real model** (no key in that environment). Start it with `uv run --env-file .env api --demo PY02 1` (`backend/README.md`).
 
 1. Skeleton and entities → verify: imports and types pass
 2. Ingestion → verify: every row is loaded, dropped as identical, or in the report; counts add up to `data.md`

@@ -1,8 +1,7 @@
 import { ApiError, type Api } from "../client";
 import type {
-  AffectedClaim, ClaimDetail, ClaimEdit, ClaimRow, ClaimState, ClaimStatus, Edit, EditField, Proposal, ProposalChange, Rule,
+  AffectedClaim, ClaimDetail, ClaimEdit, ClaimRow, ClaimState, ClaimStatus, Edit, EditField, Proposal, Rule,
 } from "../types";
-import { dayBefore } from "../../lib/format";
 import { alsoChanges, authorizations, loadClaims, type SampleClaim } from "./claims";
 import { documents as baseDocuments, type SampleDocument } from "./documents";
 import { harborBulletinAdds, rules as baseRules } from "./rules";
@@ -16,16 +15,9 @@ const payers = [
   { id: "PY03", name: "Summit Care Partners" },
 ];
 
-const MODIFIER_SCHEMA = {
-  service: { type: "string", enum: ["T1019", "T1005", "S5125"], description: "The service code the modifier applies to." },
-  modifier: { type: "string", description: "Two characters." },
-  when: { type: "string", enum: ["always", "weekday", "weekend"], description: "Which dates of service." },
-};
-
 const HARBOR_BULLETIN = "PY02_harbor_bulletin_2026-08";
 
 function harborProposal(): Proposal {
-  const rule = baseRules.find((r) => r.id === "PY02-D04-1")!;
   return {
     id: "P1",
     payer: { id: "PY02", name: "Harbor Medicaid Plan" },
@@ -34,44 +26,22 @@ function harborProposal(): Proposal {
     result: "rule_change",
     summary: "Ends: T1019 needs modifier U2. Adds: U2 on weekdays; U3 on weekends.",
     message: null,
-    unsupported_quotes: [],
-    changes: [],
-    effect: null,
-    ends: [{
-      id: rule.id, denial_code: rule.denial_code, text: rule.text, quote: quoteOf(harborBulletinAdds[1]!),
-      effective_to: "2026-08-31", current_effective_to: null, edits: [],
+    quotes: harborBulletinAdds.map((r) => (r.source.kind === "document" ? r.source.quote : "")),
+    rule_yaml: { ends: "rules:\n- rule_id: PY02-D04-1\n", adds: "rules:\n- rule_id: PY02-D04-2\n- rule_id: PY02-D04-3\n" },
+    changes: [{
+      one_date: true, effective_from: "2026-09-01", gaps: [],
+      parts: [
+        { rule_id: "PY02-D04-3", kind: "new", text: "T1019 on weekends needs U3.", effective_from: "2026-09-01", effective_to: null },
+        { rule_id: "PY02-D04-2", kind: "stays", text: "U2 stays on weekdays.", effective_from: "2026-09-01", effective_to: null },
+      ],
     }],
-    adds: harborBulletinAdds.map((r) => ({
-      id: r.id, denial_code: r.denial_code, text: r.text, quote: quoteOf(r), type: r.type, settings: { ...r.settings },
-      settings_schema: MODIFIER_SCHEMA, effective_from: r.effective_from, effective_to: null, edits: [],
-    })),
+    effect: null,
     checks: [],
     affected: null,
     can_approve: false,
-    revision: 0,
     decision: null,
   };
 }
-
-// Only for the sample's one proposal. The backend words any change.
-function describeHarbor(p: Proposal): ProposalChange {
-  const [weekday, weekend] = p.adds as [Proposal["adds"][0], Proposal["adds"][0]];
-  const end = p.ends[0]!;
-  const part = (r: typeof weekday, kind: "new" | "stays", text: string, label: string) =>
-    ({ rule_id: r.id, kind, text, label, effective_from: r.effective_from, effective_to: r.effective_to });
-  const one_date = [weekday, weekend].every((r) => r.effective_from && dayBefore(r.effective_from) === end.effective_to);
-  const edits = p.adds.flatMap((r) => r.edits.map((e) => ({ label: e.field, original: e.original, current: e.current })));
-  return {
-    adds: p.adds.map((r) => r.id), ends: [end.id], one_date, effective_from: one_date ? weekday.effective_from : null,
-    gaps: [], notes: [], edits, fields: ["modifier", "when"],
-    parts: [
-      part(weekend, "new", `T1019 on weekends needs ${weekend.settings.modifier}.`, "Weekends"),
-      part(weekday, "stays", `${weekday.settings.modifier} stays on weekdays.`, "Weekdays"),
-    ],
-  };
-}
-
-const quoteOf = (r: Rule) => (r.source.kind === "document" ? r.source.quote : "");
 
 // Open claims whose codes change if P1 is approved: before → after.
 const harborAffected: AffectedClaim[] = [
@@ -174,15 +144,10 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
   function recheck(p: Proposal) {
     p.document.text = documentOf(p.document.id).text;
     if (p.result !== "rule_change") return;
-    const bad = p.adds.filter((r) => !/^[A-Z0-9]{2}$/.test(String(r.settings.modifier)));
-    p.checks = [
-      { name: "schema_valid", ok: !bad.length, message: bad.map((r) => `${r.id}: setting modifier`).join("; ") || null },
-      { name: "quote_found", ok: p.adds.every((r) => p.document.text.includes(r.quote)), message: null },
-    ];
-    p.changes = [describeHarbor(p)];
-    p.can_approve = p.status === "pending" && p.checks.every((c) => c.ok);
-    p.affected = bad.length ? null : harborAffected.filter((a) => claimById(a.claim_id).state === "open");
-    p.effect = p.affected && "5 open claims. 3 become ready, 2 have another problem.";
+    p.checks = [{ name: "schema_valid", ok: true, message: null }];
+    p.can_approve = p.status === "pending";
+    p.affected = harborAffected.filter((a) => claimById(a.claim_id).state === "open");
+    p.effect = "5 open claims. 3 become ready, 2 have another problem.";
   }
 
   function linkOf(documentId: string) {
@@ -303,7 +268,7 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
       docs.push(doc);
       proposals.push({
         ...harborProposal(), id: `P${n}`, payer: payerRef(b.payer_id), document: { id: doc.id, title: b.title, text: b.text },
-        result: "no_change", summary: "No rule change", ends: [], adds: [],
+        result: "no_change", summary: "No rule change", changes: [], quotes: [],
       });
       return { proposal_id: `P${n}` };
     }, delay * 8),
@@ -317,35 +282,17 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
       return p;
     }),
 
-    editProposal: (id, { adds = [], ends = [] }) => respond(() => {
-      const p = proposalById(id);
-      for (const e of adds) {
-        const rule = p.adds.find((r) => r.id === e.id);
-        const original = harborBulletinAdds.find((r) => r.id === e.id);
-        if (!rule || !original) throw notFound(`Rule ${e.id}`);
-        Object.assign(rule, e);
-        rule.edits = Object.keys(e.settings).filter((k) => e.settings[k] !== original.settings[k])
-          .map((k) => ({ field: k, original: String(original.settings[k]), current: String(e.settings[k]) }));
-      }
-      for (const e of ends) Object.assign(p.ends.find((r) => r.id === e.id)!, e);
-      p.revision += 1;
-      recheck(p);
-      return p;
-    }),
-
     decide: (id, decision) => respond(() => {
       const p = proposalById(id);
       if (decision.action === "reject") {
         if (p.status !== "pending") throw new ApiError(409, "not_pending", "This proposal is already decided.");
         p.status = "rejected";
+        p.decision = { at: "2026-12-01T10:15:00+00:00", rule_set_version: null };
         p.can_approve = false;
         return { proposal: p, rule_set_version: ruleSetVersion[p.payer.id] ?? 1, changed_claims: [] };
       }
       if (!p.can_approve) throw new ApiError(409, "cannot_approve", "This proposal cannot be approved.");
-      for (const ended of p.ends) {
-        const rule = rules.find((r) => r.id === ended.id);
-        if (rule) rule.effective_to = ended.effective_to;
-      }
+      Object.assign(rules.find((r) => r.id === "PY02-D04-1")!, { effective_to: "2026-08-31" });
       rules.push(...structuredClone(harborBulletinAdds));
       ruleSetVersion[p.payer.id] = (ruleSetVersion[p.payer.id] ?? 1) + 1;
       // Fixed after-state: drop findings whose code is gone, and suggestions left with nothing to fix.

@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import type { DecisionResult, Proposal, ProposalEdit } from "../api/types";
+import type { DecisionResult, Proposal } from "../api/types";
 import { ProposalBadge } from "../components/Badges";
 import { DocumentText, hasMore } from "../components/DocumentText";
 import { Icon } from "../components/Icon";
-import { Dialog } from "../components/Overlay";
 import { ErrorState, Loaded } from "../components/States";
 import { useApi } from "../lib/api";
 import { fmtDate, plural } from "../lib/format";
@@ -27,22 +26,9 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
   const { api, refresh } = useApi();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const [rejecting, setRejecting] = useState(false);
-  const [editing, setEditing] = useState<number | null>(null);
   const [changed, setChanged] = useState<string[]>([]);
   const pending = p.status === "pending";
   const isChange = p.result === "rule_change";
-  const editable = pending && !p.checks.some((c) => c.name === "up_to_date" && !c.ok);
-  const single = p.changes.length === 1;
-
-  // A closed form gives the keyboard back to its button.
-  const lastEdited = useRef<number | null>(null);
-  useEffect(() => {
-    if (editing === null && lastEdited.current !== null) {
-      document.querySelector<HTMLElement>(`[data-edit="${lastEdited.current}"]`)?.focus();
-    }
-    lastEdited.current = editing;
-  }, [editing]);
 
   async function run<T>(action: () => Promise<T>, done: (result: T) => void) {
     setBusy(true);
@@ -62,11 +48,6 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
     refresh();
   };
 
-  const save = (changes: ProposalEdit) => run(() => api.editProposal(p.id, changes), (next) => {
-    onChange(next);
-    setEditing(null);
-  });
-
   return (
     <>
       <header className="review-head">
@@ -76,11 +57,7 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
 
       {p.decision && <DecisionBanner proposal={p} changed={changed} />}
 
-      {p.changes.map((c, i) => (
-        <ChangeBlock key={[...c.adds, ...c.ends].join()} change={c} index={i} proposal={p} busy={busy} editing={editing === i}
-          onEdit={editable && !single && editing === null ? () => setEditing(i) : undefined}
-          onCancel={() => setEditing(null)} onSave={save} />
-      ))}
+      {p.changes.map((c, i) => <ChangeBlock key={i} change={c} />)}
 
       {p.result === "no_change" && <p className="review-none">The AI found no rule change in this bulletin.</p>}
       {p.message && (
@@ -94,25 +71,23 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
       {isChange && <Checks checks={p.checks} />}
       <Bulletin proposal={p} />
       {isChange && <Effect proposal={p} />}
+      {isChange && <RuleText yaml={p.rule_yaml} />}
 
       {error && <ErrorState error={error} onRetry={() => { setError(null); onReload(); }} />}
       {pending && (
         <div className="review-actions">
           {isChange && (
-            <button className="btn btn-primary" disabled={busy || editing !== null || !p.can_approve}
-              onClick={() => run(() => api.decide(p.id, { action: "approve", revision: p.revision }), decided)}>
+            <button className="btn btn-primary" disabled={busy || !p.can_approve}
+              onClick={() => run(() => api.decide(p.id, { action: "approve" }), decided)}>
               Approve
             </button>
           )}
-          {editable && single && <button className="btn" data-edit={0} disabled={busy || editing !== null} onClick={() => setEditing(0)}>Edit</button>}
-          <button className="btn" disabled={busy} onClick={() => setRejecting(true)}>{isChange ? "Reject" : "Close"}</button>
+          <button className="btn" disabled={busy} onClick={() => run(() => api.decide(p.id, { action: "reject" }), decided)}>
+            {isChange ? "Deny" : "Close"}
+          </button>
         </div>
       )}
 
-      {rejecting && (
-        <RejectDialog close={!isChange} onCancel={() => setRejecting(false)}
-          onReject={(reason) => { setRejecting(false); run(() => api.decide(p.id, { action: "reject", reason }), decided); }} />
-      )}
     </>
   );
 }
@@ -120,12 +95,11 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
 // Only the paragraphs with a source sentence, and the rest on request.
 function Bulletin({ proposal: p }: { proposal: Proposal }) {
   const [whole, setWhole] = useState(false);
-  const quotes = [...p.adds, ...p.ends].map((r) => r.quote).concat(p.unsupported_quotes);
   return (
     <section className="review-section">
       <h2>What the bulletin says</h2>
-      <DocumentText text={p.document.text} quotes={quotes} onlyMarked={!whole} />
-      {hasMore(p.document.text, quotes) && (
+      <DocumentText text={p.document.text} quotes={p.quotes} onlyMarked={!whole} />
+      {hasMore(p.document.text, p.quotes) && (
         <button className="link-btn" aria-expanded={whole} onClick={() => setWhole(!whole)}>{whole ? "Show less" : "Show the whole bulletin"}</button>
       )}
     </section>
@@ -170,33 +144,30 @@ const Outcome = ({ codes, fixes }: { codes: string[]; fixes: string[] }) => (
   </span>
 );
 
-function DecisionBanner({ proposal: p, changed }: { proposal: Proposal; changed: string[] }) {
-  const { at, reason, edited, rule_set_version } = p.decision!;
-  const what = p.status === "approved" ? `Approved. Rule set v${rule_set_version}` : p.result === "rule_change" ? "Rejected" : "Closed";
+// As it would be written to the payer's rule file.
+function RuleText({ yaml }: { yaml: Proposal["rule_yaml"] }) {
   return (
-    <div className="banner" role="status">
+    <details className="rule-text">
+      <summary>See the rule</summary>
+      {yaml.ends && <><h2>Ends</h2><pre>{yaml.ends}</pre></>}
+      {yaml.adds && <><h2>Adds</h2><pre>{yaml.adds}</pre></>}
+    </details>
+  );
+}
+
+function DecisionBanner({ proposal: p, changed }: { proposal: Proposal; changed: string[] }) {
+  const { at, rule_set_version } = p.decision!;
+  const what = p.status === "approved" ? `Approved. Rule set v${rule_set_version}` : p.result === "rule_change" ? "Denied. Nothing changed" : "Closed";
+  return (
+    <div className="banner" role="status" ref={showIt}>
       <Icon name="check" />
       <span className="grow">
-        {what}{edited && p.status === "approved" && ", edited by a person"} · {fmtDate(at.slice(0, 10))}
-        {reason && <> · {reason}</>}
+        {what} · {fmtDate(at.slice(0, 10))}
         {changed.length > 0 && <> · {plural(changed.length, "claim")} changed</>}
       </span>
     </div>
   );
 }
 
-function RejectDialog({ close, onCancel, onReject }: { close: boolean; onCancel: () => void; onReject: (reason: string) => void }) {
-  const [reason, setReason] = useState("");
-  return (
-    <Dialog title={close ? "Close proposal?" : "Reject proposal?"} onClose={onCancel}>
-      <label className="field">
-        <span>Reason</span>
-        <textarea className="input" style={{ minHeight: 96 }} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} data-autofocus />
-      </label>
-      <div className="dialog-actions">
-        <button className="btn" onClick={onCancel}>Cancel</button>
-        <button className="btn btn-primary" disabled={!reason.trim()} onClick={() => onReject(reason.trim())}>{close ? "Close" : "Reject"}</button>
-      </div>
-    </Dialog>
-  );
-}
+// The buttons are at the bottom, the answer is at the top.
+const showIt = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center" });

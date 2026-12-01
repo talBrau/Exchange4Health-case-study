@@ -17,7 +17,7 @@ from tests.conftest import Pack
 
 LAST = date(2026, 8, 31)
 START = date(2026, 9, 1)
-QUOTE = "From 1 September 2026 the new requirement U2 U3 U4 45 24 applies to all claims."
+QUOTE = "From 1 September 2026 the new requirement applies to all claims."
 
 
 def rule(rule_id: str, type_: str, start: date | None = None, to: date | None = None, **settings: Any) -> Rule:
@@ -33,8 +33,8 @@ def modifier(rule_id: str, value: str, when: str, start: date | None = START, to
     return rule(rule_id, "modifier_required", start, to, service="T1019", modifier=value, when=when)
 
 
-def end(rule_id: str, last: date = LAST, quote: str = QUOTE) -> RuleEnd:
-    return RuleEnd(rule_id=rule_id, effective_to=last, quote=quote)
+def end(rule_id: str, last: date = LAST) -> RuleEnd:
+    return RuleEnd(rule_id=rule_id, effective_to=last, quote=QUOTE)
 
 
 U2 = modifier("old", "U2", "always", None)
@@ -49,18 +49,21 @@ def proposal(adds: list[Rule], ends: list[RuleEnd]) -> RuleProposal:
     )
 
 
-def show(adds: list[Rule], ends: list[RuleEnd], current: list[Rule], ai: RuleProposal | None = None) -> list[Change]:
+def show(adds: list[Rule], ends: list[RuleEnd], current: list[Rule]) -> list[Change]:
     rules = RuleSet(payer_id="PY02", version=1, priority=sorted({r.denial_code for r in current}), rules=current)
     p = proposal(adds, ends)
-    shown = changes(p, ai or p, rules)
-    # Every rule is in exactly one change, and what `no_gap` finds is always also said here.
-    assert sorted(i for c in shown for i in c.adds) == sorted(r.rule_id for r in adds)
-    assert sorted(i for c in shown for i in c.ends) == sorted(e.rule_id for e in ends)
+    shown = changes(p, rules)
+    # Every new rule is in exactly one change, and what `no_gap` finds is always also said here.
+    assert sorted(p.rule_id for c in shown for p in c.parts if p.kind != "ended") == sorted(r.rule_id for r in adds)
     document = SourceDocument(document_id="B", kind=DocumentKind.MANUAL, payer_id="PY02", title="B", text=QUOTE)
     no_gap = next(c for c in check_proposal(p, rules, document) if c.name == "no_gap")
     if no_gap.message and "not checked" not in no_gap.message:
         assert any(c.gaps for c in shown)
     return shown
+
+
+def ids(change: Change) -> list[str]:
+    return [p.rule_id for p in change.parts]
 
 
 def texts(change: Change) -> list[str]:
@@ -80,20 +83,19 @@ def from_pack(pack: Pack, payer: str) -> list[Change]:
         if r.rule_id in known and r.effective_to
     ]
     p = proposal(adds, ends)
-    return changes(p, p, old)
+    return changes(p, old)
 
 
 def test_harbor(pack: Pack) -> None:
     [change] = from_pack(pack, "PY02")
     assert texts(change) == ["T1019 on weekends needs U3.", "U2 stays on weekdays."]
-    assert (change.one_date, change.effective_from, change.gaps, change.notes) == (True, START, [], [])
-    assert change.fields == ["modifier", "when"]
+    assert (change.one_date, change.effective_from, change.gaps) == (True, START, [])
 
 
 def test_northwind(pack: Pack) -> None:
     [change] = from_pack(pack, "PY01")
     assert texts(change) == ["Claims must be submitted within 45 days of the date of service, instead of 30."]
-    assert change.effective_from == date(2026, 8, 1) and change.fields == ["days"]
+    assert change.effective_from == date(2026, 8, 1)
 
 
 # --- grouping ---
@@ -108,26 +110,25 @@ def test_a_withdrawn_rule() -> None:
 def test_a_new_rule_with_no_start() -> None:
     [change] = show([rule("n", "units_multiple_of", multiple=4)], [], [U2])
     assert texts(change) == ["Units must be a multiple of 4."]
-    assert change.one_date and change.effective_from is None and change.fields == ["multiple"]
+    assert change.one_date and change.effective_from is None
 
 
 def test_several_changes_are_several_blocks_in_the_order_the_ai_reported_them() -> None:
     days = rule("d", "filing_limit", date(2026, 10, 1), days=45)
     shown = show([days, WEEKDAY, WEEKEND], [end("old"), end("limit", date(2026, 9, 30)), end("cap")], [U2, LIMIT, CAP])
-    assert [(c.adds, c.ends) for c in shown] == [(["d"], ["limit"]), (["wd", "we"], ["old"]), ([], ["cap"])]
+    assert [ids(c) for c in shown] == [["d"], ["we", "wd"], ["cap"]]
     assert [c.effective_from for c in shown] == [date(2026, 10, 1), START, START]
 
 
 def test_a_rule_for_another_service_is_another_change() -> None:
     other = rule("o", "modifier_required", START, service="T1005", modifier="U4", when="always")
     first, second = show([WEEKDAY, WEEKEND, other], [end("old")], [U2])
-    assert (second.adds, second.ends, texts(second)) == (["o"], [], ["T1005 needs U4."])
+    assert (ids(second), texts(second)) == (["o"], ["T1005 needs U4."])
 
 
 def test_one_rule_replacing_two_is_one_change() -> None:
     current = [modifier("a", "U2", "weekday", None), modifier("b", "U3", "weekend", None)]
     [change] = show([modifier("n", "U4", "always")], [end("a"), end("b")], current)
-    assert change.ends == ["a", "b"]
     assert texts(change) == ["T1019 needs U4, instead of U2 on weekdays and U3 on weekends."]
 
 
@@ -210,44 +211,14 @@ def test_days_another_rule_already_covers_are_no_gap() -> None:
     assert change.gaps == []
 
 
-# --- notes, edits ---
-
-
-def test_no_date_question_only_for_the_part_that_stays() -> None:
-    undated = "Weekday T1019 continues to use U2."
-    weekday = WEEKDAY.model_copy(update={"source": WEEKDAY.source.model_copy(update={"quote": undated})})
-    [change] = show([weekday, WEEKEND], [end("old")], [U2])
-    assert change.notes == []
-    # The start follows from the old rule's end, so the question is asked there if that has no date either.
-    [change] = show([weekday, WEEKEND], [end("old", quote=undated)], [U2])
-    said = "This sentence gives no start date. The AI used Sep 1, 2026 as the start date. Is that right?"
-    assert [(n.text, n.quote) for n in change.notes] == [(said, undated)]
-    new = weekday.model_copy(update={"settings": weekday.settings | {"modifier": "U2", "when": "weekend"}})
-    [change] = show([new], [], [])
-    assert [n.text for n in change.notes] == [said]
-
-
-def test_a_separately_edited_date_is_shown_per_rule() -> None:
-    ai = proposal([WEEKDAY, WEEKEND], [end("old")])
-    late = WEEKEND.model_copy(update={"effective_from": date(2026, 10, 1)})
-    [change] = show([WEEKDAY, late], [end("old")], [U2], ai)
-    assert [e.model_dump() for e in change.edits] == [
-        {"label": "Start date (Weekends)", "original": "Sep 1, 2026", "current": "Oct 1, 2026"}
-    ]
-    assert not change.one_date and change.gaps
-
-
-def test_a_changed_value_can_be_changed_back() -> None:
-    ai = proposal([rule("n", "filing_limit", START, days=45)], [end("limit")])
-    [change] = show([rule("n", "filing_limit", START, days=30)], [end("limit")], [LIMIT], ai)
-    assert change.fields == ["days"] and change.edits[0].label == "Days"
+# --- not valid ---
 
 
 def test_unreadable_values_and_unknown_rules_do_not_hide_anything() -> None:
     bad = WEEKEND.model_copy(update={"settings": WEEKEND.settings | {"modifier": []}})
     ends = [end("old"), end("made-up")]
-    [change, unknown] = show([WEEKDAY, bad], ends, [U2], proposal([WEEKDAY, WEEKEND], ends))
-    assert change.adds == ["wd", "we"] and "A value cannot be read." in texts(change)
+    [change, unknown] = show([WEEKDAY, bad], ends, [U2])
+    assert sorted(ids(change)) == ["wd", "we"] and "A value cannot be read." in texts(change)
     assert texts(unknown) == ["made-up is not a rule of this payer."]
     [last] = show([], [end("old", date.max)], [U2])
     assert not last.one_date
