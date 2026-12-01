@@ -5,6 +5,7 @@ Code counts and adds up, so the model never has to.
 
 import json
 import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -191,6 +192,7 @@ class Lookups:
         for finding in claim.findings:
             self._saw(_rule_ref(finding.rule_id, claim.payer.id, finding.source))
         result = claim.model_dump(mode="json")
+        _remarks_named([f["source"] for f in result["findings"]])
         for visit, shown in zip(claim.visits, result["visits"], strict=True):
             shown["minutes"] = _minutes(visit)
         result["verified_minutes"] = sum(_minutes(v) for v in claim.visits if v.status == "verified")
@@ -200,7 +202,9 @@ class Lookups:
     def _payer(self, payer_id: str) -> object:
         payer = self._reads.payer(payer_id)
         self._rules_of.add(payer_id)
-        return payer.model_dump(mode="json", exclude={"history"})
+        result = payer.model_dump(mode="json", exclude={"history"})
+        _remarks_named([r["source"] for r in result["rules"]])
+        return result
 
     def _document(self, document_id: str) -> object:
         document = self._reads.document(document_id)
@@ -228,6 +232,8 @@ class Lookups:
         )
         affected = proposal.affected
         shown["open_claims_that_would_change"] = None if affected is None else len(affected)
+        shown["claims_per_code_gained"] = _per_code([set(a.after) - set(a.before) for a in affected or []])
+        shown["claims_per_code_lost"] = _per_code([set(a.before) - set(a.after) for a in affected or []])
         shown["by_change"] = _changes(affected or [])
         return shown
 
@@ -285,6 +291,17 @@ def _changes(affected: list[shapes.AffectedClaim]) -> list[dict[str, object]]:
         {"codes_before": before, "codes_after": after, "claims": len(ids), "examples": ids[:MAX_ROWS]}
         for (before, after), ids in groups.items()
     ]
+
+
+def _per_code(codes: list[set[str]]) -> dict[str, int]:
+    return dict(Counter(code for one in codes for code in sorted(one)))
+
+
+def _remarks_named(sources: list[dict[str, Any]]) -> None:
+    """Only some of the denials a history source counts have this remark. The name has to say so."""
+    for source in sources:
+        if source["kind"] == "history":
+            source["remark_on_some_of_them"] = source.pop("remark")
 
 
 def _amount(rows: list[shapes.ClaimRow]) -> str:

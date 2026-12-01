@@ -156,8 +156,15 @@ def test_rules_and_documents(reads: Reads) -> None:
     assert "Saturday or Sunday" in bulletin["text"]
     [proposal] = look_up(reads, "get_proposals", status="pending")
     assert proposal["status"] == "pending" and proposal["open_claims_that_would_change"] == 13
+    assert (proposal["claims_per_code_gained"], proposal["claims_per_code_lost"]) == ({"D04": 13}, {})
     assert sum(c["claims"] for c in proposal["by_change"]) == 13
     assert look_up(reads, "get_proposals", status="approved") == []
+
+
+def test_a_remark_is_never_shown_as_what_all_the_denials_say(reads: Reads) -> None:
+    for found in (look_up(reads, "get_rules", payer_id="PY03"), look_up(reads, "get_claim", claim_id="C019757")):
+        assert '"remark_on_some_of_them": "Contract amendment 3' in json.dumps(found)
+        assert '"claim_count": 41' in json.dumps(found) and '"remark": "Contract' not in json.dumps(found)
 
 
 def test_a_rule_from_the_list_is_a_source_only_if_the_answer_names_it(reads: Reads) -> None:
