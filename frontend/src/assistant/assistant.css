@@ -1,0 +1,25 @@
+.assistant { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100%; z-index: 12; background: var(--canvas); border-left: 1px solid var(--hairline); display: flex; flex-direction: column; }
+.assistant-head { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg); border-bottom: 1px solid var(--hairline); }
+.assistant-head h2 { flex: 1; font-size: 16px; font-weight: 500; color: var(--ink); }
+.assistant-log { flex: 1; overflow-y: auto; padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); overflow-wrap: anywhere; }
+.assistant-examples { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
+.assistant-examples .btn { white-space: normal; text-align: left; font-weight: 400; }
+.assistant-question { align-self: flex-end; max-width: 85%; padding: var(--space-xs) var(--space-sm); background: var(--surface-soft); border: 1px solid var(--hairline); border-radius: var(--rounded-md); color: var(--ink); white-space: pre-wrap; }
+.assistant-answer { display: flex; flex-direction: column; gap: var(--space-xs); line-height: 1.5; }
+.assistant-answer ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: var(--space-xxs); }
+.assistant-sources { display: flex; flex-wrap: wrap; gap: 2px var(--space-sm); margin-top: var(--space-xxs); font-size: 12px; color: var(--muted); }
+.assistant-sources > :first-child { font-weight: 500; }
+.assistant-busy, .assistant-error { display: flex; align-items: center; gap: var(--space-xs); color: var(--muted); }
+.assistant-error { color: var(--coral); }
+.assistant-form { padding: var(--space-md) var(--space-lg); border-top: 1px solid var(--hairline); display: flex; flex-direction: column; gap: var(--space-xs); font-size: 14px; }
+.assistant-form .input { flex: 1; min-width: 0; min-height: 40px; max-height: 120px; padding: 9px 12px; resize: none; field-sizing: content; }
+.assistant-form .btn { padding: 8px 12px; }
+.side .side-item.ask { border: 0; background: transparent; cursor: pointer; text-align: left; }
+
+/* Wide: beside the page and the claim drawer. Narrow: over them. */
+@media (min-width: 1100px) {
+  body:has(.assistant) .app { padding-right: 400px; }
+  body:has(.assistant) .scrim, body:has(.assistant) .drawer { right: 400px; }
+  body:has(.assistant) .drawer { width: min(680px, calc(100% - 400px)); }
+}
+@media (max-width: 1099px) { .assistant { width: min(480px, 100%); box-shadow: -8px 0 24px rgba(24, 29, 38, 0.08); } }

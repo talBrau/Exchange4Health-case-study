@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { AssistantButton } from "../assistant/Assistant";
 import type { ClaimChange, ClaimDetail, ClaimEdit, Edit, Finding, Suggestion, SuggestionAction } from "../api/types";
 import { ClaimBadge, ResolvedBadge, VisitBadge } from "../components/Badges";
 import { Icon } from "../components/Icon";
@@ -83,6 +84,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
             </p>
           )}
         </div>
+        <AssistantButton className="btn btn-plain" />
         <button className="icon-btn" aria-label="Close claim" onClick={onClose}><Icon name="close" /></button>
       </header>
 
