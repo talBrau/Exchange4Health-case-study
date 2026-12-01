@@ -112,7 +112,7 @@ class GetDocument(Input):
 
 
 class GetProposals(Input):
-    """Bulletins that were uploaded and what the AI reader proposed from them: rules added and ended, the decision,
+    """Bulletins that were uploaded and what the AI reader proposed from them: the change in plain words, the decision,
     and how many open claims would change. Only a person approves or rejects."""
 
     status: Literal["pending", "approved", "rejected"] | None = None
@@ -263,7 +263,7 @@ class Lookups:
     def _proposal(self, proposal_id: str) -> object:
         proposal = self._reads.proposal(proposal_id)
         self._saw(_proposal_ref(proposal))
-        rules = {"id", "denial_code", "text", "quote", "effective_from", "effective_to"}
+        rules = {"id", "denial_code", "settings", "quote", "effective_from", "effective_to"}
         shown = proposal.model_dump(
             mode="json",
             include={
@@ -274,6 +274,8 @@ class Lookups:
                 "summary": True,
                 "message": True,
                 "document": {"id", "title"},
+                "changes": True,
+                "existing": True,
                 "adds": {"__all__": rules},
                 "ends": {"__all__": rules},
                 "decision": True,

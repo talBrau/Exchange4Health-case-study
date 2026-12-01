@@ -44,13 +44,13 @@ Edits, dismissed suggestions, submissions and proposals are in `claims.db` too a
 ## Demo
 
 ```bash
-uv run --env-file .env api --demo PY02 1
+uv run --env-file .env api --demo
 ```
-Harbor on version 1 (manual only), its bulletin not known yet; the other payers as usual. Add `../data/payers/PY02_harbor_bulletin_2026-08.md` under Payers, review, approve. Stop and start again to continue where it was. Back to the start:
+Northwind and Harbor before their bulletins; Summit as usual. Add `../data/payers/PY01_northwind_bulletin_2026-07.md` and `PY02_harbor_bulletin_2026-08.md` under Payers, review, approve or deny. Stop and start again to continue where it was. Back to the start:
 ```bash
-uv run --env-file .env api --demo PY02 1 --reset
+uv run --env-file .env api --demo --reset
 ```
-It uses `demo-PY02-v1.db` and `demo-PY02-v1.rules/` only. Without a key everything works except reading a bulletin.
+It uses `demo.db` and `demo.rules/` only. Without a key everything works except reading a bulletin.
 
 ## AI reader
 

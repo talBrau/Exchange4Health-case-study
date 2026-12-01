@@ -170,7 +170,7 @@ function History({ versions }: { versions: RuleSetVersion[] }) {
           {v.approval ? (
             <>
               <AiBadge />
-              <span className="muted">Approved {fmtDate(v.approval.at.slice(0, 10))}{v.approval.edited && ", edited"}</span>
+              <span className="muted">Approved {fmtDate(v.approval.at.slice(0, 10))}</span>
               <Link to={`/proposals/${v.approval.proposal_id}`}>Proposal</Link>
             </>
           ) : <span className="muted">Written by hand</span>}

@@ -75,21 +75,21 @@ def _gaps(proposal: RuleProposal, current: RuleSet, result: RuleSet) -> list[str
     found = []
     for end in proposal.ends:
         rule = old[end.rule_id]
-        if not any(_overlap(rule, r) for r in proposal.adds):
+        if not any(overlap(rule, r) for r in proposal.adds):
             continue
-        others = [r for r in result.rules if r.rule_id != rule.rule_id and _overlap(rule, r)]
-        for first, last in _uncovered(end.effective_to, rule.effective_to or date.max, others):
+        others = [r for r in result.rules if r.rule_id != rule.rule_id and overlap(rule, r)]
+        for first, last in uncovered(end.effective_to, rule.effective_to or date.max, others):
             days = f"from {first} on" if last == date.max else f"{first} to {last}"
             found.append(f"{rule.rule_id}: no {rule.type} rule replaces it {days}")
     return found
 
 
-def _overlap(a: Rule, b: Rule) -> bool:
+def overlap(a: Rule, b: Rule) -> bool:
     rule_type = RULE_TYPES[a.type]
     return a.type == b.type and rule_type.overlaps(rule_type.settings(a), rule_type.settings(b))
 
 
-def _uncovered(after: date, until: date, rules: list[Rule]) -> list[tuple[date, date]]:
+def uncovered(after: date, until: date, rules: list[Rule]) -> list[tuple[date, date]]:
     """Periods in (after, until] that no rule covers."""
     gaps, covered = [], after
     for start, end in sorted((r.effective_from or date.min, r.effective_to or date.max) for r in rules):

@@ -1,5 +1,7 @@
 """Payers, their active rules, and the documents the rules come from. `use` switches to other rules."""
 
+import json
+
 from claimcheck.domain import Payer, ProposalStatus, Rule, RuleSource, SourceDocument
 from claimcheck.rules import PayerRules
 from claimcheck.rules.wording import rule_text
@@ -147,7 +149,7 @@ def _link(p: StoredProposal | None) -> shapes.ProposalLink | None:
 
 
 def _approval(p: StoredProposal) -> shapes.Approval | None:
-    decision = shapes.Proposal.model_validate_json(p.shown).decision if p.shown else None
-    if decision is None:
+    if p.shown is None:
         return None
-    return shapes.Approval(proposal_id=p.proposal.proposal_id, at=decision.at, edited=p.edited)
+    decision = shapes.Decision.model_validate(json.loads(p.shown)["decision"])
+    return shapes.Approval(proposal_id=p.proposal.proposal_id, at=decision.at)

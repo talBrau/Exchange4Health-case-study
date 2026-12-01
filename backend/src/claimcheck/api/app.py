@@ -122,15 +122,11 @@ def routes(claims: ClaimService, payers: PayerService, proposals: ProposalServic
     async def proposal(proposal_id: str) -> shapes.Proposal:
         return proposals.detail(proposal_id)
 
-    @router.put("/proposals/{proposal_id}")
-    async def edit_proposal(proposal_id: str, body: shapes.ProposalEdit) -> shapes.Proposal:
-        return proposals.edit(proposal_id, body)
-
     @router.post("/proposals/{proposal_id}/decision")
     async def decide(proposal_id: str, body: shapes.Decide) -> shapes.DecisionResult:
         if isinstance(body, shapes.Approve):
-            return proposals.approve(proposal_id, body.revision)
-        return proposals.reject(proposal_id, body.reason)
+            return proposals.approve(proposal_id)
+        return proposals.reject(proposal_id)
 
     return router
 
@@ -159,17 +155,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--data", type=Path, default=Path("../data"), help="data pack folder")
     parser.add_argument("--rules", type=Path, default=Path("config/rules"), help="rules folder")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument(
-        "--demo",
-        nargs=2,
-        metavar=("PAYER", "VERSION"),
-        help="own database, with this payer on this rule set version and without its later bulletins",
-    )
+    parser.add_argument("--demo", action="store_true", help="own database, all payers before their bulletins")
     parser.add_argument("--reset", action="store_true", help="with --demo: back to its start")
     args = parser.parse_args(argv)
     committed = RuleFiles(args.rules, args.data / "payers")
     if args.demo:
-        args.db = start_demo(args.demo[0], args.demo[1], args.reset, committed, args.data)
+        args.db = start_demo(args.reset, committed, args.data)
     elif args.reset:
         parser.error("--reset needs --demo")
     if not args.db.exists():

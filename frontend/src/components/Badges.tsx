@@ -34,7 +34,7 @@ export const KindBadge = ({ kind }: { kind: string }) => <Badge tone="neutral">{
 export function ProposalBadge({ status, result }: { status: ProposalStatus; result: ProposalResult }) {
   if (status === "rejected" && result !== "rule_change") return <Badge tone="neutral">Closed</Badge>;
   if (status === "approved") return <Badge tone="success" icon="check">Approved</Badge>;
-  if (status === "rejected") return <Badge tone="danger" icon="x">Rejected</Badge>;
+  if (status === "rejected") return <Badge tone="danger" icon="x">Denied</Badge>;
   if (result === "no_change") return <Badge tone="neutral">No rule change</Badge>;
   if (result === "new_type_needed") return <Badge icon="alert">Needs a new rule type</Badge>;
   return <Badge icon="alert">Pending review</Badge>;

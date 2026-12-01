@@ -190,6 +190,11 @@ def test_rules_and_documents(reads: Reads) -> None:
     [proposal] = look_up(reads, "get_proposals", status="pending")
     assert proposal["status"] == "pending" and proposal["open_claims_that_would_change"] == 13
     assert (proposal["claims_per_code_gained"], proposal["claims_per_code_lost"]) == ({"D04": 13}, {})
+    [change] = proposal["changes"]
+    assert [(p["kind"], p["effective_from"]) for p in change["parts"]] == [("new", "2026-11-01")]
+    assert "T1005" in change["parts"][0]["text"] and "U5" in change["parts"][0]["text"] and change["gaps"] == []
+    [added] = proposal["adds"]
+    assert added["settings"]["modifier"] == "U5" and added["quote"].startswith("From dates of service")
     assert sum(c["claims"] for c in proposal["by_change"]) == 13
     assert look_up(reads, "get_proposals", status="approved") == []
 
