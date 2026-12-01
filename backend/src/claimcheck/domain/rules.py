@@ -87,6 +87,8 @@ class RuleEnd(Entity):
 
     rule_id: str
     effective_to: date
+    quote: str
+    """The text in the document that ends it."""
 
 
 class RuleProposal(Entity):
@@ -99,7 +101,7 @@ class RuleProposal(Entity):
     adds: list[Rule] = []
     ends: list[RuleEnd] = []
     message: str | None = None
-    """Why a new rule type is needed."""
+    """Why a new rule type is needed. Also on a rule_change, for the part of the document that fits no type."""
     status: ProposalStatus = ProposalStatus.PENDING
 
     @model_validator(mode="after")

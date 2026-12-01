@@ -58,7 +58,7 @@ Usual denial code: D03
 
 | Setting | Value | Meaning |
 |---|---|---|
-| `days` | whole number above 0 | Calendar days after the date of service. The last day is on time. |
+| `days` | whole number from 1 to 3650 | Calendar days after the date of service. The last day is on time. |
 
 ## `modifier_required`
 
@@ -69,7 +69,7 @@ Usual denial code: D04
 | Setting | Value | Meaning |
 |---|---|---|
 | `service` | `T1019` or `T1005` or `S5125` | The service code the modifier applies to. |
-| `modifier` | text | Two characters, upper case, e.g. `U2`. |
+| `modifier` | text | Two characters, upper case, e.g. `A1`. |
 | `when` | `always` or `weekday` or `weekend` | Which dates of service: `weekend` is Saturday and Sunday. |
 
 ## `daily_max_units`
@@ -80,7 +80,7 @@ Usual denial code: D06
 
 | Setting | Value | Meaning |
 |---|---|---|
-| `max_units` | whole number above 0 | Units per patient per day, all services combined. |
+| `max_units` | whole number from 1 to 96 | Units per patient per day, all services combined. |
 
 ## `no_duplicate`
 
@@ -99,4 +99,4 @@ Usual denial code: D10
 
 | Setting | Value | Meaning |
 |---|---|---|
-| `multiple` | whole number above 0 | In 15-minute units: whole hours is 4. |
+| `multiple` | whole number from 1 to 96 | In 15-minute units: half hours is 2. |

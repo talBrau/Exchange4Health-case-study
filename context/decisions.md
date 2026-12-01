@@ -35,12 +35,22 @@
 32. **Every finding has a next step**, one fixed text per rule type, so a problem without a suggestion still helps. Never to fit the claim to a limit.
 33. **A learned rule keeps the payer's remark, apart from `quote`.** The remark names the document to ask for (contract amendment 3), which we have not read. The loader checks it is on a supporting claim. Only the loader reads remarks, never a check.
 
-42. **The biller edits five fields: units, modifier, authorization, frequency code, claim corrected.** Patient, payer, service and dates are the facts of the care. Accepting a suggestion is an edit, so there is one way to change a claim.
-43. **Imported claims never change; edits are stored beside them** (`claim_edits`, one row per field) and applied before every check. Original values, undo and restart come for free. Undo restores the imported value.
-44. **Resolved findings and accepted suggestions are computed, not stored**: the claim is also checked without its edits, and the difference is shown.
-45. **A correction must name a submitted claim for the same patient, payer, service and date.** Code 7 switches off the duplicate rule, so it cannot be a free way out of D05.
-46. **No units suggestion once the biller changed the units.** A typed value is no evidence of a rounding mistake (34 edited to 33 would otherwise be offered 32). Decided in the service; the checker is unchanged.
-47. **Rule texts and finding titles come from type and settings** (`rules/wording.py`), one entry per rule type.
-48. **One service layer, requests one at a time.** All routes are `async` without waiting, so no locks. Claims and results stay in memory; every change re-checks everything (about 0.1 s).
-
-Open: `propose-payer-rule` skill, when we build the AI part.
+34. **The model only says what it read; code builds the proposal.** It gives rules to add, rules to end, and requirements no type fits, each with a quote. Ids, denial codes and the result come from code. If part of a document fits no type, the rest is still proposed and the message says what is left out.
+35. **The answer's JSON schema is generated from the rule types** (structured output), so a new type needs no prompt change. The same checks run on the answer as on YAML; a failed one is shown with the proposal, never repaired or asked again.
+36. **Every rule the AI ends needs a quote too** (`RuleEnd.quote`). Otherwise a rule could be withdrawn with no evidence.
+37. **The document is sent as a document block, apart from the instructions**, and current rules without their quotes or past claims. A hidden instruction could at worst lead to a wrong proposal, which a person sees. One evaluation case tries it.
+38. **One model, `claude-sonnet-5-5` at high effort, no fallback model** (user's decision; Opus 5.5 is the alternative, both scores in `plan.md`). An evaluation must be about one known model. A refused or cut-off answer is an error, not half used.
+39. **Examples in rule type descriptions match no payer's rules** (was `U2`, whole hours). The reader is given them, and the answer key must not reach it. The documents were known when the prompt was written, so the score is not from unseen documents; the prompt was not adjusted to results.
+40. **The evaluation also has six invented documents** (`backend/config/reader_cases.yaml`): no change, new type needed, hidden instructions, a code new for the payer, a change by date received, and only part of it fits. No real document tests these.
+41. **No `propose-payer-rule` skill.** It was left open until the AI part. The reader does that job, and a Claude Code skill would be a second way to propose rules, beside the checks, the evaluation and the approval screen. Writing a new rule type is a different task and stays under "only if time allows".
+42. **A check can pass with a note the approver must see** (`no_gap`, `priority_known`). A gap may be intended and the place of a new code is unknown, so neither blocks; failing them would leave a proposal nobody could approve. The loader stays strict for YAML. `no_gap` counts the replacements for part of the claims together, so it misses a split with one half missing.
+43. **Whole-number settings have an upper bound**: 3650 days, and 96 units (24 hours). A huge number in a document or an answer must not crash the checker.
+44. **The biller edits five fields: units, modifier, authorization, frequency code, claim corrected.** Patient, payer, service and dates are the facts of the care. Accepting a suggestion is an edit, so there is one way to change a claim.
+45. **Imported claims never change; edits are stored beside them** (`claim_edits`, one row per field) and applied before every check. Original values, undo and restart come for free. Undo restores the imported value.
+46. **On an open claim, resolved findings and accepted suggestions are computed, not stored**: the claim is also checked without its edits, and the difference is shown.
+47. **A correction must name a submitted claim for the same patient, payer, service and date.** That keeps the link honest, but does not stop a duplicate marked as a correction: naming the claim alone clears D05. If units, modifier and authorization are the same too, a note says so. Not blocked and not a finding: the correction may be in the visit, with the same values billed.
+48. **No units suggestion once the biller changed the units.** A typed value is no evidence of a rounding mistake (34 edited to 33 would otherwise be offered 32). Decided in the service; the checker is unchanged.
+49. **Rule texts and finding titles come from type and settings** (`rules/wording.py`), one entry per rule type.
+50. **One service layer, requests one at a time.** All routes are `async` without waiting, so no locks. Claims and results stay in memory; every change re-checks everything (about 0.1 s).
+51. **A submitted claim keeps what the biller saw**: its check result, the result without its edits, and the units left, as JSON in `submissions`. It is not checked again, also after a rule change, and the ledger takes the prediction shown, the same way as a past claim's outcome. The engine is unchanged.
+52. **An edit is checked first, then saved.** The new state replaces the old one as a whole, so a failed check changes neither memory nor database.

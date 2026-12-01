@@ -42,7 +42,7 @@ def _values(spec: dict[str, Any]) -> str:
     if "enum" in spec:
         return " or ".join(f"`{v}`" for v in spec["enum"])
     if spec["type"] == "integer":
-        return "whole number above 0"
+        return f"whole number from 1 to {spec['maximum']}"
     return "text"
 
 

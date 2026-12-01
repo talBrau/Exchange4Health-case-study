@@ -10,9 +10,10 @@ Python package `claimcheck`, one subpackage per component (see `../context/archi
 | `engine` | Context, ledger, the 10 rule types, and the checker that runs them in submission order |
 | `fixes` | Tries the corrections rule types propose and keeps those that only help |
 | `rules` | Loads and validates `config/rules/`, and generates `context/rule_types.md` |
+| `authoring` | The AI reader: payer document → checked, pending `RuleProposal`. The only AI part |
 | `service` | What the screens can do: claims, edits, suggestions, submit, payers, documents |
 | `api` | FastAPI routes over `service`. Contract: `../context/api.md` |
-| `evaluation` | Backtest on past claims. Refuses held-out ones without a flag |
+| `evaluation` | Backtest on past claims. Refuses held-out ones without a flag. Compares the AI reader with the handwritten rules |
 
 Payer ids, names and the aliases claim files use live in `config/payers.yaml`, not in code.
 
@@ -26,6 +27,7 @@ uv run ingest          # reads ../data into claims.db (gitignored) and prints th
 uv run api             # http://localhost:8000/api, needs claims.db
 uv run backtest        # scores past claims submitted before 2026-10-13
 uv run rule-types      # regenerates ../context/rule_types.md
+uv run evaluate-reader # reads the payer documents with the real model (needs ANTHROPIC_API_KEY)
 uv run pytest
 uv run mypy
 ```
@@ -36,6 +38,12 @@ Options: `--data`, `--payers`, `--db`.
 **Whole app:** `uv run ingest` and `uv run api` here, then in a second terminal `npm install` and `npm run dev` in `../frontend`, and open http://localhost:5173.
 
 Edits, dismissed suggestions and submissions are in `claims.db` too and survive a new `ingest`. To start over, delete `claims.db` and ingest again.
+
+## AI reader
+
+`evaluate-reader` is the only command that uses the network: 11 calls to Claude, with the key from the environment variable
+`ANTHROPIC_API_KEY`, e.g. from a `.env` file (gitignored): `uv run --env-file .env evaluate-reader`. Without it, it prints NOT RUN and no score. It prints how each reading differs from the handwritten
+rules, in rules and in claims, with the raw answer. Tests use a fake model and need no key.
 
 ## Import report
 
