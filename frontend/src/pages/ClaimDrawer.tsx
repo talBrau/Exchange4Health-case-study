@@ -24,6 +24,11 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
 
+  function startOrStopEditing(on: boolean) {
+    setActionError(null);
+    setEditing(on);
+  }
+
   async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
     setBusy(true);
     setActionError(null);
@@ -103,7 +108,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
             {c.outcome && <OutcomeBlock claim={c} />}
             <Suggestions claim={c} busy={busy} onAct={act} />
             <Findings claim={c} />
-            <ClaimFacts claim={c} busy={busy} editing={editing} setEditing={setEditing} onEdit={edit} />
+            <ClaimFacts claim={c} busy={busy} editing={editing} setEditing={startOrStopEditing} onEdit={edit} />
             <Visits claim={c} />
             <AuthorizationBlock claim={c} />
           </>
@@ -118,7 +123,7 @@ export function ClaimDrawer({ id, onOpen, onClose }: Props) {
           <button
             className={c.suggestions.some((s) => s.state === "pending") ? "btn" : "btn btn-primary"}
             disabled={busy || editing}
-            onClick={() => setConfirming(true)}
+            onClick={() => { setActionError(null); setConfirming(true); }}
           >
             <Icon name="send" /> Submit to {c.payer.name}
           </button>
@@ -254,9 +259,9 @@ function FindingItem({ finding: f, open, onToggle }: { finding: Finding; open: b
           <dl className="evidence">
             <dt>Why</dt>
             <dd>{f.message}</dd>
-            <dt>Claim says</dt>
+            <dt>Claim</dt>
             <dd>{f.evidence.claim}</dd>
-            <dt>{f.evidence.record_label} says</dt>
+            <dt>{f.evidence.record_label}</dt>
             <dd>{f.evidence.record}</dd>
             <dt>Next step</dt>
             <dd>{f.next_step}</dd>
@@ -325,6 +330,7 @@ function ClaimFacts({ claim: c, busy, editing, setEditing, onEdit }: {
           {c.frequency_code === 7 && <Fact label="Corrects" value={c.original_claim_id ?? "–"} />}
         </dl>
       )}
+      {c.note && <p className="row-actions" style={{ marginTop: 12 }}><Icon name="alert" /> {c.note}</p>}
       {!editing && shown.map((e) => (
         <div key={e.field} className="fix-done">
           <Icon name="fix" />

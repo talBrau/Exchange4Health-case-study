@@ -77,11 +77,12 @@ Effective dates are dates of service, both inclusive. `null` = no limit. `text` 
 `GET /claims/{id}` → claim row plus:
 ```json
 {"auth_id": null, "modifier": null, "frequency_code": 1, "original_claim_id": null,
- "edits": ["<edit>"], "findings": ["<finding>"], "suggestions": ["<suggestion>"],
+ "edits": ["<edit>"], "note": null, "findings": ["<finding>"], "suggestions": ["<suggestion>"],
  "visits": [{"id": "V003857", "clock_in": "2026-09-03T07:45", "clock_out": "2026-09-03T15:48", "status": "verified"}],
  "authorization": {"id": "AUTH13792", "start": "2026-09-01", "end": "2026-11-30", "units": 100, "units_left": 100},
  "outcome": null}
 ```
+- `note`: text on a correction with the same units, modifier and authorization as the claim it corrects, else `null`. Not a finding: no effect on status or prediction. Always `null` on past claims.
 - `authorization`: the one the claim quotes, if it exists. `units_left`: before this claim, counting earlier claims paid or predicted paid.
 - On an edited claim, findings the edits cleared stay visible with `resolved: true`.
 - Past claims: `findings`, `suggestions` and `edits` are empty, `outcome` is `{"status": "denied", "paid_amount": "0.00", "code": "D04", "remark": "..."}`.
@@ -97,7 +98,7 @@ Effective dates are dates of service, both inclusive. `null` = no limit. `text` 
 - `also_changed`: other open claims whose findings or suggestions changed.
 - Only these fields: patient, payer, service and dates are the facts of the care. The amount follows the units, at the imported rate. `null` empties `modifier`, `auth_id` or `original_claim_id`.
 - Imported values are kept. Undo an edit = send the original value; the edit then disappears.
-- 422 `invalid_request`: unknown field or unreadable value. 422 `invalid_edit`: a correction (code 7) must name a claim for the same patient, payer, service and date that was already submitted, and a new claim (code 1) must name none. An unknown authorization is accepted and gets a finding.
+- 422 `invalid_request`: unknown field or unreadable value, units above 96 (24 hours), an id longer than 32 characters. 422 `invalid_edit`: a correction (code 7) must name a claim for the same patient, payer, service and date that was already submitted, and a new claim (code 1) must name none. An unknown authorization is accepted and gets a finding.
 - 409 `not_open`.
 
 `POST /claims/{id}/suggestions/{suggestion_id}` with `{"action": "accept"}` (or `dismiss`, `undo`) → same answer as an edit.
@@ -108,7 +109,7 @@ Effective dates are dates of service, both inclusive. `null` = no limit. `text` 
 - 409 `not_open`, or `wrong_state` (e.g. `undo` of a pending one). 404 when the claim no longer has it.
 
 `POST /claims/{id}/submit` with `{"confirm_with_findings": false}` → claim detail, `state: "submitted"`. Simulated: nothing leaves the app, and it cannot be undone.
-With unresolved findings and `confirm_with_findings: false` → 409 `has_findings`. The biller may submit anyway after a confirmation that names the findings. 409 `not_open` if already submitted or past. A submitted claim keeps counting for later claims, with our prediction.
+With unresolved findings and `confirm_with_findings: false` → 409 `has_findings`. The biller may submit anyway after a confirmation that names the findings. 409 `not_open` if already submitted or past. A submitted claim keeps what the biller saw: findings, suggestions, codes, predicted code and `units_left` no longer change. It keeps counting for later claims, with that prediction.
 
 Edits, dismissals and submissions survive a restart and a new `ingest`.
 

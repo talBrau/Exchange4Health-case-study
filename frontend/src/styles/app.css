@@ -132,8 +132,8 @@ textarea.input { padding: 10px 12px; min-height: 160px; resize: vertical; line-h
 .acc-head .title { flex: 1; color: var(--ink); font-weight: 500; }
 .acc-item.resolved .title { color: var(--muted); font-weight: 400; }
 .acc-body { padding: 0 16px 16px 16px; }
-.evidence { display: grid; grid-template-columns: 150px minmax(0, 1fr); row-gap: 8px; column-gap: 16px; }
-.evidence dt { color: var(--muted); white-space: nowrap; }
+.evidence { display: grid; grid-template-columns: 170px minmax(0, 1fr); row-gap: 8px; column-gap: 16px; }
+.evidence dt { color: var(--muted); }
 .evidence dd { color: var(--ink); }
 .quote { font-style: italic; color: var(--body); }
 

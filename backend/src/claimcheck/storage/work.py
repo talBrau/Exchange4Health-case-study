@@ -6,6 +6,9 @@ Kept apart from the imported tables. Those never change here, and `ingest` rebui
 import sqlite3
 from collections import defaultdict
 from collections.abc import Mapping
+from dataclasses import dataclass
+
+from claimcheck.domain import CheckResult
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS claim_edits (
@@ -20,11 +23,26 @@ CREATE TABLE IF NOT EXISTS dismissed_suggestions (
     proposed TEXT NOT NULL,
     PRIMARY KEY (claim_id, field, proposed)
 );
-CREATE TABLE IF NOT EXISTS submitted_claims (claim_id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS submissions (
+    claim_id TEXT PRIMARY KEY,
+    result TEXT NOT NULL,
+    unedited TEXT NOT NULL,
+    units_left INTEGER
+);
 """
 
 Edits = dict[str, str | None]
 """Field → its new value, for the fields that differ from the import."""
+
+
+@dataclass(frozen=True)
+class Submission:
+    """What the biller saw when submitting. Later edits, submissions and rule changes do not alter it."""
+
+    result: CheckResult
+    unedited: CheckResult
+    """The same without the claim's own edits, to show what they resolved."""
+    units_left: int | None
 
 
 class WorkStore:
@@ -61,9 +79,22 @@ class WorkStore:
                 (claim_id, field, proposed),
             )
 
-    def submitted(self) -> set[str]:
-        return {claim_id for (claim_id,) in self._conn.execute("SELECT claim_id FROM submitted_claims")}
+    def submissions(self) -> dict[str, Submission]:
+        return {
+            claim_id: Submission(
+                CheckResult.model_validate_json(result), CheckResult.model_validate_json(unedited), units_left
+            )
+            for claim_id, result, unedited, units_left in self._conn.execute("SELECT * FROM submissions")
+        }
 
-    def submit(self, claim_id: str) -> None:
+    def submit(self, claim_id: str, submission: Submission) -> None:
         with self._conn:
-            self._conn.execute("INSERT INTO submitted_claims VALUES (?)", (claim_id,))
+            self._conn.execute(
+                "INSERT INTO submissions VALUES (?, ?, ?, ?)",
+                (
+                    claim_id,
+                    submission.result.model_dump_json(),
+                    submission.unedited.model_dump_json(),
+                    submission.units_left,
+                ),
+            )

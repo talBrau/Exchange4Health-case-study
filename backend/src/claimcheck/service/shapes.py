@@ -27,14 +27,15 @@ class ClaimFilters(Request):
     page_size: int = Field(default=50, ge=1, le=200)
 
 
-Id = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1)]
+Id = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=32)]
 Modifier = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^\s*[A-Za-z0-9]{2}\s*$")]
 
 
 class ClaimEdit(Request):
     """Only the fields sent are changed, so the defaults here are never used."""
 
-    units: int = Field(default=1, strict=True, gt=0)
+    # 96 units are 24 hours, and a claim is for one day.
+    units: int = Field(default=1, strict=True, gt=0, le=96)
     modifier: Modifier | None = None
     auth_id: Id | None = None
     frequency_code: Literal[1, 7] = 1
@@ -157,6 +158,7 @@ class ClaimDetail(ClaimRow):
     original_claim_id: str | None
     edits: list[Edit]
     findings: list[Finding]
+    note: str | None
     suggestions: list[Suggestion]
     visits: list[Visit]
     authorization: Authorization | None

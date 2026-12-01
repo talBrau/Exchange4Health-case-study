@@ -100,6 +100,9 @@ describe("claim drawer", () => {
     await within(drawer()).findByText("C1 is not a submitted claim.");
     expect(editClaim).toHaveBeenCalledWith("C019937", { frequency_code: 7, original_claim_id: "C1" });
     expect(within(drawer()).getByLabelText("Corrects claim")).toBeTruthy();
+
+    await user.click(within(drawer()).getByRole("button", { name: "Cancel" }));
+    expect(within(drawer()).queryByRole("alert")).toBeNull();
   });
 
   it("shows every finding, with why, next step and an example remark", async () => {

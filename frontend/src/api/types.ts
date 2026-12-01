@@ -99,6 +99,7 @@ export interface ClaimDetail extends ClaimRow {
   frequency_code: number;
   original_claim_id: string | null;
   edits: Edit[];
+  note?: string | null;
   findings: Finding[];
   suggestions: Suggestion[];
   visits: Visit[];

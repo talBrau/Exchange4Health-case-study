@@ -12,6 +12,9 @@ from fastapi.testclient import TestClient
 from claimcheck.api.app import create_app
 from claimcheck.cli import main as ingest_main
 from claimcheck.domain import CheckResult
+from claimcheck.engine.checker import Checker
+from claimcheck.engine.context import Records
+from tests import factories
 from tests.conftest import BACKEND, DATA, Pack
 
 Json = dict[str, Any]
@@ -28,9 +31,9 @@ def run_ingest(db: Path) -> None:
     ingest_main(["--data", str(DATA), "--payers", str(BACKEND / "config" / "payers.yaml"), "--db", str(db)])
 
 
-def start(db: Path) -> TestClient:
+def start(db: Path, rules: Path = BACKEND / "config" / "rules") -> TestClient:
     conn = sqlite3.connect(db, check_same_thread=False)
-    return TestClient(create_app(conn, BACKEND / "config" / "rules", DATA / "payers"), base_url="http://test/api/")
+    return TestClient(create_app(conn, rules, DATA / "payers"), base_url="http://test/api/")
 
 
 @pytest.fixture
@@ -203,7 +206,8 @@ def test_edit_changes_another_claim(client: TestClient) -> None:
 @pytest.mark.parametrize(
     "body",
     [
-        {"units": 0}, {"units": "8"}, {"units": 8.5}, {"units": None}, {"modifier": "U22"}, {"modifier": ""},
+        {"units": 0}, {"units": "8"}, {"units": 8.5}, {"units": 97}, {"units": 10**26}, {"auth_id": "A" * 33},
+        {"original_claim_id": "C" * 33}, {"units": None}, {"modifier": "U22"}, {"modifier": ""},
         {"auth_id": " "}, {"frequency_code": 3}, {"frequency_code": None}, {"service": "T1005"},
         {"billed_amount": "1"}, {"submitted_date": "2026-01-01"},
     ],
@@ -238,6 +242,40 @@ def test_correction_must_name_a_submitted_claim_for_the_same_care(client: TestCl
     assert (edited["frequency_code"], edited["original_claim_id"], edited["codes"]) == (7, earlier, [])
     change(client, duplicate["id"], frequency_code=1, original_claim_id=None)
     assert get(client, path)["edits"] == []
+
+
+@pytest.mark.parametrize("fails_in", ["check_open", "context"])
+def test_an_edit_that_cannot_be_checked_leaves_memory_and_database_unchanged(
+    db: Path, monkeypatch: pytest.MonkeyPatch, fails_in: str
+) -> None:
+    client = start(db)
+    change(client, "C020537", modifier="U2")
+    before = [get(client, f"claims/{i}") for i in ("C020537", "C019627", "C019010")]
+
+    def fail(*_: object) -> None:
+        raise RuntimeError("cannot check")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Checker if fails_in == "check_open" else Records, fails_in, fail)
+        with pytest.raises(RuntimeError):
+            client.patch("claims/C020537", json={"units": 4})
+        with pytest.raises(RuntimeError):
+            client.patch("claims/C019627", json={"auth_id": "AUTH13920"})
+    for c in (client, start(db)):
+        assert [get(c, f"claims/{i}") for i in ("C020537", "C019627", "C019010")] == before
+
+
+def test_a_correction_that_changes_nothing_gets_a_note_and_nothing_else(client: TestClient) -> None:
+    assert get(client, "claims/C021718")["note"] is None
+    edited = change(client, "C021718", frequency_code=7, original_claim_id="C005671")["claim"]
+    assert edited["note"] == "Same units, modifier and authorization as C005671, the claim it corrects."
+    assert (edited["status"], edited["codes"], edited["predicted_code"]) == ("ready", [], None)
+    for different in ({"units": edited["units"] - 1}, {"modifier": "Z9"}, {"auth_id": None}):
+        assert change(client, "C021718", **different)["claim"]["note"] is None
+        original = {e["field"]: e["original"] for e in get(client, "claims/C021718")["edits"]}
+        [field] = different
+        change(client, "C021718", **{field: int(original[field]) if field == "units" else original[field]})
+    assert get(client, "claims/C021718")["note"]
 
 
 # --- suggestions ---
@@ -335,6 +373,46 @@ def test_past_claims_cannot_be_changed(client: TestClient) -> None:
     refused(client.patch(f"claims/{past}", json={"units": 1}), 409, "not_open")
     refused(client.post(f"claims/{past}/submit", json={}), 409, "not_open")
     refused(client.post(f"claims/{past}/suggestions/x", json={"action": "accept"}), 409, "not_open")
+
+
+def test_a_submitted_claim_keeps_what_the_biller_saw(db: Path) -> None:
+    client = start(db)
+    submitted = client.post("claims/C021407/submit", json={"confirm_with_findings": True}).json()
+    assert submitted["codes"] == ["D06"] and submitted["predicted_code"] == "D06"
+    result = change(client, "C021401", units=4)
+    assert "C021407" not in result["also_changed"]
+
+    # Another rule set: Harbor's daily maximum, the rule behind the finding, is gone.
+    rules = Path(shutil.copytree(BACKEND / "config" / "rules", db.parent / "rules"))
+    harbor = rules / "PY02" / "v2.yaml"
+    text = harbor.read_text()
+    cut = text.index("  - rule_id: PY02-D06-1"), text.index("  - rule_id: PY02-D05-1")
+    harbor.write_text(text[: cut[0]] + text[cut[1] :])
+    for c in (client, start(db), start(db, rules)):
+        assert get(c, "claims/C021407") == submitted
+        [row] = get(c, "claims", state="submitted")["items"]
+        assert {k: submitted[k] for k in row} == row
+
+
+def test_resolved_findings_and_accepted_suggestions_are_kept_too(db: Path) -> None:
+    client = start(db)
+    act(client, "C020537", "units", "accept")
+    seen = client.post("claims/C020537/submit", json={"confirm_with_findings": True}).json()
+    assert [f["resolved"] for f in seen["findings"]] == [False, True, True]
+    assert get(start(db), "claims/C020537") == seen
+
+
+def test_the_ledger_uses_the_kept_prediction(client: TestClient, pack: Pack) -> None:
+    """C021407, submitted as denied, uses no units although a check now would find nothing."""
+    client.post("claims/C021407/submit", json={"confirm_with_findings": True})
+    change(client, "C021401", units=4)
+    edited = [c.model_copy(update={"units": 4}) if c.claim_id == "C021401" else c for c in pack.claims]
+    assert pack.checker().check_open(edited, pack.outcomes)["C021407"].findings == []
+
+    denied = pack.outcomes | {"C021407": factories.denied("C021407")}
+    for claim_id, result in pack.checker().check_open(edited, denied).items():
+        shown = get(client, f"claims/{claim_id}")
+        assert [f["id"] for f in shown["findings"] if not f["resolved"]] == [f.finding_id for f in result.findings]
 
 
 # --- restart ---

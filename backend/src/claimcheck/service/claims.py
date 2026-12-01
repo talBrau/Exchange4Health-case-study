@@ -3,6 +3,8 @@
 The imported claims never change. A biller's edits are kept beside them and applied before every check.
 """
 
+from dataclasses import dataclass
+
 from claimcheck.domain import Authorization, CheckResult, Claim, ClaimStatus, Finding, Outcome, Suggestion, Visit
 from claimcheck.engine.checker import Checker, submission_order
 from claimcheck.engine.context import Records
@@ -13,7 +15,17 @@ from claimcheck.rules.wording import finding_title
 from claimcheck.service import shapes
 from claimcheck.service.errors import ServiceError, not_found
 from claimcheck.service.payers import PayerService
-from claimcheck.storage import Edits, WorkStore
+from claimcheck.storage import Edits, Submission, WorkStore
+
+
+@dataclass(frozen=True)
+class Checked:
+    """All claims as edited, and what follows from them. Replaced as a whole, never changed."""
+
+    claims: dict[str, Claim]
+    results: dict[str, CheckResult]
+    units_left: dict[str, int]
+    """Before each claim, on the authorization it quotes."""
 
 
 class ClaimService:
@@ -35,8 +47,8 @@ class ClaimService:
         self._work = work
         self._edits = work.edits()
         self._dismissed = work.dismissed()
-        self._submitted = work.submitted()
-        self._recheck()
+        self._submissions = work.submissions()
+        self._now = self._check({i: _apply(c, self._edits_of(i)) for i, c in self._originals.items()})
 
     # --- what the screens can do ---
 
@@ -46,7 +58,7 @@ class ClaimService:
     def page(self, filters: shapes.ClaimFilters) -> shapes.ClaimPage:
         rows = [
             self._row(c)
-            for c in sorted(self._claims.values(), key=lambda c: (c.submitted_date, c.claim_id))
+            for c in sorted(self._now.claims.values(), key=lambda c: (c.submitted_date, c.claim_id))
             if (not filters.payer or c.payer_id == filters.payer)
             and (not filters.agency or c.agency_id == filters.agency)
             and filters.q.strip().upper() in c.claim_id
@@ -68,7 +80,7 @@ class ClaimService:
 
     def detail(self, claim_id: str) -> shapes.ClaimDetail:
         claim = self._find(claim_id)
-        result, outcome = self._results.get(claim_id), self._outcomes.get(claim_id)
+        result, outcome = self._now.results.get(claim_id), self._outcomes.get(claim_id)
         findings: list[shapes.Finding] = []
         if result is not None:
             current = {f.finding_id for f in result.findings}
@@ -87,6 +99,7 @@ class ClaimService:
                 for field, value in self._edits_of(claim_id).items()
             ],
             findings=findings,
+            note=self._note(claim),
             suggestions=self._suggestions(claim_id),
             visits=[
                 shapes.Visit(
@@ -115,14 +128,15 @@ class ClaimService:
         edits = {field: value for field, value in wanted.items() if value != _text(original, field)}
         if changes.keys() & {"frequency_code", "original_claim_id"}:
             self._check_correction(_apply(original, edits))
-        before = self._results
+        # Checked before anything is saved, so an edit that cannot be checked leaves no trace.
+        before, after = self._now, self._check(self._now.claims | {claim_id: _apply(original, edits)})
         self._work.save_edits(claim_id, edits)
         self._edits[claim_id] = edits
-        self._recheck()
+        self._now = after
         also_changed = [
             other
-            for other, result in self._results.items()
-            if other != claim_id and self._state(other) == "open" and _summary(result) != _summary(before[other])
+            for other, result in after.results.items()
+            if other != claim_id and self._state(other) == "open" and _summary(result) != _summary(before.results[other])
         ]
         return shapes.ClaimChange(claim=self.detail(claim_id), also_changed=also_changed)
 
@@ -148,44 +162,47 @@ class ClaimService:
     def submit(self, claim_id: str, confirm_with_findings: bool) -> shapes.ClaimDetail:
         """Simulated. The claim keeps its place for later claims, with our prediction as its outcome."""
         self._must_be_open(claim_id)
-        codes = [f.rule.denial_code for f in self._results[claim_id].findings]
+        codes = [f.rule.denial_code for f in self._now.results[claim_id].findings]
         if codes and not confirm_with_findings:
             raise ServiceError(409, "has_findings", f"Claim has unresolved findings: {', '.join(codes)}.")
-        self._work.submit(claim_id)
-        self._submitted.add(claim_id)
+        submission = Submission(
+            self._now.results[claim_id], self._unedited(claim_id), self._now.units_left.get(claim_id)
+        )
+        self._work.submit(claim_id, submission)
+        self._submissions[claim_id] = submission
         return self.detail(claim_id)
 
     # --- checking ---
 
-    def _recheck(self) -> None:
-        self._claims = {i: _apply(c, self._edits_of(i)) for i, c in self._originals.items()}
-        self._results = self._checker.check_open(self._claims.values(), self._outcomes)
-        self._units_left = self._replay_units_left()
+    def _check(self, claims: dict[str, Claim]) -> Checked:
+        """Changes nothing here. A submitted claim is not checked again: it keeps what the biller saw, and the
+        ledger takes the prediction shown then, the way it takes a past claim's outcome."""
+        kept = {i: s.result for i, s in self._submissions.items() if i not in self._outcomes}
+        decided = self._outcomes | {i: _as_outcome(result) for i, result in kept.items()}
+        results = self._checker.check_open(claims.values(), decided) | kept
+        ledger, left = Ledger(), {}
+        for claim in sorted(claims.values(), key=submission_order):
+            if authorization := self._records.context(claim, ledger).authorization:
+                left[claim.claim_id] = authorization.units_authorized - ledger.units_used(authorization.auth_id)
+            outcome = decided.get(claim.claim_id)
+            status = outcome.status if outcome else results[claim.claim_id].predicted_status
+            ledger.record(claim, paid=status == ClaimStatus.PAID)
+        return Checked(claims, results, left)
 
     def _unedited(self, claim_id: str) -> CheckResult:
         """The claim's result without its own edits, all other claims as they are now."""
+        if claim_id in self._submissions:
+            return self._submissions[claim_id].unedited
         if not self._edits_of(claim_id):
-            return self._results[claim_id]
-        claims = self._claims | {claim_id: self._originals[claim_id]}
-        return self._checker.check_open(claims.values(), self._outcomes)[claim_id]
-
-    def _replay_units_left(self) -> dict[str, int]:
-        """Claim → units left on its authorization before it, in the order the checker uses."""
-        ledger, left = Ledger(), {}
-        for claim in sorted(self._claims.values(), key=submission_order):
-            if authorization := self._records.context(claim, ledger).authorization:
-                left[claim.claim_id] = authorization.units_authorized - ledger.units_used(authorization.auth_id)
-            outcome = self._outcomes.get(claim.claim_id)
-            status = outcome.status if outcome else self._results[claim.claim_id].predicted_status
-            ledger.record(claim, paid=status == ClaimStatus.PAID)
-        return left
+            return self._now.results[claim_id]
+        return self._check(self._now.claims | {claim_id: self._originals[claim_id]}).results[claim_id]
 
     # --- helpers ---
 
     def _find(self, claim_id: str) -> Claim:
-        if claim_id not in self._claims:
+        if claim_id not in self._now.claims:
             raise not_found(f"Claim {claim_id}")
-        return self._claims[claim_id]
+        return self._now.claims[claim_id]
 
     def _edits_of(self, claim_id: str) -> Edits:
         """A past claim has none, even if it had when it was still open."""
@@ -203,7 +220,7 @@ class ClaimService:
             raise ServiceError(422, "invalid_edit", message)
         if claim.original_claim_id is None:
             return
-        corrected = self._claims.get(claim.original_claim_id)
+        corrected = self._now.claims.get(claim.original_claim_id)
         if corrected is None or self._state(corrected.claim_id) == "open":
             raise ServiceError(422, "invalid_edit", f"{claim.original_claim_id} is not a submitted claim.")
         same = ("payer_id", "patient_id", "service_code", "date_of_service")
@@ -211,16 +228,26 @@ class ClaimService:
             message = f"{corrected.claim_id} is for another payer, patient, service or date."
             raise ServiceError(422, "invalid_edit", message)
 
+    def _note(self, claim: Claim) -> str | None:
+        """Allowed, as only the visit may have been corrected, but a person should look twice."""
+        corrected = self._now.claims.get(claim.original_claim_id or "")
+        fields = ("units", "modifier", "auth_id")
+        if claim.claim_id in self._outcomes or claim.frequency_code != "7" or corrected is None:
+            return None
+        if any(getattr(claim, field) != getattr(corrected, field) for field in fields):
+            return None
+        return f"Same units, modifier and authorization as {corrected.claim_id}, the claim it corrects."
+
     def _state(self, claim_id: str) -> shapes.ClaimState:
         outcome = self._outcomes.get(claim_id)
         if outcome is not None:
             return "paid" if outcome.status == ClaimStatus.PAID else "denied"
-        return "submitted" if claim_id in self._submitted else "open"
+        return "submitted" if claim_id in self._submissions else "open"
 
     def _offered(self, claim_id: str) -> list[Suggestion]:
         """A units value corrects a rounding mistake in the imported claim. Units a biller typed show no such thing."""
         edited = self._edits_of(claim_id)
-        return [s for s in self._results[claim_id].suggestions if not (s.field == "units" and "units" in edited)]
+        return [s for s in self._now.results[claim_id].suggestions if not (s.field == "units" and "units" in edited)]
 
     def _is_dismissed(self, claim_id: str, s: Suggestion) -> bool:
         return (claim_id, s.field, s.proposed) in self._dismissed
@@ -229,7 +256,7 @@ class ClaimService:
 
     def _row(self, claim: Claim) -> shapes.ClaimRow:
         claim_id = claim.claim_id
-        result, outcome = self._results.get(claim_id), self._outcomes.get(claim_id)
+        result, outcome = self._now.results.get(claim_id), self._outcomes.get(claim_id)
         codes = [outcome.denial_code] if outcome and outcome.denial_code else []
         status: shapes.Status | None = None
         if result is not None:
@@ -283,13 +310,22 @@ class ClaimService:
         authorization = self._records.context(claim, Ledger()).authorization
         if authorization is None:
             return None
+        submission = self._submissions.get(claim.claim_id)
+        kept = submission.units_left if submission and claim.claim_id not in self._outcomes else None
+        left = self._now.units_left[claim.claim_id] if kept is None else kept
         return shapes.Authorization(
             id=authorization.auth_id,
             start=authorization.start_date,
             end=authorization.end_date,
             units=authorization.units_authorized,
-            units_left=self._units_left[claim.claim_id],
+            units_left=left,
         )
+
+
+def _as_outcome(result: CheckResult) -> Outcome:
+    return Outcome(
+        claim_id=result.claim_id, status=result.predicted_status, paid_amount=None, denial_code=None, remark=None
+    )
 
 
 def _suggestion(claim_id: str, s: Suggestion, state: str) -> shapes.Suggestion:
