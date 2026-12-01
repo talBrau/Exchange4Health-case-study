@@ -27,15 +27,22 @@ def describe() -> str:
 def _section(rule_type: RuleType[Any]) -> str:
     doc = [line.strip() for line in (rule_type.__doc__ or "").strip().splitlines() if line.strip()]
     lines = [f"## `{rule_type.name}`", "", *doc, "", f"Usual denial code: {rule_type.usual_code}"]
-    schema = rule_type.schema.model_json_schema()
-    properties = schema.get("properties", {})
+    properties = settings_schema(rule_type)
     if not properties:
         return "\n".join([*lines, "", "No settings.", ""])
     lines += ["", "| Setting | Value | Meaning |", "|---|---|---|"]
     for name, spec in properties.items():
-        spec = {**schema.get("$defs", {}).get(spec.get("$ref", "").rpartition("/")[2], {}), **spec}
         lines.append(f"| `{name}` | {_values(spec)} | {spec['description']} |")
     return "\n".join([*lines, ""])
+
+
+def settings_schema(rule_type: RuleType[Any]) -> dict[str, dict[str, Any]]:
+    """Setting → its JSON schema, with references filled in."""
+    schema = rule_type.schema.model_json_schema()
+    return {
+        name: {**schema.get("$defs", {}).get(spec.get("$ref", "").rpartition("/")[2], {}), **spec}
+        for name, spec in schema.get("properties", {}).items()
+    }
 
 
 def _values(spec: dict[str, Any]) -> str:

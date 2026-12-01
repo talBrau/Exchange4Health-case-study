@@ -31,9 +31,8 @@ export const AiBadge = () => <Badge tone="info" icon="spark">Proposed by AI</Bad
 
 export const KindBadge = ({ kind }: { kind: string }) => <Badge tone="neutral">{kind === "manual" ? "Manual" : "Bulletin"}</Badge>;
 
-export const PendingBadge = () => <Badge icon="alert">Pending review</Badge>;
-
 export function ProposalBadge({ status, result }: { status: ProposalStatus; result: ProposalResult }) {
+  if (status === "rejected" && result !== "rule_change") return <Badge tone="neutral">Closed</Badge>;
   if (status === "approved") return <Badge tone="success" icon="check">Approved</Badge>;
   if (status === "rejected") return <Badge tone="danger" icon="x">Rejected</Badge>;
   if (result === "no_change") return <Badge tone="neutral">No rule change</Badge>;

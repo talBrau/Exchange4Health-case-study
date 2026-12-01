@@ -13,8 +13,6 @@ Start the backend first (`uv run ingest`, `uv run api`, see `../backend/README.m
 
 **Without a backend:** `VITE_API=sample npm run dev`.
 
-Bulletins and proposals have no backend yet (part 2). They use sample data in both modes, marked "(sample)": approving one there changes no real rule or claim.
-
 ## Where things are
 - `src/api/types.ts`: every shape in `context/api.md`. `src/api/client.ts`: the `Api` interface.
 - `src/api/http.ts` and `src/api/sample/`: its two implementations. Screens get one from context and never know which.
@@ -22,4 +20,4 @@ Bulletins and proposals have no backend yet (part 2). They use sample data in bo
 
 ## Sample data
 34 claims copied from `data/`. Their findings and fixes are illustrative and fixed (no rules engine here).
-Add bulletin in sample mode: text with "unchanged" → no rule change; "weekly" → needs a new rule type; anything else → a proposal whose quote check fails.
+One pending proposal (P1). Add bulletin in sample mode always gives "no rule change".

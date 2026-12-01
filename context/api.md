@@ -61,7 +61,7 @@ JSON, prefix `/api`. Dates `YYYY-MM-DD`, money as a string (`"207.40"`), missing
  "effective_from": null, "effective_to": "2026-08-31", "proposed_by_ai": false,
  "source": {"kind": "document", "...": "..."}}
 ```
-Effective dates are dates of service, both inclusive. `null` = no limit. `text` is written by code from the type and settings. `proposed_by_ai` is `false` for every rule until part 2 (bulletins).
+Effective dates are dates of service, both inclusive. `null` = no limit. `text` is written by code from the type and settings. `proposed_by_ai`: read by the AI from an uploaded document and approved by a person.
 
 ## Claims
 
@@ -121,39 +121,62 @@ Edits, dismissals and submissions survive a restart and a new `ingest`.
 ```json
 {"id": "PY02", "name": "Harbor Medicaid Plan", "rule_set_version": 2,
  "rules": ["<rule>"],
- "documents": [{"id": "PY02_harbor_provider_manual", "kind": "manual", "title": "Provider Billing Guide, HCBS chapter (extract)", "rule_count": 8}]}
+ "documents": [{"id": "PY02_harbor_provider_manual", "kind": "manual", "title": "Provider Billing Guide, HCBS chapter (extract)", "rule_count": 8, "proposal": null}],
+ "history": [{"version": 2, "adds": ["<rule>"], "ends": ["<rule>"], "approval": {"proposal_id": "PY02_5f0c21ab-proposal", "at": "2026-12-01T10:15:00+00:00", "edited": false}}]}
 ```
-`GET /documents/{id}` → `{"id": "...", "payer_id": "PY02", "kind": "bulletin", "title": "...", "text": "<markdown>", "rules": ["<rule>"], "proposal_id": null}`
+- `documents`: also the uploaded ones. `proposal`: `{"id", "status", "result"}`, or `null` for the documents the app came with.
+- `history`: newest first, up to the version in use. `adds` and `ends`: compared with the version before. `approval`: `null` for a version written by hand.
+
+`GET /documents/{id}` → `{"id": "...", "payer_id": "PY02", "kind": "bulletin", "title": "...", "text": "<markdown>", "rules": ["<rule>"], "proposal": null}`
 
 To highlight a source, find `source.quote` in `text` (exact match).
 
-`pending_count` is 0 and `proposal_id` is `null` until part 2.
+`pending_count`: proposals waiting for a decision, whatever their result.
 
 ## Bulletins and proposals
 
-Part 2, not built yet: the frontend uses sample data here.
+`POST /bulletins` with `{"payer_id": "PY02", "title": "Provider Notice 2026-08", "text": "..."}` → 201 `{"proposal_id": "PY02_5f0c21ab-proposal"}`. The AI reads it in this call, up to a few minutes. Other calls work meanwhile. Any error: nothing is stored.
+- Title 1 to 120 characters, one line. Text not empty, at most 50,000 characters, no control characters. Windows line ends become `\n`. Ids are generated.
+- 404 unknown payer. 422 `invalid_request`.
+- 409 `duplicate`: this payer's documents, or a proposal that was not rejected, have the same text; the message says which. 409 `being_read`: the same text is being read now.
+- 503 `no_key`, 502 `refused` / `cut_off` / `unavailable` / `unreadable_answer`, 504 `timeout`. The message says what to do.
 
-`POST /bulletins` with `{"payer_id": "PY02", "title": "Provider Notice 2026-08", "text": "..."}` → 201 `{"proposal_id": "P1"}`. May take up to a minute: the AI reads it in this call.
-
-`GET /proposals?status=pending` → `[{"id": "P1", "payer": {"id": "PY02", "name": "Harbor Medicaid Plan"}, "document_id": "...", "summary": "Weekend T1019 needs U3", "result": "rule_change"}]`
+`GET /proposals?status=pending` → `[{"id": "...", "payer": {"id": "PY02", "name": "Harbor Medicaid Plan"}, "document_id": "...", "title": "Provider Notice 2026-08", "summary": "Ends: T1019 needs modifier U2. Adds: ...", "result": "rule_change", "status": "pending"}]`. `status` empty = all. `summary` is written by code from the rules.
 
 `GET /proposals/{id}`
 ```json
-{"id": "P1", "payer": {"id": "PY02", "name": "Harbor Medicaid Plan"}, "status": "pending",
- "document": {"id": "PY02_harbor_bulletin_2026-08", "title": "Provider Notice 2026-08", "text": "<markdown>"},
- "result": "rule_change", "summary": "Weekend T1019 needs U3",
- "ends": ["<rule, with its new effective_to>"],
- "adds": ["<rule>"],
- "yaml_diff": "...",
- "checks": [{"name": "schema_valid", "ok": true, "message": null}, {"name": "quote_found", "ok": true, "message": null}],
- "affected": [{"claim_id": "C021287", "before": ["D02", "D04"], "after": ["D02"]}],
- "can_approve": true}
+{"id": "PY02_5f0c21ab-proposal", "payer": {"id": "PY02", "name": "Harbor Medicaid Plan"}, "status": "pending",
+ "document": {"id": "PY02_5f0c21ab", "title": "Provider Notice 2026-08", "text": "<markdown>"},
+ "result": "rule_change", "summary": "...", "message": null, "unsupported_quotes": [],
+ "ends": [{"id": "PY02-D04-1", "denial_code": "D04", "text": "T1019 needs modifier U2", "quote": "...",
+           "effective_to": "2026-08-31", "current_effective_to": null, "edits": [], "notes": []}],
+ "adds": [{"id": "PY02-D04-2", "denial_code": "D04", "text": "...", "quote": "...", "type": "modifier_required",
+           "settings": {"service": "T1019", "modifier": "U2", "when": "weekday"},
+           "settings_schema": {"service": {"enum": ["T1019", "T1005", "S5125"], "type": "string", "description": "..."}},
+           "effective_from": "2026-09-01", "effective_to": null,
+           "edits": [{"field": "modifier", "original": "U2", "current": "U9"}],
+           "notes": ["“U9” is not in the quote"]}],
+ "checks": [{"name": "schema_valid", "ok": true, "message": null}],
+ "affected": [{"claim_id": "C021287", "before": ["D02", "D04"], "after": ["D02"], "fix_before": ["modifier U2"], "fix_after": []}],
+ "can_approve": true, "revision": 0, "decision": null}
 ```
-- `status`: `pending`, `approved`, `rejected`.
-- `result`: `rule_change`; `no_change` (nothing to approve); `new_type_needed` (goes to a developer, `message` says why).
-- `can_approve` is true only for a pending `rule_change` with every check ok.
-- `affected`: open claims only.
+- `result`: `rule_change`; `no_change` (nothing to approve); `new_type_needed` (goes to a developer). `message`: what fits no rule type. Also possible on a `rule_change`: show it before approval. `unsupported_quotes`: the text it is about.
+- `edits`: values a person changed, with what the AI wrote as `original`. `settings_schema`: JSON schema per setting (`enum`, or `integer` with `maximum`, or text), to build the form.
+- `notes`: what checks cannot decide, for the approver: a very short quote, a number, modifier or date that is not in the quote. Never block.
+- `checks`: `schema_valid`, `quote_found`, `no_conflict`, `up_to_date` (the rules are still the ones the AI was given), and `no_gap` and `priority_known`, which never fail but may have a message that must be shown.
+- `affected`: open claims whose codes or suggested fixes would change, biller edits included. Submitted claims never change. `null` when it cannot be computed (`schema_valid`, `no_conflict` or `up_to_date` failed). Computing it changes nothing.
+- `can_approve`: a pending `rule_change` with every check ok.
+- `decision`: `{"at": "...", "reason": null, "edited": false, "rule_set_version": 2}`. A decided proposal keeps what was shown when it was decided.
 
-`PUT /proposals/{id}` with `{"adds": [{"id": "...", "settings": {}, "effective_from": "2026-09-01"}]}` → proposal, with checks and affected claims redone.
+`PUT /proposals/{id}` with
+```json
+{"adds": [{"id": "PY02-D04-2", "settings": {}, "effective_from": "2026-09-01", "effective_to": null}],
+ "ends": [{"id": "PY02-D04-1", "effective_to": "2026-08-31"}]}
+```
+→ proposal, with checks and affected claims redone. Rules not named stay. Unreadable settings give a failed check. 422 for a rule the proposal does not have, or an unreadable date. 409 `decided`.
 
-`POST /proposals/{id}/decision` with `{"action": "approve"}` or `{"action": "reject", "reason": "..."}` → `{"proposal": "<proposal>", "rule_set_version": 2, "changed_claims": ["C021287"]}`. Approve re-checks every open claim. 409 if `can_approve` is false.
+`POST /proposals/{id}/decision` with `{"action": "approve", "revision": 0}` or `{"action": "reject", "reason": "..."}` → `{"proposal": "<proposal>", "rule_set_version": 2, "changed_claims": ["C021287"]}`.
+- Approve checks again against the rules in use now, writes the new version, and re-checks every open claim. Any failure → 500 `approve_failed` and nothing changed.
+- 409 `cannot_approve`, with the reasons; 409 `changed`: edited since `revision`, look again; 409 `decided`: decisions are final.
+- `up_to_date` failed: another proposal for the payer was approved since. Reject and upload the document again.
+- Reject needs a reason of 1 to 500 characters. It also closes a `no_change` or `new_type_needed`.

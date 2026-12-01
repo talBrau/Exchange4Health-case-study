@@ -7,6 +7,7 @@ import { ApiError, type Api } from "./api/client";
 import { documents } from "./api/sample/documents";
 import { rules } from "./api/sample/rules";
 import { createSampleApi } from "./api/sample/sampleApi";
+import type { Proposal } from "./api/types";
 import { App } from "./App";
 import { ApiProvider } from "./lib/api";
 
@@ -135,7 +136,8 @@ describe("proposal review", () => {
     await user.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
     const modifier = screen.getByLabelText("modifier");
     await user.clear(modifier);
-    await user.type(modifier, "U9");
+    await user.type(modifier, "u");
+    expect((approve as HTMLButtonElement).disabled).toBe(true);
     await user.click(screen.getByRole("button", { name: "Save and check" }));
 
     await screen.findByText("Settings not valid");
@@ -144,13 +146,137 @@ describe("proposal review", () => {
 
   it("approving ends the old rule and clears the affected claims", async () => {
     const api = createSampleApi({ delay: 0 });
-    const result = await api.decide("P1", { action: "approve" });
+    const result = await api.decide("P1", { action: "approve", revision: 0 });
     expect(result.changed_claims).toContain("C019445");
     expect((await api.getClaim("C019445")).status).toBe("ready");
     expect((await api.getClaim("C021287")).codes).toEqual(["D02"]);
     const harbor = await api.getPayer("PY02");
     expect(harbor.rules.find((r) => r.id === "PY02-D04-1")?.effective_to).toBe("2026-08-31");
     expect(harbor.rule_set_version).toBe(2);
+  });
+});
+
+describe("proposal review, what the approver must see", () => {
+  async function withProposal(change: (p: Proposal) => Partial<Proposal>, over: Partial<Api> = {}) {
+    const sample = createSampleApi({ delay: 0 });
+    const base = await sample.getProposal("P1");
+    const proposal = { ...base, ...change(base) };
+    renderApp("/proposals/P1", { ...sample, getProposal: async () => proposal, ...over });
+    await screen.findByRole("heading", { name: proposal.document.title });
+    return proposal;
+  }
+
+  it("shows the message, notes, ok checks with a message, the new last day, quotes and the fixes before and after", async () => {
+    await withProposal(() => ({
+      message: "No type for that.", unsupported_quotes: ["Weekend personal care modifier"],
+      checks: [{ name: "no_gap", ok: true, message: "PY02-D04-1: no rule on 2026-09-01" }],
+    }));
+    expect(screen.getByText("Not covered by these rules")).toBeTruthy();
+    expect(screen.getByText("PY02-D04-1: no rule on 2026-09-01")).toBeTruthy();
+    expect(screen.getAllByText("2026-09-01 is not in the quote")).toHaveLength(2);
+    expect(screen.getByText("Aug 31, 2026")).toBeTruthy();
+    expect(screen.getAllByText(/Fix: modifier U2/).length).toBeGreaterThan(0);
+    const marked = [...document.querySelectorAll("mark")].map((m) => m.textContent).join("");
+    expect(marked).toContain("Weekend personal care modifier");
+    expect(marked).toContain("Weekday T1019 continues to use U2.");
+  });
+
+  it("shows bulletin text as text: no HTML, no links", async () => {
+    const text = '<script>window.hacked = 1</script> <img src=x onerror="window.hacked = 1"> [go](javascript:alert(1))';
+    await withProposal((p) => ({ document: { ...p.document, text }, message: text }));
+    expect(screen.getByLabelText("Document text").textContent).toContain("<script>");
+    expect(document.querySelector(".page script, .page img, .page a[href^=javascript]")).toBeNull();
+  });
+
+  it("a value is edited, shown beside what the AI wrote, and changed back", async () => {
+    const user = userEvent.setup();
+    renderApp("/proposals/P1");
+    const set = async (value: string) => {
+      await user.click((await screen.findAllByRole("button", { name: "Edit" }))[2]!);
+      const modifier = screen.getByLabelText("modifier");
+      await user.clear(modifier);
+      await user.type(modifier, value);
+      await user.click(screen.getByRole("button", { name: "Save and check" }));
+    };
+    await set("U9");
+    expect((await screen.findByText(/AI wrote/)).textContent).toContain("U3 → U9");
+    await set("U3");
+    await waitFor(() => expect(screen.queryByText(/AI wrote/)).toBeNull());
+  });
+
+  it("the form comes from the settings schema", async () => {
+    const user = userEvent.setup();
+    const editProposal = vi.fn<Api["editProposal"]>().mockRejectedValue(new ApiError(409, "decided", "Already approved."));
+    await withProposal((p) => ({
+      adds: [{ ...p.adds[0]!, settings: { days: 45 }, settings_schema: { days: { type: "integer", maximum: 3650 } } }],
+    }), { editProposal });
+    await user.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
+    const days = screen.getByLabelText("days") as HTMLInputElement;
+    expect([days.type, days.max]).toEqual(["number", "3650"]);
+    await user.clear(days);
+    await user.type(days, "60");
+    await user.click(screen.getByRole("button", { name: "Save and check" }));
+    await screen.findByText("Already approved.");
+    expect(editProposal).toHaveBeenCalledWith("P1", {
+      adds: [{ id: "PY02-D04-2", settings: { days: 60 }, effective_from: "2026-09-01", effective_to: null }],
+    });
+  });
+
+  it("no rule change can only be closed, with a reason", async () => {
+    const user = userEvent.setup();
+    const decide = vi.fn<Api["decide"]>().mockRejectedValue(new ApiError(409, "decided", "x"));
+    await withProposal(() => ({ result: "no_change", adds: [], ends: [], affected: null, can_approve: false }), { decide });
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    const dialog = screen.getByRole("dialog");
+    expect((within(dialog).getByRole("button", { name: "Close" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.type(within(dialog).getByLabelText("Reason"), "Nothing new");
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(decide).toHaveBeenCalledWith("P1", { action: "reject", reason: "Nothing new" });
+  });
+
+  it("approve sends the revision that is shown", async () => {
+    const user = userEvent.setup();
+    const decide = vi.fn<Api["decide"]>().mockRejectedValue(new ApiError(409, "changed", "Look at it again."));
+    await withProposal(() => ({ revision: 3 }), { decide });
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    await screen.findByText("Look at it again.");
+    expect(decide).toHaveBeenCalledWith("P1", { action: "approve", revision: 3 });
+  });
+});
+
+describe("add bulletin", () => {
+  it("reads a file, waits clearly, and keeps the text when the AI fails", async () => {
+    const user = userEvent.setup();
+    let fail: (e: Error) => void = () => {};
+    const addBulletin = () => new Promise<never>((_, reject) => { fail = reject; });
+    renderApp("/payers", { ...createSampleApi({ delay: 0 }), addBulletin });
+    await screen.findByRole("button", { name: /^Harbor Medicaid Plan/ });
+    await user.click(screen.getByRole("button", { name: "Add bulletin" }));
+    await user.upload(screen.getByLabelText("File (.md or .txt)"), new File(["# Notice"], "notice.md"));
+    await waitFor(() => expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("# Notice"));
+    await user.click(screen.getByRole("button", { name: "Read bulletin" }));
+    await screen.findByText(/AI is reading the bulletin/);
+    fail(new ApiError(503, "no_key", "The AI has no API key."));
+    await screen.findByText("The AI has no API key.");
+    expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("# Notice");
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("notice");
+  });
+
+  it("history says which rules the AI proposed and who approved them", async () => {
+    const sample = createSampleApi({ delay: 0 });
+    renderApp("/payers?payer=PY02&tab=history", {
+      ...sample,
+      getPayer: async (id) => ({
+        ...(await sample.getPayer(id)),
+        history: [
+          { version: 2, adds: [], ends: [], approval: { proposal_id: "P1", at: "2026-12-01T10:15:00+00:00", edited: true } },
+          { version: 1, adds: rules, ends: [], approval: null },
+        ],
+      }),
+    });
+    await screen.findByText("Approved Dec 1, 2026, edited");
+    expect(screen.getByText("Written by hand")).toBeTruthy();
   });
 });
 

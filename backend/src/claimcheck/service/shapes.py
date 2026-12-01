@@ -1,9 +1,10 @@
 """The JSON the screens send and receive. Contract: context/api.md."""
 
+import unicodedata
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
 ClaimState = Literal["open", "submitted", "paid", "denied"]
 Status = Literal["suggested_fix", "needs_review", "ready"]
@@ -53,6 +54,63 @@ class SuggestionAction(Request):
 class Submit(Request):
     confirm_with_findings: bool = False
 
+
+def _plain(text: str) -> str:
+    """One kind of line end, as the rule loader reads files, so a quote over two lines is found again."""
+    text = text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    if any(unicodedata.category(c) == "Cc" and c not in "\n\t" for c in text):
+        raise ValueError("contains control characters, so it is not plain text")
+    if not text.strip():
+        raise ValueError("is empty")
+    return text
+
+
+def _one_line(text: str) -> str:
+    if not text.isprintable():
+        raise ValueError("must be one line of plain text")
+    return text
+
+
+class NewBulletin(Request):
+    payer_id: str
+    title: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120), AfterValidator(_one_line)
+    ]
+    text: Annotated[str, StringConstraints(max_length=50_000), AfterValidator(_plain)]
+
+
+class ProposalFilters(Request):
+    status: Literal["pending", "approved", "rejected", ""] = ""
+
+
+class AddEdit(Request):
+    id: str
+    settings: dict[str, JsonValue]
+    effective_from: date | None
+    effective_to: date | None
+
+
+class EndEdit(Request):
+    id: str
+    effective_to: date
+
+
+class ProposalEdit(Request):
+    adds: list[AddEdit] = []
+    ends: list[EndEdit] = []
+
+
+class Approve(Request):
+    action: Literal["approve"]
+    revision: int
+
+
+class Reject(Request):
+    action: Literal["reject"]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+Decide = Annotated[Approve | Reject, Field(discriminator="action")]
 
 # --- responses ---
 
@@ -197,11 +255,31 @@ class PayerSummary(BaseModel):
     pending_count: int
 
 
+class ProposalLink(BaseModel):
+    id: str
+    status: str
+    result: str
+
+
 class DocumentSummary(BaseModel):
     id: str
     kind: str
     title: str
     rule_count: int
+    proposal: ProposalLink | None
+
+
+class Approval(BaseModel):
+    proposal_id: str
+    at: str
+    edited: bool
+
+
+class RuleSetVersion(BaseModel):
+    version: int
+    adds: list[Rule]
+    ends: list[Rule]
+    approval: Approval | None
 
 
 class PayerDetail(BaseModel):
@@ -210,6 +288,7 @@ class PayerDetail(BaseModel):
     rule_set_version: int
     rules: list[Rule]
     documents: list[DocumentSummary]
+    history: list[RuleSetVersion]
 
 
 class PayerDocument(BaseModel):
@@ -219,4 +298,94 @@ class PayerDocument(BaseModel):
     title: str
     text: str
     rules: list[Rule]
-    proposal_id: str | None
+    proposal: ProposalLink | None
+
+
+class AffectedClaim(BaseModel):
+    claim_id: str
+    before: list[str]
+    after: list[str]
+    fix_before: list[str]
+    fix_after: list[str]
+
+
+class ProposedEnd(BaseModel):
+    id: str
+    denial_code: str | None
+    text: str
+    quote: str
+    effective_to: date
+    current_effective_to: date | None
+    edits: list[Edit]
+    notes: list[str]
+
+
+class ProposedRule(BaseModel):
+    id: str
+    denial_code: str
+    text: str
+    quote: str
+    type: str
+    settings: dict[str, Any]
+    settings_schema: dict[str, dict[str, Any]]
+    effective_from: date | None
+    effective_to: date | None
+    edits: list[Edit]
+    notes: list[str]
+
+
+class Check(BaseModel):
+    name: str
+    ok: bool
+    message: str | None
+
+
+class Decision(BaseModel):
+    at: str
+    reason: str | None
+    edited: bool
+    rule_set_version: int | None
+
+
+class ProposalDocument(BaseModel):
+    id: str
+    title: str
+    text: str
+
+
+class ProposalSummary(BaseModel):
+    id: str
+    payer: PayerRef
+    document_id: str
+    title: str
+    summary: str
+    result: str
+    status: str
+
+
+class Proposal(BaseModel):
+    id: str
+    payer: PayerRef
+    status: str
+    document: ProposalDocument
+    result: str
+    summary: str
+    message: str | None
+    unsupported_quotes: list[str]
+    ends: list[ProposedEnd]
+    adds: list[ProposedRule]
+    checks: list[Check]
+    affected: list[AffectedClaim] | None
+    can_approve: bool
+    revision: int
+    decision: Decision | None
+
+
+class NewProposal(BaseModel):
+    proposal_id: str
+
+
+class DecisionResult(BaseModel):
+    proposal: Proposal
+    rule_set_version: int
+    changed_claims: list[str]

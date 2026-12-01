@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import type { PayerDetail, Rule } from "../api/types";
-import { AiBadge, KindBadge, PendingBadge } from "../components/Badges";
+import type { PayerDetail, Rule, RuleSetVersion } from "../api/types";
+import { AiBadge, KindBadge, ProposalBadge } from "../components/Badges";
 import { Icon } from "../components/Icon";
 import { Empty, Loaded } from "../components/States";
 import { useApi } from "../lib/api";
 import { fmtDate, plural } from "../lib/format";
 import { useLoad } from "../lib/useLoad";
 import { AddBulletinDialog } from "./AddBulletinDialog";
+
+type Tab = "rules" | "documents" | "history";
 
 export function PayersPage() {
   const { api, version } = useApi();
@@ -18,7 +20,8 @@ export function PayersPage() {
   const pending = useLoad(() => api.listPendingProposals(), `pending${version}`);
 
   const payerId = params.get("payer") ?? payers.data?.[0]?.id ?? "";
-  const tab = params.get("tab") === "documents" ? "documents" : "rules";
+  const wanted = params.get("tab");
+  const tab: Tab = wanted === "documents" || wanted === "history" ? wanted : "rules";
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -43,7 +46,7 @@ export function PayersPage() {
               {list.map((p) => (
                 <div key={p.id} className="list-row">
                   <div className="grow">
-                    <span className="title">{p.payer.name}</span>
+                    <span className="title">{p.payer.name} · {p.title}</span>
                     <span className="muted">{p.summary}</span>
                   </div>
                   <Link className="btn" to={`/proposals/${p.id}`}>Review</Link>
@@ -67,7 +70,7 @@ export function PayersPage() {
         )}
       </Loaded>
 
-      {payerId && <PayerSection id={payerId} tab={tab} onTab={(t) => set("tab", t)} pendingDocs={(pending.data ?? []).map((x) => x.document_id)} />}
+      {payerId && <PayerSection id={payerId} tab={tab} onTab={(t) => set("tab", t)} />}
 
       {adding && (
         <AddBulletinDialog
@@ -81,11 +84,10 @@ export function PayersPage() {
   );
 }
 
-function PayerSection({ id, tab, onTab, pendingDocs }: {
+function PayerSection({ id, tab, onTab }: {
   id: string;
-  tab: "rules" | "documents";
-  onTab: (tab: "rules" | "documents") => void;
-  pendingDocs: string[];
+  tab: Tab;
+  onTab: (tab: Tab) => void;
 }) {
   const { api, version } = useApi();
   const payer = useLoad(() => api.getPayer(id), id + version);
@@ -104,8 +106,13 @@ function PayerSection({ id, tab, onTab, pendingDocs }: {
                 <button role="tab" className="tab" aria-selected={tab === "documents"} onClick={() => onTab("documents")}>
                   Documents <span className="count">{p.documents.length}</span>
                 </button>
+                <button role="tab" className="tab" aria-selected={tab === "history"} onClick={() => onTab("history")}>
+                  History <span className="count">{p.history.length}</span>
+                </button>
               </div>
-              {tab === "rules" ? <RulesTable rules={p.rules} /> : <DocumentsList payer={p} pendingDocs={pendingDocs} />}
+              {tab === "rules" && <RulesTable rules={p.rules} />}
+              {tab === "documents" && <DocumentsList payer={p} />}
+              {tab === "history" && <History versions={p.history} />}
             </section>
       )}
     </Loaded>
@@ -148,7 +155,32 @@ function RulesTable({ rules }: { rules: Rule[] }) {
   );
 }
 
-function DocumentsList({ payer, pendingDocs }: { payer: PayerDetail; pendingDocs: string[] }) {
+function History({ versions }: { versions: RuleSetVersion[] }) {
+  return (
+    <div className="list">
+      {versions.map((v) => (
+        <div key={v.version} className="list-row" style={{ alignItems: "flex-start" }}>
+          <span className="code">v{v.version}</span>
+          <div className="grow">
+            {v.ends.map((r) => <span key={r.id}><span className="muted">Ended {fmtDate(r.effective_to)}:</span> {r.text}</span>)}
+            {v.adds.length > 4
+              ? <span><span className="muted">Added:</span> {plural(v.adds.length, "rule")}</span>
+              : v.adds.map((r) => <span key={r.id}><span className="muted">Added, {effective(r)}:</span> {r.text}</span>)}
+          </div>
+          {v.approval ? (
+            <>
+              <AiBadge />
+              <span className="muted">Approved {fmtDate(v.approval.at.slice(0, 10))}{v.approval.edited && ", edited"}</span>
+              <Link to={`/proposals/${v.approval.proposal_id}`}>Proposal</Link>
+            </>
+          ) : <span className="muted">Written by hand</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DocumentsList({ payer }: { payer: PayerDetail }) {
   if (payer.documents.length === 0) return <div className="list"><Empty>No documents yet</Empty></div>;
   return (
     <div className="list">
@@ -159,7 +191,7 @@ function DocumentsList({ payer, pendingDocs }: { payer: PayerDetail; pendingDocs
             <span className="title">{d.title}</span>
             <span className="muted">{plural(d.rule_count, "rule")}</span>
           </div>
-          {pendingDocs.includes(d.id) && <PendingBadge />}
+          {d.proposal && <ProposalBadge {...d.proposal} />}
           <Link className="btn" to={`/documents/${d.id}`}>Open</Link>
         </div>
       ))}

@@ -10,30 +10,59 @@ import uvicorn
 from fastapi import APIRouter, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
+from claimcheck.api.demo import start_demo
+from claimcheck.authoring import ModelError, read_document
+from claimcheck.authoring.claude import ask_claude
+from claimcheck.authoring.reader import Model
 from claimcheck.domain import Authorization, Claim, Outcome, Payer, Visit
-from claimcheck.rules import load_payers
-from claimcheck.service import ClaimService, PayerService, ServiceError, shapes
-from claimcheck.storage import Repository, WorkStore
+from claimcheck.rules import PayerRules, RuleError, RuleFiles, load_payers
+from claimcheck.service import ClaimService, PayerService, ProposalService, ServiceError, model_error, shapes
+from claimcheck.storage import ProposalStore, Repository, WorkStore
 
 
-def create_app(conn: sqlite3.Connection, rules_dir: Path, documents_dir: Path) -> FastAPI:
-    repo = Repository(conn)
+def create_app(conn: sqlite3.Connection, committed: RuleFiles, work_dir: Path, model: Model = ask_claude) -> FastAPI:
+    """`work_dir`: where approved rules are written. `committed` is only read."""
+    repo, store = Repository(conn), ProposalStore(conn)
     outcomes = repo.all(Outcome)
-    rules = load_payers(rules_dir, documents_dir, {o.claim_id: o.remark for o in outcomes})
-    payers = PayerService(repo.all(Payer), rules)
+
+    def load(files: RuleFiles) -> dict[str, PayerRules]:
+        return load_payers(files.rules, files.documents, {o.claim_id: o.remark for o in outcomes})
+
+    files = rules_in_use(committed, work_dir, store.approved_count())
+    rules = load(files)
+    payers = PayerService(repo.all(Payer), rules, store)
     claims = ClaimService(
-        repo.all(Claim), outcomes, repo.all(Visit), repo.all(Authorization), rules, payers, WorkStore(conn)
+        repo.all(Claim),
+        outcomes,
+        repo.all(Visit),
+        repo.all(Authorization),
+        [r.active for r in rules.values()],
+        payers,
+        WorkStore(conn),
     )
+    proposals = ProposalService(claims, payers, store, files, work_dir, load)
     app = FastAPI(title="Claims check")
-    app.include_router(routes(claims, payers), prefix="/api")
+    app.include_router(routes(claims, payers, proposals, model), prefix="/api")
     _errors_as_in_contract(app)
     return app
 
 
-def routes(claims: ClaimService, payers: PayerService) -> APIRouter:
-    """All `async` and never waiting, so requests run one at a time and an edit cannot meet another halfway."""
+def rules_in_use(committed: RuleFiles, work_dir: Path, approved: int) -> RuleFiles:
+    """The committed rules, unless a proposal was approved or a demo started: see `rules/files.py`."""
+    folder = work_dir / str(approved)
+    if folder.exists():
+        return RuleFiles.in_folder(folder)
+    if approved:
+        raise RuleError(f"{folder} is missing: it holds the rules approved in this database")
+    return committed
+
+
+def routes(claims: ClaimService, payers: PayerService, proposals: ProposalService, model: Model) -> APIRouter:
+    """All `async` and never waiting, so requests run one at a time and an edit cannot meet another halfway.
+    Only `add_bulletin` waits, for the model, and holds nothing the others change meanwhile."""
     router = APIRouter()
 
     @router.get("/claims")
@@ -72,6 +101,35 @@ def routes(claims: ClaimService, payers: PayerService) -> APIRouter:
     async def document(document_id: str) -> shapes.PayerDocument:
         return payers.document(document_id)
 
+    @router.post("/bulletins", status_code=201)
+    async def add_bulletin(body: shapes.NewBulletin) -> shapes.NewProposal:
+        document, rule_set = proposals.start_reading(body)
+        try:
+            reading = await run_in_threadpool(read_document, document, rule_set, model)
+        except ModelError as e:
+            raise model_error(e) from e
+        finally:
+            proposals.stop_reading(document)
+        return proposals.save_reading(document, rule_set, reading)
+
+    @router.get("/proposals")
+    async def list_proposals(filters: Annotated[shapes.ProposalFilters, Query()]) -> list[shapes.ProposalSummary]:
+        return proposals.all(filters.status)
+
+    @router.get("/proposals/{proposal_id}")
+    async def proposal(proposal_id: str) -> shapes.Proposal:
+        return proposals.detail(proposal_id)
+
+    @router.put("/proposals/{proposal_id}")
+    async def edit_proposal(proposal_id: str, body: shapes.ProposalEdit) -> shapes.Proposal:
+        return proposals.edit(proposal_id, body)
+
+    @router.post("/proposals/{proposal_id}/decision")
+    async def decide(proposal_id: str, body: shapes.Decide) -> shapes.DecisionResult:
+        if isinstance(body, shapes.Approve):
+            return proposals.approve(proposal_id, body.revision)
+        return proposals.reject(proposal_id, body.reason)
+
     return router
 
 
@@ -99,9 +157,21 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--data", type=Path, default=Path("../data"), help="data pack folder")
     parser.add_argument("--rules", type=Path, default=Path("config/rules"), help="rules folder")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument(
+        "--demo",
+        nargs=2,
+        metavar=("PAYER", "VERSION"),
+        help="own database, with this payer on this rule set version and without its later bulletins",
+    )
+    parser.add_argument("--reset", action="store_true", help="with --demo: back to its start")
     args = parser.parse_args(argv)
+    committed = RuleFiles(args.rules, args.data / "payers")
+    if args.demo:
+        args.db = start_demo(args.demo[0], args.demo[1], args.reset, committed, args.data)
+    elif args.reset:
+        parser.error("--reset needs --demo")
     if not args.db.exists():
         sys.exit(f"{args.db} not found. Run `uv run ingest` first.")
     # The server may run routes on another thread than this one, but only one at a time.
     conn = sqlite3.connect(args.db, check_same_thread=False)
-    uvicorn.run(create_app(conn, args.rules, args.data / "payers"), port=args.port)
+    uvicorn.run(create_app(conn, committed, args.db.with_suffix(".rules"), ask_claude), port=args.port)

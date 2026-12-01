@@ -6,13 +6,13 @@ Stack: Python, Pydantic, SQLite, FastAPI, React.
 |---|---|---|
 | `domain` | Entities, no I/O | |
 | `ingestion` | Read, normalize, validate, dedupe | files → entities + import report |
-| `storage` | Save and look up entities | entities ↔ SQLite |
-| `rules` | Load and validate YAML, rules active on a date | YAML → `RuleSet` |
+| `storage` | Save and look up entities, billers' work, proposals | entities ↔ SQLite |
+| `rules` | Load and validate YAML, rules active on a date | YAML → `RuleSet`; `RuleFiles` writes the copy with an approved version |
 | `engine` | Context, rule types, checker, ledger | claims + `RuleSet` → `CheckResult` |
 | `fixes` | Suggest a correction | findings + context → `Suggestion` |
 | `authoring` | **The only AI part** | document → `RuleProposal` |
 | `evaluation` | Backtest, metrics | results → report, `predictions.csv` |
-| `service` | What the screens can do: list, edit, suggestions, submit, payers | entities + biller's work → JSON shapes |
+| `service` | What the screens can do: list, edit, suggestions, submit, payers, proposals | entities + biller's work → JSON shapes |
 | `api` | HTTP endpoints for the screens, routes only | |
 | `frontend` | Claims and Rules screens | |
 
@@ -83,6 +83,11 @@ classDiagram
 5. Out: a pending proposal with its checks and the raw answer. `apply` computes the new rule set; nothing is saved or activated.
 
 The model is a plain function, so tests pass a fake one. `evaluation/reader.py` compares readings with the handwritten rules.
+
+## From bulletin to rule
+1. `POST /bulletins`: the model reads in a thread, `ProposalStore` saves document, answer and proposal together.
+2. `ProposalService` shows it: the same checks again on every look, notes (`hints.py`), and `ClaimService.preview`, which checks all claims with the new rules and changes nothing.
+3. Approve: new folder with the new version → normal loader → preview → decision in SQLite (the switch) → memory. See `decisions.md` 53.
 
 ## Ingestion
 Adapter → normalizer → validator → dedupe → repository. Drop only rows identical after normalizing; same ID with different content sets aside every copy. Payer aliases come from `backend/config/payers.yaml`. Unreadable rows go to the import report (no screen).

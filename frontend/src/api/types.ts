@@ -157,6 +157,20 @@ export interface DocumentSummary {
   kind: "manual" | "bulletin";
   title: string;
   rule_count: number;
+  proposal: ProposalLink | null;
+}
+
+export interface ProposalLink {
+  id: string;
+  status: ProposalStatus;
+  result: ProposalResult;
+}
+
+export interface RuleSetVersion {
+  version: number;
+  adds: Rule[];
+  ends: Rule[];
+  approval: { proposal_id: string; at: string; edited: boolean } | null;
 }
 
 export interface PayerDetail {
@@ -165,6 +179,7 @@ export interface PayerDetail {
   rule_set_version: number;
   rules: Rule[];
   documents: DocumentSummary[];
+  history: RuleSetVersion[];
 }
 
 export interface PayerDocument {
@@ -174,7 +189,7 @@ export interface PayerDocument {
   title: string;
   text: string;
   rules: Rule[];
-  proposal_id: string | null;
+  proposal: ProposalLink | null;
 }
 
 export type ProposalResult = "rule_change" | "no_change" | "new_type_needed";
@@ -184,8 +199,10 @@ export interface ProposalSummary {
   id: string;
   payer: PayerRef;
   document_id: string;
+  title: string;
   summary: string;
   result: ProposalResult;
+  status: ProposalStatus;
 }
 
 export interface Check {
@@ -198,6 +215,47 @@ export interface AffectedClaim {
   claim_id: string;
   before: string[];
   after: string[];
+  fix_before: string[];
+  fix_after: string[];
+}
+
+// A value a person changed from what the AI wrote.
+export interface ProposalFieldEdit {
+  field: string;
+  original: string | null;
+  current: string | null;
+}
+
+export interface SettingSchema {
+  type?: string;
+  enum?: string[];
+  maximum?: number;
+  description?: string;
+}
+
+export interface ProposedEnd {
+  id: string;
+  denial_code: string | null;
+  text: string;
+  quote: string;
+  effective_to: string;
+  current_effective_to: string | null;
+  edits: ProposalFieldEdit[];
+  notes: string[];
+}
+
+export interface ProposedRule {
+  id: string;
+  denial_code: string;
+  text: string;
+  quote: string;
+  type: string;
+  settings: Record<string, unknown>;
+  settings_schema: Record<string, SettingSchema>;
+  effective_from: string | null;
+  effective_to: string | null;
+  edits: ProposalFieldEdit[];
+  notes: string[];
 }
 
 export interface Proposal {
@@ -207,23 +265,23 @@ export interface Proposal {
   document: { id: string; title: string; text: string };
   result: ProposalResult;
   summary: string;
-  // api.md: for new_type_needed, "message says why". It does not say where; we read it here.
-  message?: string | null;
-  ends: Rule[];
-  adds: Rule[];
-  yaml_diff: string;
+  message: string | null;
+  unsupported_quotes: string[];
+  ends: ProposedEnd[];
+  adds: ProposedRule[];
   checks: Check[];
-  affected: AffectedClaim[];
+  affected: AffectedClaim[] | null;
   can_approve: boolean;
+  revision: number;
+  decision: { at: string; reason: string | null; edited: boolean; rule_set_version: number | null } | null;
 }
 
-export interface RuleEdit {
-  id: string;
-  settings: Record<string, string | number>;
-  effective_from: string | null;
+export interface ProposalEdit {
+  adds?: { id: string; settings: Record<string, unknown>; effective_from: string | null; effective_to: string | null }[];
+  ends?: { id: string; effective_to: string }[];
 }
 
-export type Decision = { action: "approve" } | { action: "reject"; reason: string };
+export type Decision = { action: "approve"; revision: number } | { action: "reject"; reason: string };
 
 export interface DecisionResult {
   proposal: Proposal;

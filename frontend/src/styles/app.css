@@ -173,3 +173,13 @@ mark { background: var(--cream); color: var(--ink); border-bottom: 2px solid var
 .spinner { width: 18px; height: 18px; border: 2px solid var(--surface-strong); border-top-color: var(--ink); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+/* Proposal review: what the approver must look at */
+.proposal-quote { margin: 0; padding-left: 10px; border-left: 3px solid var(--cream); font-style: italic; overflow-wrap: anywhere; }
+.rule-card strong { font-weight: 600; color: var(--ink); }
+.rule-card > .btn { align-self: flex-start; }
+.note { display: flex; align-items: center; gap: 6px; color: var(--coral); font-size: 13px; }
+.edited { font-size: 13px; color: var(--info); }
+.card.warn { border-color: var(--coral); }
+.card.warn strong { font-weight: 500; color: var(--ink); }
+.check.note { color: var(--coral); font-size: inherit; }
