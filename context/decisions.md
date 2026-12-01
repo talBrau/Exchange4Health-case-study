@@ -54,3 +54,11 @@
 50. **One service layer, requests one at a time.** All routes are `async` without waiting, so no locks. Claims and results stay in memory; every change re-checks everything (about 0.1 s).
 51. **A submitted claim keeps what the biller saw**: its check result, the result without its edits, and the units left, as JSON in `submissions`. It is not checked again, also after a rule change, and the ledger takes the prediction shown, the same way as a past claim's outcome. The engine is unchanged.
 52. **An edit is checked first, then saved.** The new state replaces the old one as a whole, so a failed check changes neither memory nor database.
+53. **Approved rules live in a complete, gitignored copy beside the database** (`claims.rules/<n>`, n = approved proposals), never in `config/rules`, which is the answer key. A new folder is written and loaded by the normal loader first; saving the decision in SQLite is the one step that makes it the folder in use. So an approval is whole or did not happen, also after a crash. Once something is approved, later changes to the committed rules do not reach that database.
+54. **An outdated proposal is refused, not rebuilt** (`up_to_date`): the AI read other rules, so what it proposed may no longer be right. Reject it and upload again.
+55. **A decided proposal keeps what was shown**, as a submission does. Approving sends the `revision` that was on screen, so nobody approves an edit they did not see.
+56. **Notes for the approver, not checks** (`service/hints.py`): a quote of 4 words or fewer, and a number, modifier or date that is not in the quote. Correct rules can have them (Harbor's weekday sentence has no date), so they never block.
+57. **The model call is the only place a request waits.** It gets immutable values and runs in a thread; before and after it, state is read again. The same text cannot be read twice at once.
+58. **The same text is refused while it is a document or a proposal that was not rejected.** Rejecting is how one asks for a new reading.
+59. **`proposed_by_ai` is not written to YAML**: a rule is AI-proposed if its document was uploaded. Who changed what is in the proposal. Uploaded documents are always bulletins.
+60. **The demo is `--demo PAYER VERSION`**: own database, own copy of the rules without the later versions and the documents only they cite. `--reset` makes it again.

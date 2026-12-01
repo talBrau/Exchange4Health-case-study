@@ -27,5 +27,6 @@ The assessors were not asked; we assume and document. Evidence is from past clai
 | 21 | A document that mentions requirements kept elsewhere (Summit 9.5) states no rule itself | the contract is not in the pack; the answer key has no such rule |
 | 22 | A denial code new to a payer comes last in its priority order | **untested**: documents do not say and there are no past claims with it. The approver is told |
 | 23 | A submitted claim keeps the submission date it was imported with, and counts for later claims with the prediction shown when it was submitted | data README: there is no "today"; the payer's answer is not known |
+| 24 | A bulletin changes what an open claim needs, also one the biller already edited | a rule applies by date of service. Submitted claims keep what was shown |
 
 Results of the real engine on those 3,038 claims: `backtest.md`. The same 2,983 match as in the draft, and the Harbor D02 claim is now explained.

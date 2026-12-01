@@ -11,7 +11,7 @@ Python package `claimcheck`, one subpackage per component (see `../context/archi
 | `fixes` | Tries the corrections rule types propose and keeps those that only help |
 | `rules` | Loads and validates `config/rules/`, and generates `context/rule_types.md` |
 | `authoring` | The AI reader: payer document → checked, pending `RuleProposal`. The only AI part |
-| `service` | What the screens can do: claims, edits, suggestions, submit, payers, documents |
+| `service` | What the screens can do: claims, edits, suggestions, submit, payers, documents, bulletins and proposals |
 | `api` | FastAPI routes over `service`. Contract: `../context/api.md` |
 | `evaluation` | Backtest on past claims. Refuses held-out ones without a flag. Compares the AI reader with the handwritten rules |
 
@@ -37,11 +37,22 @@ Options: `--data`, `--payers`, `--db`.
 
 **Whole app:** `uv run ingest` and `uv run api` here, then in a second terminal `npm install` and `npm run dev` in `../frontend`, and open http://localhost:5173.
 
-Edits, dismissed suggestions and submissions are in `claims.db` too and survive a new `ingest`. To start over, delete `claims.db` and ingest again.
+Edits, dismissed suggestions, submissions and proposals are in `claims.db` too and survive a new `ingest`. Approved rules are in `claims.rules/` (a gitignored copy; `config/rules` is never written). To start over, delete both and ingest again.
+
+## Demo
+
+```bash
+uv run --env-file .env api --demo PY02 1
+```
+Harbor on version 1 (manual only), its bulletin not known yet; the other payers as usual. Add `../data/payers/PY02_harbor_bulletin_2026-08.md` under Payers, review, approve. Stop and start again to continue where it was. Back to the start:
+```bash
+uv run --env-file .env api --demo PY02 1 --reset
+```
+It uses `demo-PY02-v1.db` and `demo-PY02-v1.rules/` only. Without a key everything works except reading a bulletin.
 
 ## AI reader
 
-`evaluate-reader` is the only command that uses the network: 11 calls to Claude, with the key from the environment variable
+The network is used by adding a bulletin in the app (one call) and by `evaluate-reader`: 11 calls to Claude, with the key from the environment variable
 `ANTHROPIC_API_KEY`, e.g. from a `.env` file (gitignored): `uv run --env-file .env evaluate-reader`. Without it, it prints NOT RUN and no score. It prints how each reading differs from the handwritten
 rules, in rules and in claims, with the raw answer. Tests use a fake model and need no key.
 
