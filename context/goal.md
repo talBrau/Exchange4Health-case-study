@@ -14,20 +14,18 @@
 
 | Build | Only if time allows | Not building |
 |---|---|---|
-| Data ingestion | AI assistant for the billing team, read-only, grounded in findings and sources (`plan.md`; built) | Real submission to payers |
+| Data ingestion | AI assistant for the billing team, read-only (built) | Real submission to payers |
 | Rules engine, YAML per payer | Proposing rules from new denials | Fixing claims after a real denial |
 | Checker and suggested fixes | Agent that writes a new rule type and opens a PR | Claims decided by an LLM |
 | Backtest and `predictions.csv` | | Free-form rule language |
 | AI bulletin reader with approval | | Logins, multi-tenancy, deployment |
-| Claims page, Rules page | | Questions-to-SQL assistant |
-
-If time gets tight, cut the Rules page to the bulletin review. Keep the engine and the backtest.
+| Claims page, Payers page | | Questions-to-SQL assistant |
 
 ## Screens
 Prototype: `design/Home Care Claims Check.html`. What to keep and change: `design/NOTES.md`.
 
 - **Claims:** tabs Not submitted, Paid, Denied. Open a claim to see findings, evidence, source, suggested fix (accept or dismiss).
-- **Rules:** active rules per payer with their source. New bulletin → AI proposal beside the bulletin → person approves or rejects.
+- **Payers:** active rules per payer with their source and history. New bulletin → AI proposal beside the bulletin → a human approves or denies.
 
 ## Deliverables
 Code, README with assumptions, design sketch, `predictions.csv` (`claim_id,status,denial_code`), 10-minute demo. Details: `task/guidance.md`.

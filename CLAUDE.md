@@ -15,7 +15,7 @@ Take-home exercise, synthetic data only. Status and next step: `context/plan.md`
 | Ingestion, columns, messy values | `context/data.md` |
 | Rules, checker, suggested fixes, denial codes | `context/rules.md` |
 | The main flow (AI, code, person) and the rules, explained with real claims, for people | `context/explained.html` |
-| What to say in the presentation | `context/talking_points.md` |
+| What to say in the presentation (local only, gitignored) | `context/talking_points.md` |
 | Rule types and their settings (generated) | `context/rule_types.md` |
 | Backtest numbers and mismatches | `context/backtest.md` |
 | Assistant: questions, results, known problems | `context/assistant_eval.md` |
@@ -24,7 +24,6 @@ Take-home exercise, synthetic data only. Status and next step: `context/plan.md`
 | Anything the documents leave open | `context/assumptions.md` |
 | Build order, testing, status | `context/plan.md` |
 | Commands: run the app (demo or full), tests, backtest | `backend/README.md`, `frontend/README.md` |
-| Diagrams for people: ecosystem, billing flow, architecture, UML | `context/overview.html` |
 | API endpoints, what the screens receive | `context/api.md` |
 | Screens, frontend | `design/NOTES.md` (keep / change / add), then the prototype: view `design/Home Care Claims Check.html`, source `design/Main.dc.html` |
 | What the assessors asked for (verbatim, do not edit) | `context/task/brief.md`, `context/task/guidance.md` |
