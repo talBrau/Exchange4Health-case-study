@@ -36,7 +36,7 @@ Tests, the full app and other commands: [`backend/README.md`](backend/README.md)
 
 ## How it works
 
-![How it works: code checks every claim, AI proposes rules a human approves, the assistant explains](docs/how-it-works.svg)
+![How it works: Human, Code and AI lanes. AI proposes rules a human approves; code checks every claim; the assistant explains](docs/design-sketch-lanes.svg)
 
 ## Architecture
 
