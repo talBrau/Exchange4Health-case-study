@@ -9,6 +9,7 @@ import { DENIAL_CODES, fmtDate, fmtMoney } from "../lib/format";
 import { useLoad } from "../lib/useLoad";
 import { BulkSubmit, collect } from "./BulkSubmit";
 import { ClaimDrawer } from "./ClaimDrawer";
+import { FilterMenu } from "./FilterMenu";
 import { ValidatePanel } from "./ValidatePanel";
 
 export const PAGE_SIZE = 20;
@@ -53,7 +54,7 @@ export function ClaimsPage() {
   const openId = params.get("claim");
   const hidden = filters.state === "open" && !validated;
   const hasStatus = (filters.state === "open" && validated) || filters.state === "submitted";
-  const selectable = filters.state === "open" && validated;
+  const selectable = filters.state === "open";
 
   // Selection belongs to one set of filters: when they change, it is dropped.
   const filterKey = JSON.stringify({ ...filters, page: 1 });
@@ -103,14 +104,7 @@ export function ClaimsPage() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h1 className="page-title">Claims</h1>
-        <label className="field">
-          <span className="sr-only">Search claim ID</span>
-          <input className="input" type="search" placeholder="Claim ID" value={filters.q}
-            onChange={(e) => set({ q: e.target.value })} style={{ width: 200 }} />
-        </label>
-      </div>
+      <h1 className="page-title" style={{ marginBottom: 16 }}>Claims</h1>
 
       <div className="list-bar">
         <div className="tabs" role="tablist" aria-label="Claim state">
@@ -122,10 +116,31 @@ export function ClaimsPage() {
             </button>
           ))}
         </div>
+        <div className="filters">
+          {selectable && validated && (
+            <button className="btn btn-plain demo-reset" onClick={() => { clear(); setValidated(false); }}>Reset demo</button>
+          )}
+          <label className="field">
+            <span className="sr-only">Search claim ID</span>
+            <input className="input" type="search" placeholder="Claim ID" value={filters.q}
+              onChange={(e) => set({ q: e.target.value })} style={{ width: 130 }} />
+          </label>
+          <FilterMenu active={[filters.payer, filters.agency, filters.code].filter(Boolean).length}>
+            <Select label="Payer" value={filters.payer} onChange={(v) => set({ payer: v })}
+              options={[["", "All payers"], ...(payers.data ?? []).map((p): [string, string] => [p.id, p.name])]} />
+            <Select label="Agency" value={filters.agency} onChange={(v) => set({ agency: v })}
+              options={[["", "All agencies"], ...(agencies.data ?? []).map((a): [string, string] => [a, a])]} />
+            {!hidden && (
+              <Select label="Code" value={filters.code} onChange={(v) => set({ code: v })}
+                options={[["", "All codes"], ...DENIAL_CODES.map((c): [string, string] => [c, c])]} />
+            )}
+          </FilterMenu>
+          {hidden && <ValidatePanel />}
+        </div>
       </div>
 
-      <div className="sub-bar">
-        {hasStatus ? (
+      {hasStatus && (
+        <div className="sub-bar">
           <div className="seg-group" role="group" aria-label="Status">
             {STATUSES.map((s) => (
               <button key={s.value} className="seg" aria-pressed={filters.status === s.value} onClick={() => set({ status: s.value })}>
@@ -133,23 +148,9 @@ export function ClaimsPage() {
               </button>
             ))}
           </div>
-        ) : <span />}
-        <div className="filters">
-          {selectable && (
-            <button className="btn btn-plain demo-reset" onClick={() => { clear(); setValidated(false); }}>Reset demo</button>
-          )}
-          <Select label="Payer" value={filters.payer} onChange={(v) => set({ payer: v })}
-            options={[["", "All payers"], ...(payers.data ?? []).map((p): [string, string] => [p.id, p.name])]} />
-          <Select label="Agency" value={filters.agency} onChange={(v) => set({ agency: v })}
-            options={[["", "All agencies"], ...(agencies.data ?? []).map((a): [string, string] => [a, a])]} />
-          {!hidden && (
-            <Select label="Code" value={filters.code} onChange={(v) => set({ code: v })}
-              options={[["", "All codes"], ...DENIAL_CODES.map((c): [string, string] => [c, c])]} />
-          )}
         </div>
-      </div>
+      )}
 
-      {hidden && <ValidatePanel />}
       {selectable && <BulkSubmit filters={filters} selected={selected} onClear={clear} />}
       {selectError && <ErrorState error={selectError} onRetry={selectAll} />}
 

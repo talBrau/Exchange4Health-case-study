@@ -107,7 +107,7 @@ export function Assistant() {
   };
 
   const fab = (
-    <button ref={round} className="assistant-fab" aria-label="Ask a question" hidden={open} onClick={openAssistant}><Avatar /></button>
+    <button ref={round} className="assistant-fab" hidden={open} onClick={openAssistant}><Icon name="spark" /> Ask Assistant</button>
   );
   if (!open) return fab;
 

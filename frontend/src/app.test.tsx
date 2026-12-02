@@ -248,8 +248,7 @@ describe("add bulletin", () => {
     let fail: (e: Error) => void = () => {};
     const addBulletin = () => new Promise<never>((_, reject) => { fail = reject; });
     renderApp("/payers", { ...createSampleApi({ delay: 0 }), addBulletin });
-    await screen.findByRole("button", { name: /^Harbor Medicaid Plan/ });
-    await user.click(screen.getByRole("button", { name: "Add bulletin" }));
+    await user.click(await screen.findByRole("button", { name: "Add bulletin" }));
     await user.upload(screen.getByLabelText("File (.md or .txt)"), new File(["# Notice"], "notice.md"));
     await waitFor(() => expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("# Notice"));
     await user.click(screen.getByRole("button", { name: "Read bulletin" }));
@@ -273,7 +272,7 @@ describe("add bulletin", () => {
       }),
     });
     await screen.findByText("Approved Dec 1, 2026");
-    expect(screen.getByText("Written by hand")).toBeTruthy();
+    expect(screen.getByText(/^From /)).toBeTruthy();
   });
 });
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { PayerDetail, Rule, RuleSetVersion } from "../api/types";
 import { AiBadge, KindBadge, ProposalBadge } from "../components/Badges";
@@ -8,6 +8,7 @@ import { useApi } from "../lib/api";
 import { fmtDate, plural } from "../lib/format";
 import { useLoad } from "../lib/useLoad";
 import { AddBulletinDialog } from "./AddBulletinDialog";
+import { PayerMenu } from "./PayerMenu";
 
 type Tab = "rules" | "documents" | "history";
 
@@ -31,46 +32,37 @@ export function PayersPage() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h1 className="page-title">Payers</h1>
-        <button className="btn" onClick={() => setAdding(true)}><Icon name="plus" /> Add bulletin</button>
-      </div>
+      <h1 className="sr-only">Payers</h1>
 
-      <section style={{ marginBottom: 40 }}>
-        <h2 className="section-label">Pending approval</h2>
-        <Loaded state={pending}>
-          {(list) => list.length === 0 ? (
-            <div className="list"><Empty>Nothing pending</Empty></div>
-          ) : (
-            <div className="list">
-              {list.map((p) => (
-                <div key={p.id} className="list-row">
-                  <div className="grow">
-                    <span className="title">{p.payer.name} · {p.title}</span>
-                    <span className="muted">{p.summary}</span>
+      {/* Nothing pending: no section. An error still shows. */}
+      {(pending.error || !!pending.data?.length) && (
+        <section style={{ marginBottom: 40 }}>
+          <h2 className="section-label">Pending approval</h2>
+          <Loaded state={pending}>
+            {(list) => (
+              <div className="list">
+                {list.map((p) => (
+                  <div key={p.id} className="list-row">
+                    <div className="grow">
+                      <span className="title">{p.payer.name} · {p.title}</span>
+                      <span className="muted">{p.summary}</span>
+                    </div>
+                    <Link className="btn" to={`/proposals/${p.id}`}>Review</Link>
                   </div>
-                  <Link className="btn" to={`/proposals/${p.id}`}>Review</Link>
-                </div>
-              ))}
-            </div>
-          )}
-        </Loaded>
-      </section>
+                ))}
+              </div>
+            )}
+          </Loaded>
+        </section>
+      )}
 
       <Loaded state={payers}>
-        {(list) => (
-          <div className="seg-group" role="group" aria-label="Payer" style={{ marginBottom: 24 }}>
-            {list.map((p) => (
-              <button key={p.id} className="seg" aria-pressed={p.id === payerId} onClick={() => set("payer", p.id)}>
-                {p.name}
-                {p.pending_count > 0 && <span className="count" aria-label={`${p.pending_count} pending`}>{p.pending_count}</span>}
-              </button>
-            ))}
-          </div>
+        {(list) => payerId && (
+          <PayerSection id={payerId} tab={tab} onTab={(t) => set("tab", t)}
+            menu={<PayerMenu payers={list} selected={payerId} onSelect={(id) => set("payer", id)} />}
+            add={<button className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" /> Add bulletin</button>} />
         )}
       </Loaded>
-
-      {payerId && <PayerSection id={payerId} tab={tab} onTab={(t) => set("tab", t)} />}
 
       {adding && (
         <AddBulletinDialog
@@ -84,37 +76,43 @@ export function PayersPage() {
   );
 }
 
-function PayerSection({ id, tab, onTab }: {
+function PayerSection({ id, tab, onTab, menu, add }: {
   id: string;
   tab: Tab;
   onTab: (tab: Tab) => void;
+  menu: ReactNode;
+  add: ReactNode;
 }) {
   const { api, version } = useApi();
   const payer = useLoad(() => api.getPayer(id), id + version);
   return (
     <Loaded state={payer}>
-      {(p) => (
+      {(p) => {
+        const button = (value: Tab, label: string, count: number) => (
+          <button role="tab" className="tab" aria-selected={tab === value} onClick={() => onTab(value)}>
+            {label} <span className="count">{count}</span>
+          </button>
+        );
+        return (
             <section>
-              <div className="row-actions" style={{ marginBottom: 12, gap: 12 }}>
-                <h2 style={{ fontSize: 20, fontWeight: 400, color: "var(--ink)" }}>{p.name}</h2>
-                <span className="muted">Rule set v{p.rule_set_version}</span>
+              <div className="payer-head">
+                {menu}
               </div>
-              <div className="tabs" role="tablist" aria-label="Payer details" style={{ borderBottom: "1px solid var(--hairline)", marginBottom: 16 }}>
-                <button role="tab" className="tab" aria-selected={tab === "rules"} onClick={() => onTab("rules")}>
-                  Rules <span className="count">{p.rules.length}</span>
-                </button>
-                <button role="tab" className="tab" aria-selected={tab === "documents"} onClick={() => onTab("documents")}>
-                  Documents <span className="count">{p.documents.length}</span>
-                </button>
-                <button role="tab" className="tab" aria-selected={tab === "history"} onClick={() => onTab("history")}>
-                  History <span className="count">{p.history.length}</span>
-                </button>
+              <div className="list-bar">
+                <div className="tabs" role="tablist" aria-label="Payer details">
+                  {button("rules", "Rules", p.rules.length)}
+                  {button("documents", "Documents", p.documents.length)}
+                  {button("history", "History", p.history.length)}
+                </div>
+                <div className="filters">{add}</div>
               </div>
               {tab === "rules" && <RulesTable rules={p.rules} />}
               {tab === "documents" && <DocumentsList payer={p} />}
               {tab === "history" && <History versions={p.history} />}
+              {tab !== "history" && <p className="rule-version" title="Rule set version">v{p.rule_set_version}</p>}
             </section>
-      )}
+        );
+      }}
     </Loaded>
   );
 }
@@ -155,17 +153,31 @@ function RulesTable({ rules }: { rules: Rule[] }) {
   );
 }
 
+// Where a version without an AI proposal came from: the sources of the rules it added.
+function origin(v: RuleSetVersion): string {
+  const labels = [...new Set(v.adds.map((r) => (r.source.kind === "document" ? `From ${r.source.label}` : r.source.label)))];
+  return labels.length ? labels.join(", ") : "Set up manually";
+}
+
+// One line per version: how many rules changed. A click shows which.
 function History({ versions }: { versions: RuleSetVersion[] }) {
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <div className="list">
       {versions.map((v) => (
         <div key={v.version} className="list-row" style={{ alignItems: "flex-start" }}>
           <span className="code">v{v.version}</span>
           <div className="grow">
-            {v.ends.map((r) => <span key={r.id}><span className="muted">Ended {fmtDate(r.effective_to)}:</span> {r.text}</span>)}
-            {v.adds.length > 4
-              ? <span><span className="muted">Added:</span> {plural(v.adds.length, "rule")}</span>
-              : v.adds.map((r) => <span key={r.id}><span className="muted">Added, {effective(r)}:</span> {r.text}</span>)}
+            <button className="history-toggle" aria-expanded={open === v.version} onClick={() => setOpen(open === v.version ? null : v.version)}>
+              {[v.adds.length && `Added ${plural(v.adds.length, "rule")}`, v.ends.length && `Ended ${plural(v.ends.length, "rule")}`].filter(Boolean).join(", ") || "No rule changes"}
+              <Icon name={open === v.version ? "down" : "right"} small />
+            </button>
+            {open === v.version && (
+              <>
+                {v.ends.map((r) => <span key={r.id}><span className="muted">Ended {fmtDate(r.effective_to)}:</span> {r.text}</span>)}
+                {v.adds.map((r) => <span key={r.id}><span className="muted">Added, {effective(r)}:</span> {r.text}</span>)}
+              </>
+            )}
           </div>
           {v.approval ? (
             <>
@@ -173,7 +185,7 @@ function History({ versions }: { versions: RuleSetVersion[] }) {
               <span className="muted">Approved {fmtDate(v.approval.at.slice(0, 10))}</span>
               <Link to={`/proposals/${v.approval.proposal_id}`}>Proposal</Link>
             </>
-          ) : <span className="muted">Written by hand</span>}
+          ) : <span className="muted">{origin(v)}</span>}
         </div>
       ))}
     </div>

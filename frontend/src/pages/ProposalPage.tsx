@@ -69,11 +69,21 @@ function Review({ proposal: p, onChange, onReload }: { proposal: Proposal; onCha
               </button>
             )}
           </div>
-        ) : <ProposalBadge status={p.status} result={p.result} />}
+        ) : (
+          <div className="row-actions">
+            {p.status === "approved" && p.decision && (
+              <span className="muted" role="status">
+                v{p.decision.rule_set_version} · {fmtDate(p.decision.at.slice(0, 10))}
+                {changed.length > 0 && <> · {plural(changed.length, "claim")} changed</>}
+              </span>
+            )}
+            <ProposalBadge status={p.status} result={p.result} />
+          </div>
+        )}
       </header>
 
       {error && <ErrorState error={error} onRetry={() => { setError(null); onReload(); }} />}
-      {p.decision && <DecisionBanner proposal={p} changed={changed} />}
+      {p.decision && p.status !== "approved" && <DecisionBanner proposal={p} changed={changed} />}
       {isChange && <Checks checks={p.checks} />}
 
       {isChange && <Policy proposal={p} />}
@@ -162,8 +172,8 @@ const Outcome = ({ codes, fixes }: { codes: string[]; fixes: string[] }) => (
 );
 
 function DecisionBanner({ proposal: p, changed }: { proposal: Proposal; changed: string[] }) {
-  const { at, rule_set_version } = p.decision!;
-  const what = p.status === "approved" ? `Approved. Rule set v${rule_set_version}` : p.result === "rule_change" ? "Denied. Nothing changed" : "Closed";
+  const { at } = p.decision!;
+  const what = p.result === "rule_change" ? "Denied. Nothing changed" : "Closed";
   return (
     <div className="banner" role="status">
       <Icon name="check" />

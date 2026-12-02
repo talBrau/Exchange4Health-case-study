@@ -27,7 +27,8 @@ export function VisitBadge({ status }: { status: string }) {
   return <Badge icon="alert">{status.replaceAll("_", " ")}</Badge>;
 }
 
-export const AiBadge = () => <Badge tone="info" icon="spark">Proposed by AI</Badge>;
+// Quiet on purpose: a note on the rule, not a status.
+export const AiBadge = () => <span className="ai-mark" title="Proposed by AI"><Icon name="spark" small /> AI<span className="sr-only">: proposed by AI</span></span>;
 
 export const KindBadge = ({ kind }: { kind: string }) => <Badge tone="neutral">{kind === "manual" ? "Manual" : "Bulletin"}</Badge>;
 

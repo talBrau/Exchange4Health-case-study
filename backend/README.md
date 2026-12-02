@@ -27,6 +27,8 @@ uv sync
 uv run ingest          # reads ../data into claims.db (gitignored) and prints the import report
 uv run api             # http://localhost:8000/api, needs claims.db
 uv run backtest        # scores past claims submitted before 2026-10-13
+uv run predict         # writes ../predictions.csv: claim_id,status,denial_code for the 546 claims to check
+# uv run backtest --score-held-out   # claims from 2026-10-13: already run once (2026-12-02), see ../context/backtest.md. Do not tune after it
 uv run rule-types      # regenerates ../context/rule_types.md
 uv run evaluate-reader # reads the payer documents with the real model (needs ANTHROPIC_API_KEY)
 uv run evaluate-assistant --out answers.json # 29 questions to the real model, about $0.30 (needs the key)

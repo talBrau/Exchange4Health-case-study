@@ -75,7 +75,7 @@ export const rules: Rule[] = [
     source: doc(SM, "Summit handbook 9.4", "Duplicate submissions are denied.") }),
   rule({ id: "PY03-D10-1", type: "units_multiple_of", denial_code: "D10", text: "Whole hours: units a multiple of 4",
     settings: { multiple: 4 }, effective_from: "2026-07-01",
-    source: { kind: "history", label: "From denial remarks", claim_count: 41,
+    source: { kind: "history", label: "Learned from past denials", claim_count: 41,
       remark: "Contract amendment 3: services must be billed in whole hours" } }),
 ];
 

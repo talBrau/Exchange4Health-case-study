@@ -1,6 +1,6 @@
 # Plan
 
-**Status:** steps 1 to 4 done (`backend/`, see `backend/README.md`). Backtest on the older claims: `backtest.md`. Held-out claims not scored yet. Step 6, the AI reader, is done. Real runs of `uv run evaluate-reader`, one each, never tuned:
+**Status:** steps 1 to 4 done (`backend/`, see `backend/README.md`). Backtest on the older claims: `backtest.md`. Held-out claims scored once on 2026-12-02: 785 of 792 right (99.1%), see `backtest.md`. Step 6, the AI reader, is done. Real runs of `uv run evaluate-reader`, one each, never tuned:
 
 | Date | Model | Same as the answer key | Different |
 |---|---|---|---|
@@ -10,7 +10,7 @@
 
 No rule and no claim finding differed in any run. The instructions were the same; between the last two runs only upper bounds were added to three settings. Sonnet's answer on Summit 9.5 therefore varies, and one good run does not mean it always passes. The real documents were known when the prompt was written.
 
-Step 5 is run once, when the user decides. Next: step 5, then step 8.
+Step 5 is done: held-out scored once, `predictions.csv` written by `uv run predict` (546 rows: 169 denied, 377 paid). Next: step 8.
 
 Step 7 is done: claims, payers, documents, bulletins and proposals (`api.md`), all on real data. Tested with a fake model, also in the browser: start at version 1, upload, approve or deny, restart, reset. Also run by the user with the real model. Start it with `uv run --env-file .env api --demo` (`backend/README.md`).
 
@@ -50,3 +50,16 @@ Tested on the PR 6 code: a second bulletin that starts on the same day or earlie
 1. Issue date: entered at upload, with a warning when the bulletin is older than the one it would replace.
 2. Corrections: a bulletin can cancel a rule entirely, also one with the same start date. Changes what ending a rule means.
 3. Upload time and who approved. The second needs a login. Approval time is already saved.
+
+## Future work: correcting what the AI proposes
+The demo has only Approve and Deny. Assumed: a wrong proposal is denied, and the bulletin is added again or a developer writes the rule.
+1. Tell the AI in a chat what is wrong; it proposes again.
+2. A form to add a rule by hand, for the existing rule types. The settings schema per type, the checks and the approval exist; missing are the form, a source without a document, and ending the rule it replaces.
+3. Undo the last approval (old versions are kept).
+A new rule type always needs a developer.
+
+## Future work: learning from payer outcomes
+- When outcomes come back, compare with our predictions and group the misses (same payer, code, remark, about 5 or more).
+- AI drafts a rule or a changed setting from the remarks, or proposes ending a rule the payer keeps paying anyway. Source: "Learned from past denials" with the claims.
+- Code shows the effect (misses fixed, open claims changed); a person approves on the review page. Nothing goes live alone.
+- Track false alarms and missed denials per payer over time; a drop suggests an unannounced change.

@@ -23,6 +23,7 @@ Take-home exercise, synthetic data only. Status and next step: `context/plan.md`
 | Why something is the way it is | `context/decisions.md` |
 | Anything the documents leave open | `context/assumptions.md` |
 | Build order, testing, status | `context/plan.md` |
+| Commands: run the app (demo or full), tests, backtest | `backend/README.md`, `frontend/README.md` |
 | Diagrams for people: ecosystem, billing flow, architecture, UML | `context/overview.html` |
 | API endpoints, what the screens receive | `context/api.md` |
 | Screens, frontend | `design/NOTES.md` (keep / change / add), then the prototype: view `design/Home Care Claims Check.html`, source `design/Main.dc.html` |

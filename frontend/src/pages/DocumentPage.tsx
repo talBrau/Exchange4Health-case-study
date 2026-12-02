@@ -29,27 +29,30 @@ export function DocumentPage() {
           return (
             <>
               <Link className="back" to={`/payers?payer=${d.payer_id}&tab=documents`}><Icon name="left" small /> Payers</Link>
-              <div className="page-head" style={{ justifyContent: "flex-start" }}>
+              <div className="page-head doc-head">
                 <KindBadge kind={d.kind} />
                 <h1 className="page-title">{d.title}</h1>
+                {d.proposal && (
+                  <div className="doc-proposal">
+                    <ProposalBadge {...d.proposal} />
+                    <Link className="btn" to={`/proposals/${d.proposal.id}`}>{d.proposal.status === "pending" ? "Review" : "Proposal"}</Link>
+                  </div>
+                )}
               </div>
               <div className="split">
                 <DocumentText text={d.text} quotes={quote} />
                 <aside className="aside" aria-label="Rules from this document">
-                  {d.proposal && (
-                    <div className="card row-actions" style={{ justifyContent: "space-between" }}>
-                      <ProposalBadge {...d.proposal} />
-                      <Link className="btn" to={`/proposals/${d.proposal.id}`}>{d.proposal.status === "pending" ? "Review" : "Proposal"}</Link>
-                    </div>
-                  )}
-                  <h2 className="section-label" style={{ margin: 0 }}>Rules</h2>
+                  <h2 className="sr-only">Rules</h2>
                   {d.rules.length === 0 && <p className="muted">None</p>}
                   {d.rules.map((r) => (
                     <button key={r.id} className="rule-btn" aria-pressed={r.id === ruleId}
                       onClick={() => setParams(r.id === ruleId ? {} : { rule: r.id }, { replace: true })}>
-                      <span className="row-actions"><span className="code">{r.denial_code}</span>{(r.effective_from || r.effective_to) && <span className="muted">{effective(r)}</span>}</span>
+                      <span className="rule-top">
+                        <span className="code">{r.denial_code}</span>
+                        {(r.effective_from || r.effective_to) && <span className="muted">{effective(r)}</span>}
+                        {r.proposed_by_ai && <AiBadge />}
+                      </span>
                       <span>{r.text}</span>
-                      {r.proposed_by_ai && <AiBadge />}
                     </button>
                   ))}
                 </aside>
