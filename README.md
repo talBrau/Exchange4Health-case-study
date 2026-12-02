@@ -1,12 +1,47 @@
 # Exchange4Health claims check
 
-Checks home care claims **before** they are submitted. For each claim it predicts paid or denied and the denial code, shows why with the evidence and the payer's own words, and suggests a fix when the records prove one. When a payer sends a bulletin, AI turns it into proposed rules that a person approves. An AI assistant answers the biller's questions.
+Predicts which home care claims will be denied before they are submitted, shows why, and suggests the fix. AI turns payer bulletins into rules a human approves.
 
-**AI reads text. Code decides claims. People approve.**
+**AI reads text. Code decides claims. People approve.** Synthetic data only.
 
-Synthetic data only (the data pack in `data/`).
+## Quickstart
 
-## Results
+**Requirements**
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) (Python package manager). It installs Python 3.13 for you.
+- [Node.js](https://nodejs.org/) 20.19 or newer, with npm.
+- Optional: a Claude API key, for reading a bulletin and the assistant. Everything else works without it.
+
+**Run** (from the repository folder, two terminals)
+
+Terminal 1, the backend:
+```bash
+cd backend
+cp .env.example .env   # then add your key, or leave it empty
+uv sync
+uv run --env-file .env api --demo
+```
+Terminal 2, the frontend:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open http://localhost:5173.
+
+The demo starts Northwind and Harbor **before** their bulletins. Under Payers, choose **Add bulletin** and pick `data/payers/PY02_harbor_bulletin_2026-08.md`, then approve. `--demo --reset` starts over.
+
+Without `--demo` (both bulletins already in): run `uv run ingest` once, then `uv run --env-file .env api`.
+
+Other commands:
+```bash
+cd backend
+uv run pytest        # tests
+uv run backtest      # score the older past claims
+uv run predict       # write predictions.csv
+```
+More in [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
+
+## Evaluation
 
 | | Held-out: 792 past claims, scored once | Older: 3,038 past claims |
 |---|---|---|
@@ -21,47 +56,27 @@ The older claims were used to build the rules; the held-out ones (submitted from
 
 ## How it works
 
-| Job | How often | Who |
-|---|---|---|
-| Check every claim | many times a day | **Code** runs the payer's rules: paid or denied, why, evidence, fix. The **biller** accepts the fix and submits. |
-| A payer changes a rule | a few times a year | **AI** reads the bulletin and proposes rules. **Code** checks them and shows which open claims change. A **person** approves or denies. |
-| The biller has a question | any time | The **AI assistant** answers with read-only lookups. It cannot change anything. |
+| Job | Who |
+|---|---|
+| Check every claim | **Code** runs the payer's rules: paid or denied, why, evidence, fix. The **biller** accepts the fix and submits. |
+| A payer changes a rule | **AI** reads the bulletin and proposes rules. **Code** checks them and shows which open claims change. A **human** approves or denies. |
+| The biller has a question | The **AI assistant** answers with read-only lookups. It cannot change anything. |
 
 No AI call decides a claim. The ten checks (one per denial code) are code; what differs by payer is settings in a YAML file per payer, versioned with an approval trail.
 
+## Architecture
+
+### Code
+
+Records and rules take separate paths and meet in the engine. AI touches only documents; a human stands between it and the rules.
+
 ![Code architecture: records and rules take separate paths and meet in the engine](docs/architecture.svg)
 
-The assistant: the biller asks, Claude answers using six read-only lookups (search claims, one claim, authorizations, rules, a document, bulletin proposals). Code does the counting.
+### AI assistant
+
+The biller asks, Claude answers using six read-only lookups (search claims, one claim, authorizations, rules, a document, bulletin proposals). Code does the counting.
 
 ![The AI assistant and its read-only lookups](docs/assistant.svg)
-
-## Run it
-
-Needs [uv](https://docs.astral.sh/uv/) and Node. For the AI parts (reading a bulletin, the assistant), put a Claude API key in `backend/.env` as `ANTHROPIC_API_KEY=...`. Everything else works without it.
-
-Terminal 1, in `backend/`:
-```bash
-uv sync
-uv run --env-file .env api --demo
-```
-Terminal 2, in `frontend/`:
-```bash
-npm install
-npm run dev
-```
-Open http://localhost:5173.
-
-The demo starts Northwind and Harbor **before** their bulletins. Under Payers, choose **Add bulletin** and pick `data/payers/PY02_harbor_bulletin_2026-08.md`, then approve. `--demo --reset` starts over.
-
-Without `--demo` (both bulletins already in): run `uv run ingest` once, then `uv run --env-file .env api`.
-
-Other commands (from `backend/`):
-```bash
-uv run pytest        # tests
-uv run backtest      # score the older past claims
-uv run predict       # write predictions.csv
-```
-More in [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
 
 ## Assumptions
 
