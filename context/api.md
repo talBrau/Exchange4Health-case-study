@@ -179,6 +179,10 @@ To highlight a source, find `source.quote` in `text` (exact match).
 - `up_to_date` failed: another proposal for the payer was approved since. Deny it and upload the document again.
 - Reject (“Deny” on the screen) changes no rule. The same text can then be uploaded again. It also closes a `no_change` or `new_type_needed`.
 
+## Demo
+
+`POST /demo/reset` → 204: `demo.db` and `demo.rules/` back to the start of `--demo --reset`, served at once. Only with `--demo`; otherwise 404 `not_found`.
+
 ## Assistant
 
 `POST /assistant` with

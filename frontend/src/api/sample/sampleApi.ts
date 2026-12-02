@@ -166,7 +166,7 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
 
   // --- the API ---------------------------------------------------------------
 
-  return {
+  const api: Api = {
     listClaims: (f) => respond(() => {
       const matches = claims.filter((c) =>
         (!f.payer || c.payer_id === f.payer) &&
@@ -310,5 +310,9 @@ export function createSampleApi({ delay = 200 }: { delay?: number } = {}): Api {
       p.can_approve = false;
       return { proposal: p, rule_set_version: ruleSetVersion[p.payer.id]!, changed_claims: (p.affected ?? []).map((a) => a.claim_id) };
     }),
+
+    // Fresh sample data in place, so every screen holding this object sees it.
+    resetDemo: () => respond(() => { Object.assign(api, createSampleApi({ delay })); }),
   };
+  return api;
 }

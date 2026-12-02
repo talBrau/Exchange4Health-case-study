@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { ApiError } from "../api/client";
 import type { ClaimFilters, ClaimState, ClaimStatus } from "../api/types";
 import { ClaimBadge } from "../components/Badges";
 import { Empty, ErrorState, Loading } from "../components/States";
@@ -47,7 +48,7 @@ function readFilters(params: URLSearchParams, validated: boolean): ClaimFilters 
 }
 
 export function ClaimsPage() {
-  const { api, version } = useApi();
+  const { api, version, refresh } = useApi();
   const [params, setParams] = useSearchParams();
   const validated = useValidated();
   const filters = readFilters(params, validated);
@@ -84,6 +85,24 @@ export function ClaimsPage() {
     }
   }
 
+  // Demo: the server goes back to its start (only with --demo; otherwise 404 and only this tab resets).
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<Error | null>(null);
+  async function resetDemo() {
+    setResetting(true);
+    setResetError(null);
+    try {
+      await api.resetDemo().catch((e) => { if (!(e instanceof ApiError && e.status === 404)) throw e; });
+      clear();
+      setValidated(false);
+      refresh();
+    } catch (e) {
+      setResetError(e as Error);
+    } finally {
+      setResetting(false);
+    }
+  }
+
   const list = useLoad(() => api.listClaims(filters), JSON.stringify(filters) + version);
   const payers = useLoad(() => api.listPayers(), "payers");
   const agencies = useLoad(() => api.listAgencies(), "agencies");
@@ -117,8 +136,8 @@ export function ClaimsPage() {
           ))}
         </div>
         <div className="filters">
-          {selectable && validated && (
-            <button className="btn btn-plain demo-reset" onClick={() => { clear(); setValidated(false); }}>Reset demo</button>
+          {selectable && (
+            <button className="btn btn-plain demo-reset" disabled={resetting} onClick={resetDemo}>Reset demo</button>
           )}
           <label className="field">
             <span className="sr-only">Search claim ID</span>
@@ -135,7 +154,7 @@ export function ClaimsPage() {
                 options={[["", "All codes"], ...DENIAL_CODES.map((c): [string, string] => [c, c])]} />
             )}
           </FilterMenu>
-          {hidden && <ValidatePanel />}
+          {hidden && <ValidatePanel key={version} />}
         </div>
       </div>
 
@@ -153,6 +172,7 @@ export function ClaimsPage() {
 
       {selectable && <BulkSubmit filters={filters} selected={selected} onClear={clear} />}
       {selectError && <ErrorState error={selectError} onRetry={selectAll} />}
+      {resetError && <ErrorState error={resetError} onRetry={resetDemo} />}
 
       {list.error ? (
         <ErrorState error={list.error} onRetry={list.reload} />

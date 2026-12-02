@@ -75,6 +75,32 @@ describe("validate", () => {
 
     await user.click(screen.getByRole("button", { name: "Reset demo" }));
     await screen.findByRole("button", { name: `Predict ${open} claims` });
+    expect(writes()).toEqual(["resetDemo"]);
+  });
+
+  it("Reset demo puts the server back to its start, also before Predict", async () => {
+    const user = userEvent.setup();
+    const api = createSampleApi({ delay: 0 });
+    const open = await total(api);
+    await api.submitClaim("C020441", true);
+    renderApp("/claims", api);
+
+    await screen.findByRole("button", { name: `Predict ${open - 1} claims` });
+    await user.click(screen.getByRole("button", { name: "Reset demo" }));
+    await screen.findByRole("button", { name: `Predict ${open} claims` });
+    expect(await total(api)).toBe(open);
+  });
+
+  it("shows an error when the reset fails, and keeps the results", async () => {
+    const user = userEvent.setup();
+    const api = createSampleApi({ delay: 0 });
+    api.resetDemo = () => Promise.reject(new Error("Could not reach the server (500)"));
+    setValidated(true);
+    renderApp("/claims", api);
+
+    await user.click(await screen.findByRole("button", { name: "Reset demo" }));
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("Could not reach the server"));
+    expect(screen.queryByRole("button", { name: /^Predict \d+ claims$/ })).toBeNull();
   });
 
   it("stays unvalidated when a request fails", async () => {

@@ -634,6 +634,36 @@ def test_demo_start_restart_and_reset(tmp_path: Path, monkeypatch: pytest.Monkey
             run(*args)
 
 
+def test_the_reset_button_goes_back_to_the_demo_start_without_a_restart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, correct: str
+) -> None:
+    shutil.copytree(BACKEND / "config", tmp_path / "app" / "config")
+    monkeypatch.chdir(tmp_path / "app")
+    served: list[Any] = []
+    monkeypatch.setattr("uvicorn.run", lambda app, **_: served.append(app))
+    monkeypatch.setattr(app_module, "ask_claude", lambda _: correct)
+    app_module.main(["--data", str(DATA), "--demo"])
+    client = TestClient(served[-1], base_url="http://test/api/")
+    start = everything(client)
+    decide(client, upload(client))
+    upload(client, text=BULLETIN + "\nOnce more.")
+    change(client, "C020537", modifier="U2")
+    assert client.post("claims/C019627/submit", json={"confirm_with_findings": True}).status_code == 200
+    assert get(client, "payers/PY02")["rule_set_version"] == 2
+
+    assert client.post("demo/reset").status_code == 204
+    assert get(client, "payers/PY02")["rule_set_version"] == 1
+    assert get(client, "claims", state="submitted")["total"] == 0
+    assert get(client, "proposals", status="pending") == []
+    assert everything(client) == start
+    assert sorted(p.name for p in Path().iterdir()) == ["config", "demo.db", "demo.rules"]
+
+
+def test_without_demo_there_is_no_reset(client: TestClient) -> None:
+    refused(client.post("demo/reset"), 404, "not_found")
+    assert get(client, "payers/PY02")["rule_set_version"] == 1
+
+
 def test_the_reading_is_about_the_rules_the_model_was_given(db: Path, correct: str) -> None:
     """Another proposal is approved while the model reads."""
     clients: list[TestClient] = []

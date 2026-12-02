@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
+from starlette.types import Receive, Scope, Send
 
 from claimcheck.api.assistant import assistant_routes
 from claimcheck.api.demo import start_demo
@@ -49,6 +50,31 @@ def create_app(conn: sqlite3.Connection, committed: RuleFiles, work_dir: Path, m
     app.include_router(routes(claims, payers, proposals, model), prefix="/api")
     app.include_router(assistant_routes(claims, payers, proposals), prefix="/api")
     _errors_as_in_contract(app)
+    return app
+
+
+def demo_app(reset: bool, committed: RuleFiles, data: Path, model: Model) -> FastAPI:
+    """`create_app` on the demo's database, plus `POST /api/demo/reset`: back to the demo's start, no restart."""
+    current: list[tuple[sqlite3.Connection, FastAPI]] = []
+
+    def begin(reset: bool) -> None:
+        for conn, _ in current:
+            conn.close()
+        db = start_demo(reset, committed, data)
+        conn = sqlite3.connect(db, check_same_thread=False)
+        current[:] = [(conn, create_app(conn, committed, db.with_suffix(".rules"), model))]
+
+    begin(reset)
+    app = FastAPI(title="Claims check (demo)")
+
+    @app.post("/api/demo/reset", status_code=204)
+    async def reset_demo() -> None:
+        begin(True)
+
+    async def serve(scope: Scope, receive: Receive, send: Send) -> None:
+        await current[0][1](scope, receive, send)
+
+    app.mount("/", serve)
     return app
 
 
@@ -160,8 +186,9 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     committed = RuleFiles(args.rules, args.data / "payers")
     if args.demo:
-        args.db = start_demo(args.reset, committed, args.data)
-    elif args.reset:
+        uvicorn.run(demo_app(args.reset, committed, args.data, ask_claude), port=args.port)
+        return
+    if args.reset:
         parser.error("--reset needs --demo")
     if not args.db.exists():
         sys.exit(f"{args.db} not found. Run `uv run ingest` first.")

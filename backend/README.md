@@ -52,6 +52,7 @@ Northwind and Harbor before their bulletins; Summit as usual. Add `../data/payer
 ```bash
 uv run --env-file .env api --demo --reset
 ```
+Or press **Reset demo** on Claims: the same reset, without a restart (`POST /api/demo/reset`, only with `--demo`).
 It uses `demo.db` and `demo.rules/` only. Without a key everything works except reading a bulletin.
 
 ## AI reader

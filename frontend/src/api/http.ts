@@ -11,6 +11,7 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
     const err = payload?.error;
     throw new ApiError(res.status, err?.code ?? "http_error", err?.message ?? `Could not reach the server (${res.status})`);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -39,4 +40,6 @@ export const httpApi: Api = {
   listPendingProposals: () => call("GET", "/proposals?status=pending"),
   getProposal: (id) => call("GET", `/proposals/${enc(id)}`),
   decide: (id, decision) => call("POST", `/proposals/${enc(id)}/decision`, decision),
+
+  resetDemo: () => call("POST", "/demo/reset"),
 };

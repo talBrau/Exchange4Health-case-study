@@ -32,6 +32,9 @@ export interface Api {
   listPendingProposals(): Promise<ProposalSummary[]>;
   getProposal(id: string): Promise<Proposal>;
   decide(id: string, decision: Decision): Promise<DecisionResult>;
+
+  // Demo only: back to the demo's start. 404 when the API does not run with --demo.
+  resetDemo(): Promise<void>;
 }
 
 // 4xx/5xx with api.md's {"error": {"code", "message"}}.
