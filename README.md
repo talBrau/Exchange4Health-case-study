@@ -4,6 +4,10 @@ Predicts which home care claims will be denied before they are submitted, shows 
 
 **AI reads text. Code decides claims. People approve.** Synthetic data only.
 
+
+https://github.com/user-attachments/assets/2126482d-0326-4342-a5be-259d52c32e1b
+
+
 ## Quickstart
 
 **Requirements**
