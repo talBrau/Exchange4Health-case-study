@@ -59,10 +59,13 @@ describe("validate", () => {
     await within(drawer).findByText("Visits");
     expect(within(drawer).queryByText("Findings")).toBeNull();
     expect(within(drawer).queryByRole("button", { name: "Accept" })).toBeNull();
-    expect(within(drawer).queryByRole("button", { name: /Submit/ })).toBeNull();
+    // Not checked yet: the biller can predict this claim or submit it straight away.
+    expect(within(drawer).getByRole("button", { name: /Submit/ })).toBeTruthy();
+    await user.click(within(drawer).getByRole("button", { name: "Predict" }));
+    expect(within(drawer).queryByText("Not checked yet")).toBeNull();
     await user.click(within(drawer).getByRole("button", { name: "Close claim" }));
 
-    await user.click(await screen.findByRole("button", { name: `Validate ${open} claims` }));
+    await user.click(await screen.findByRole("button", { name: `Predict ${open} claims` }));
     // Now the status filter from the URL applies; Code goes back to all.
     await screen.findByRole("button", { name: "Reset demo" });
     await user.selectOptions(screen.getByLabelText("Code"), "");
@@ -71,7 +74,7 @@ describe("validate", () => {
     expect(writes()).toEqual([]);
 
     await user.click(screen.getByRole("button", { name: "Reset demo" }));
-    await screen.findByRole("button", { name: `Validate ${open} claims` });
+    await screen.findByRole("button", { name: `Predict ${open} claims` });
   });
 
   it("stays unvalidated when a request fails", async () => {
@@ -81,9 +84,9 @@ describe("validate", () => {
     api.listClaims = (f) => (f.status ? Promise.reject(new Error("Could not reach the server (500)")) : list(f));
     renderApp("/claims", api);
 
-    await user.click(await screen.findByRole("button", { name: /^Validate \d+ claims$/ }));
+    await user.click(await screen.findByRole("button", { name: /^Predict \d+ claims$/ }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", expect.stringContaining("Could not reach the server"));
-    expect(screen.getByRole("button", { name: /^Validate \d+ claims$/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Predict \d+ claims$/ })).toBeTruthy();
     expect(within(screen.getByRole("main")).queryByRole("columnheader", { name: "Status" })).toBeNull();
   });
 });

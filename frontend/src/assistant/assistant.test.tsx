@@ -46,7 +46,7 @@ async function openAt(url: string) {
       <MemoryRouter initialEntries={[url]}><App /><Spy /></MemoryRouter>
     </ApiProvider>,
   );
-  await user.click(screen.getByRole("button", { name: "Ask a question" }));
+  await user.click(screen.getByRole("button", { name: "Ask Assistant" }));
   return user;
 }
 
@@ -153,7 +153,7 @@ describe("assistant", () => {
     await user.keyboard("Hello{Enter}");
     await screen.findByText("An answer.");
     await user.keyboard("{Escape}");
-    const button = screen.getByRole("button", { name: "Ask a question" });
+    const button = screen.getByRole("button", { name: "Ask Assistant" });
     expect(document.activeElement).toBe(button);
     await user.keyboard("{Enter}");
     expect(screen.getByText("An answer.")).toBeTruthy();

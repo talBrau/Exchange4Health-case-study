@@ -471,7 +471,7 @@ def test_learned_rule_shows_its_claims_and_a_remark(client: TestClient) -> None:
     [rule] = [r for r in get(client, "payers/PY03")["rules"] if r["denial_code"] == "D10"]
     assert rule["source"] == {
         "kind": "history",
-        "label": "From denial remarks",
+        "label": "Learned from past denials",
         "claim_count": 41,
         "remark": "Contract amendment 3: services must be billed in whole hours",
     }

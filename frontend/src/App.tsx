@@ -43,7 +43,7 @@ function Sidebar() {
   return (
     <aside className={open ? "side" : "side collapsed"} aria-label="Sidebar">
       <div className="side-top">
-        {open && <span className="brand">Claims check</span>}
+        {open && <span className="brand">Exchange4Health</span>}
         <button className="icon-btn" aria-label={open ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={open} onClick={() => setOpen(!open)}>
           <Icon name="panel" />
         </button>

@@ -87,9 +87,9 @@ export function ValidatePanel() {
     const counts = partial(run.final, run.done, run.total);
     const finished = run.done === run.total;
     return (
-      <section className="validate card" aria-label="Validating">
+      <section className="validate card" aria-label="Predicting">
         <div className="validate-head">
-          <strong>{finished ? "Validated" : "Validating…"}</strong>
+          <strong>{finished ? "Predicted" : "Predicting…"}</strong>
           <span className="muted num">{run.done} of {run.total}</span>
         </div>
         <div className="validate-bar" role="progressbar" aria-label="Claims checked"
@@ -105,16 +105,16 @@ export function ValidatePanel() {
         </ul>
         {/* Screen readers hear the result once, not every frame. */}
         <p className="sr-only" role="status">
-          {finished ? RESULTS.map((r) => `${r.label} ${counts[r.status]}`).join(", ") : "Validating claims"}
+          {finished ? RESULTS.map((r) => `${r.label} ${counts[r.status]}`).join(", ") : "Predicting claims"}
         </p>
       </section>
     );
   }
 
   return (
-    <section className="validate card validate-start" aria-label="Validate">
+    <section className="validate validate-start" aria-label="Predict">
       <button className="btn btn-primary" disabled={!open.data || starting} onClick={start}>
-        <Icon name="check" /> {open.data === undefined ? "Validate claims" : `Validate ${open.data} claims`}
+        <Icon name="check" /> {open.data === undefined ? "Predict claims" : `Predict ${open.data} claims`}
       </button>
       {open.error && <ErrorState error={open.error} onRetry={open.reload} />}
       {error && <ErrorState error={error} />}

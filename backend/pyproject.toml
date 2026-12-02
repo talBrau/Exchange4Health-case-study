@@ -15,6 +15,7 @@ dependencies = [
 ingest = "claimcheck.cli:main"
 rule-types = "claimcheck.rules.describe:main"
 backtest = "claimcheck.evaluation.cli:main"
+predict = "claimcheck.evaluation.predict:main"
 evaluate-reader = "claimcheck.evaluation.reader:main"
 evaluate-assistant = "claimcheck.evaluation.assistant:main"
 api = "claimcheck.api.app:main"

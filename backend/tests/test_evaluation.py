@@ -83,3 +83,17 @@ def test_backtest_document_has_the_current_numbers(pack: Pack) -> None:
     document = (BACKEND.parent / "context" / "backtest.md").read_text()
     missing = [line for line in report.splitlines() if line.startswith("| ") and line not in document]
     assert not missing
+
+
+def test_predictions_cover_every_claim_to_check(pack: Pack) -> None:
+    import csv
+
+    from claimcheck.evaluation.predict import rows
+
+    with (DATA / "claims_to_check.csv").open() as f:
+        to_check = [r["claim_id"] for r in csv.DictReader(f)]
+    table = rows([c for c in pack.claims if c.claim_id not in pack.outcomes], pack.results)
+    assert sorted(r[0] for r in table) == sorted(to_check)
+    assert len(table) == 546
+    for _, status, code in table:
+        assert (status, bool(code)) in {("paid", False), ("denied", True)}

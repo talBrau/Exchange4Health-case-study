@@ -70,7 +70,9 @@ export function ClaimDrawer({ id, onOpen, onClose, hideResults = false }: Props)
   }
 
   const c = claim.data?.id === id ? claim.data : undefined;
-  const hide = hideResults && c?.state === "open";
+  // Before Predict (demo) the results stay hidden until the biller predicts this claim.
+  const [checked, setChecked] = useState(false);
+  const hide = hideResults && c?.state === "open" && !checked;
 
   return (
     <Drawer label={`Claim ${id}`} onClose={onClose}>
@@ -132,6 +134,17 @@ export function ClaimDrawer({ id, onOpen, onClose, hideResults = false }: Props)
           >
             <Icon name="send" /> Submit to {c.payer.name}
           </button>
+        </footer>
+      )}
+      {c && c.state === "open" && hide && (
+        <footer className="drawer-foot">
+          <span className="muted">Not checked yet</span>
+          <span className="row-actions">
+            <button className="btn btn-primary" onClick={() => setChecked(true)}>Predict</button>
+            <button className="btn" disabled={busy || editing} onClick={() => { setActionError(null); setConfirming(true); }}>
+              <Icon name="send" /> Submit to {c.payer.name}
+            </button>
+          </span>
         </footer>
       )}
       {c && c.state === "submitted" && (

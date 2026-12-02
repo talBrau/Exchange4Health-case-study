@@ -1,7 +1,7 @@
 # Backtest
 
 `uv run backtest` (from `backend/`) on the 3,038 past claims submitted before 2026-10-13, with the latest rule sets.
-Claims from that day on are held out: not scored, not looked at. A test fails if the tables here are out of date.
+Claims from that day on were held out, then scored once on 2026-12-02: see **Held-out run** at the end. A test fails if the tables here are out of date.
 
 **In short**
 - Paid/denied right: 2,983 of 3,038 (98.2%). Saying "paid" every time scores 73.6%.
@@ -9,7 +9,7 @@ Claims from that day on are held out: not scored, not looked at. A test fails if
 - Right code on 736 of 747. The other 11 are whole-hours denials the payer coded D99.
 - With version 1 rules (manuals only, no D10) 2,920 of 3,038 are right.
 
-These claims were also used to settle the priority order and to find D10, so this is not an unbiased score. The held-out run is.
+These claims were also used to settle the priority order and to find D10, so this is not an unbiased score. The held-out run is closer to one.
 
 ## Per payer
 
@@ -107,3 +107,66 @@ With the first guess, 17 claims get the wrong code (6, 2 and 9). With these orde
 | PY03 | D10 | D02 | 1 | 0 |
 | PY03 | D10 | D05 | 1 | 0 |
 | PY03 | D10 | D09 | 9 | 0 |
+
+## Held-out run
+
+`uv run backtest --score-held-out`, run once on 2026-12-02 on the 792 past claims submitted from 2026-10-13, with rule sets PY01 v2, PY02 v2, PY03 v2. Nothing was changed after it.
+
+**In short**
+- Paid/denied right: 785 of 792 (99.1%). Saying "paid" every time scores 62.4%.
+- 291 of 291 flags were right: no false alarms. All 291 denials that state a reason were caught; the 7 missed ones are D99 with no reason.
+- Right code on 289 of 291. C021464: we said D05 (duplicate), the payer said D03 (filed late); both applied. C013827: we said D10, the payer coded the same whole-hours reason as D99.
+- A bit better than on the older claims (98.2%). These had fewer D99 without a reason. 792 claims is still a small sample.
+
+### Right and wrong, in plain words
+
+"Denied" means the checker found a problem. Older claims for comparison.
+
+| | Held-out (792) | Older (3,038) |
+| --- | --- | --- |
+| Said denied, was denied (caught) | 291 | 747 |
+| Said denied, was paid (false alarm) | **0** | 1 |
+| Said paid, was denied (missed) | **7**, all D99 with no reason | 54, all D99 with no reason |
+| Said paid, was paid | 494 | 2,236 |
+| Of the flags, how many were right (precision) | 100% | 99.9% |
+| Of the denials, how many we caught (recall) | 97.7% | 93.3% |
+| Right denial code, of those caught | 289 of 291 | 736 of 747 |
+
+Here every earlier claim counts with its real outcome. For the claims to check, earlier open claims count with our prediction (assumption 12), so one wrong prediction can change the next one.
+
+### Per payer
+
+| Payer | Claims | Paid/denied right | Flags right | Denials caught | D99 without a reason | Caught, without those | Code right, of denials caught |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PY01 | 296 | 292/296 (98.6%) | 138/138 (100.0%) | 138/142 (97.2%) | 4 | 138/138 (100.0%) | 137/138 (99.3%) |
+| PY02 | 292 | 289/292 (99.0%) | 80/80 (100.0%) | 80/83 (96.4%) | 3 | 80/80 (100.0%) | 80/80 (100.0%) |
+| PY03 | 204 | 204/204 (100.0%) | 73/73 (100.0%) | 73/73 (100.0%) | 0 | 73/73 (100.0%) | 72/73 (98.6%) |
+| All | 792 | 785/792 (99.1%) | 291/291 (100.0%) | 291/298 (97.7%) | 7 | 291/291 (100.0%) | 289/291 (99.3%) |
+
+### Per code
+
+| Code | Denied with it | Caught | With the right code | We predicted it | Of those, denied |
+| --- | --- | --- | --- | --- | --- |
+| D01 | 31 | 31 | 31 | 31 | 31 |
+| D02 | 23 | 23 | 23 | 23 | 23 |
+| D03 | 100 | 100 | 99 | 99 | 99 |
+| D04 | 10 | 10 | 10 | 10 | 10 |
+| D05 | 10 | 10 | 10 | 11 | 11 |
+| D06 | 20 | 20 | 20 | 20 | 20 |
+| D07 | 14 | 14 | 14 | 14 | 14 |
+| D08 | 17 | 17 | 17 | 17 | 17 |
+| D09 | 60 | 60 | 60 | 60 | 60 |
+| D10 | 5 | 5 | 5 | 6 | 6 |
+| D99 with a reason | 1 | 1 | 0 | 0 | 0 |
+| D99 without a reason | 7 | 0 | 0 | 0 | 0 |
+
+### Mismatch groups
+
+| Payer | We said | Payer said | Remark | Claims | Examples |
+| --- | --- | --- | --- | --- | --- |
+| PY01 | paid | D99 | Denied - contact payer | 3 | C004121, C005113, C013491 |
+| PY02 | paid | D99 | Under review - see payer correspondence | 2 | C010183, C017552 |
+| PY01 | D05 | D03 | Claim received after timely filing limit | 1 | C021464 |
+| PY01 | paid | D99 | Under review - see payer correspondence | 1 | C018128 |
+| PY02 | paid | D99 | Denied - contact payer | 1 | C018204 |
+| PY03 | D10 | D99 | Units not billable per amendment 3 (hourly increments) | 1 | C013827 |

@@ -15,7 +15,7 @@ The assessors were not asked; we assume and document. Evidence is from past clai
 | 9 | A denied claim is denied whole and uses no units | `billing_basics.md`: only paid claims draw down |
 | 10 | `MM/DD/YYYY` for slash dates | US data; every value parses |
 | 11 | Two corrections of one claim | not covered, does not occur |
-| 12 | Merging to-check claims with history uses our predictions for the to-check ones | no other outcome available |
+| 12 | Merging to-check claims with history uses our predictions for the to-check ones. A wrong prediction can carry over: a claim wrongly predicted denied frees its authorized units for the next one. Editing a claim re-checks every open claim and lists the ones that changed | no other outcome available; the held-out score uses real outcomes, so it does not measure this |
 | 13 | A claim with 0 units, or a visit that does not end after it starts, is unreadable and set aside | does not occur: units are 4 to 40, every visit ends after it starts |
 | 14 | Harbor's agencies are all in-state, so no filing limit applies to them | the guide exempts in-state providers only; no Harbor claim was denied D03 in the older claims |
 | 15 | A duplicate is any earlier claim for the same patient, service, date and payer, including a correction or one still open | `billing_basics.md`: "one already submitted"; all 17 older D05 denials are predicted |

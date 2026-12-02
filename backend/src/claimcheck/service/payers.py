@@ -87,7 +87,7 @@ class PayerService:
                 document_id=source.document_id, label=self._document(source.document_id)[0].title, quote=source.quote
             )
         return shapes.HistorySource(
-            label="From denial remarks", claim_count=len(source.supporting_claim_ids), remark=source.remark
+            label="Learned from past denials", claim_count=len(source.supporting_claim_ids), remark=source.remark
         )
 
     def _document(self, document_id: str) -> tuple[SourceDocument, StoredProposal | None]:

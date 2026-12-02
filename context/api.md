@@ -24,7 +24,7 @@ JSON, prefix `/api`. Dates `YYYY-MM-DD`, money as a string (`"207.40"`), missing
  "quote": "units above verified time will be denied"}
 ```
 ```json
-{"kind": "history", "label": "From denial remarks", "claim_count": 41,
+{"kind": "history", "label": "Learned from past denials", "claim_count": 41,
  "remark": "Contract amendment 3: services must be billed in whole hours"}
 ```
 - `label` is the document's title. `quote` is in its `text`, character for character (markdown included).
